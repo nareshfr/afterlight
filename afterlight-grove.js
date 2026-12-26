@@ -254,24 +254,27 @@ function reclaimedFoliage(T,weather,varyings,vertexShader){
         float d=length(sight);
         vec4 mask=texture2D(leaves,leaflet);
         if(plant>0. && mask.a<mix(.38,.173,smoothstep(40.,430.,d)))discard;
-        float sun=abs(dot(normalize(surface),normalize(vec3(-.46,.8,.38))));
+        float incidence=dot(normalize(surface),keyDirection);
+        float sun=max(0.,incidence);
         float fleck=texture2D(grain,panel.xy*.044+panel.z*.035).r;
-        float shade=visibleSky(world+vec3(0.,1.5,0.));
+        float shade=surfaceVisibility(world+vec3(0.,.85,0.));
         vec3 bark=texture2D(grain,vec2(panel.x+panel.z,panel.y)*vec2(.029,.003)).rgb;
         float opening=sunPatch(world)*shade;
         float crown=smoothstep(-.24,.39,panel.y/extent.y);
         float outside=smoothstep(.08,.34,length(panel.xz/extent.xz));
-        float local=mix(.49,1.19,crown)*mix(.74,1.09,outside);
+        float local=mix(.40,1.16,crown)*mix(.68,1.13,outside);
         float age=.5+.5*sin(extent.x*1.21+extent.z*.69);
         vec3 leafTone=mix(vec3(.77,.96,1.18),vec3(1.11,1.04,.84),age);
         vec3 wood=vec3(.231,.201,.148)*(.29+.63*sun+.38*fleck)
           *(.36+.76*bark.r+.41*bark.g)*(.69+.38*local+opening*.68);
         wood+=vec3(.041,.078,.013)*smoothstep(.49,.85,bark.b*.58+fleck*.42);
         vec3 green=tint*leafTone*plant*(.43+.99*mask.r+.13*fleck)*(.51+.54*leaflet.y+.23*sun)*local;
-        green+=vec3(.29,.236,.084)*mask.r*opening*(.41+.76*leaflet.y);
+        // Transmission is strongest at the sparse outer crown and tips.
+        float transmission=max(0.,-incidence)*leaflet.y*outside;
+        green+=vec3(.40,.345,.14)*mask.r*opening*(.17+.87*sun+.43*transmission);
         green+=vec3(.083,.115,.044)*mask.r*shade*sun*local;
         green=splitGrade(green,reclaimedLeaves,0.,reclaimed*(1.-winter));
-        vec3 color=mix(wood,green,step(.25,plant))*(.52+.55*shade);
+        vec3 color=mix(wood,green,step(.25,plant))*(.47+.67*shade);
         gl_FragColor=vec4(graded(aerial(color,sight/d,d),gl_FragCoord.xy/viewport.xy),1.);
       }`
   });

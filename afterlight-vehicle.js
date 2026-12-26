@@ -58,7 +58,9 @@ function createAfterlightVehicle(T, weather) {
           float highlight=pow(max(0.,dot(normalize(l),r)),6.);
           spill+=signColors[i]*highlight*signFalloff(l,signRadii[i]*1.55)*1.5;
         }
-        float light=.32+.62*max(0.,n.y)+.16*n.x;
+        float exposure=surfaceVisibility(point+n*.9);
+        float light=.28+.29*max(0.,n.y)+.67*max(0.,dot(n,keyDirection))*exposure;
+        sky*=.74+.26*exposure;
         float shade=.61+.39*smoothstep(-1.,.32,p.y);
         float ao=1.-.49*exp(-abs(p.x-1.36)*8.)*(1.-smoothstep(.36,1.,p.y));
         float rear=smoothstep(2.99,3.34,local.z);
@@ -87,6 +89,7 @@ function createAfterlightVehicle(T, weather) {
         gl_FragColor=vec4(graded(color,gl_FragCoord.xy/viewport.xy),1.);
       }`
   });
+  skin.onBeforeRender=weather.bindShadow;
   // Bake all rigid skins, recessed hardware and lenses into one mesh.
   const positions=[], finishes=[];
   const paint=0, rubber=1, glass=2, alloy=3, red=4, ice=5, filament=6;

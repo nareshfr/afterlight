@@ -173,7 +173,10 @@
     for (const { data } of world.slots) {
       const start = camera.position.z - data.position.z;
       const end = start + AfterlightWorld.length;
-      data.visible = start < horizon && end > (rear > 0 ? -horizon : 0);
+      // The alpine key shines slightly forward. A tower just behind the
+      // chase camera can still shadow the vehicle and the glacier ahead.
+      const shadowMargin=190*weather.uniforms.winter.value;
+      data.visible = start < horizon && end > (rear > 0 ? -horizon : -shadowMargin);
       const fading = Boolean(data.foundation) && start > 810;
       if (data.fading !== fading) {
         data.fading = fading;

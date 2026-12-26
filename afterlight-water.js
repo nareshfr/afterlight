@@ -80,9 +80,9 @@ function reclaimedCascadeMaterial(T,weather){
           alpha=(1.-smoothstep(.07,.91,r+.48*(.5-puff)+.24*(.5-billow)))*(.39+.65*billow);
           foam=.67+.28*puff;
         }
-        float sky=visibleSky(point+vec3(0.,2.,1.));
-        vec3 color=mix(vec3(.22,.355,.37),vec3(.879,.921,.92),foam)*(.70+.27*sky);
-        color+=vec3(.13,.088,.036)*sunPatch(point)*sky;
+        float sky=surfaceVisibility(point+vec3(0.,.9,1.));
+        vec3 color=mix(vec3(.22,.355,.37),vec3(.879,.921,.92),foam)*(.49+.52*sky);
+        color+=vec3(.29,.24,.15)*sunPatch(point)*sky*(.3+.7*foam);
         gl_FragColor=vec4(graded(aerial(color,sight/d,d),gl_FragCoord.xy/viewport.xy),
           alpha*(1.-smoothstep(740.,1130.,d)));
       }`

@@ -187,9 +187,9 @@ function alpineTerrain(T,scene,weather,quality,seed){
         shadow=0.;
         wear=vec3(0.);
         if(ridgeShadow>0.){
-          float ridge1=(height(p+vec2(-154.,47.),ahead-47.,spare,unused)-h)/154.;
-          float ridge2=(height(p+vec2(-477.,146.),ahead-146.,spare,unused)-h)/477.;
-          shadow=smoothstep(.27,.86,max(ridge1,ridge2))*ridgeShadow;
+          float ridge1=(height(p+vec2(-154.,55.),ahead-55.,spare,unused)-h)/154.;
+          float ridge2=(height(p+vec2(-477.,169.),ahead-169.,spare,unused)-h)/477.;
+          shadow=smoothstep(.60,.98,max(ridge1,ridge2))*ridgeShadow;
           wear.y=smoothstep(-.14,.43,ridge1)*ridgeShadow;
         }
         if(nearby>0.){
@@ -280,16 +280,16 @@ function alpineTerrain(T,scene,weather,quality,seed){
         float ripple=texture2D(grain,vec2(uv.x+.25*uv.y,uv.y)/vec2(960.,120.)+.002*b.rb).r;
         vec3 bump=vec3(bed.r-.5,bed.g-.5,grit.g-.5)+.57*(chips.rgb-.5);
         vec3 normal=normalize(n+(.68-.59*snow)*bump+.07*(b-.5)+.052*vec3(0.,0.,ripple-.5));
-        vec3 key=normalize(vec3(-.79,.63,.28));
+        vec3 key=keyDirection;
         float sun=max(0.,dot(normal,key));
         float cloudCover=texture2D(grain,vec2(p.x+clock*6.,p.z)/30720.,1.15).b;
-        float light=.08+.69*sun+.12*normal.y+.08*bed.b;
-        light*=.77+.39*smoothstep(.22,.68,cloudCover);
+        float openSky=clamp(.5+.5*normal.y-.21*max(cavity,0.),0.,1.);
+        float light=.065+.16*openSky+(.62+.40*smoothstep(.22,.68,cloudCover))*sun*(1.-.89*shadow);
         float ao=1.-.18*max(cavity,0.)-.14*bed.a-.16*wear.y;
         vec3 stone=mix(vec3(.053,.069,.103),vec3(.346,.333,.313),clamp(.17+strata+.36*a.b+.2*couloir,0.,1.));
         stone*=.54+.49*chips.b+.16*grit.g+.23*bed.r;
         stone+=.082*(c.g-.5)+.084*(chips.r-.5);
-        vec3 powder=mix(vec3(.311,.38,.467),vec3(1.076,1.043,1.004),light);
+        vec3 powder=mix(vec3(.232,.296,.385),vec3(1.15,1.10,1.04),light);
         powder*=.93+.061*grit.r+.064*c.b+.049*(ripple-.5);
         vec3 color=mix(stone*(.46+.68*light),powder,snow);
         color+=vec3(.72,.82,.97)*(1.-rough)*.34*pow(1.-abs(dot(ray,normal)),4.);
@@ -346,8 +346,10 @@ function alpineTerrain(T,scene,weather,quality,seed){
         color=mix(color,mix(glacier,lake,ice),shelf);
         float driftCover=smoothstep(.06,.81,banked+drift*.2);
         color=mix(color,powder*(.83+.15*grit.g-.29*banked),driftCover);
-        float shelter=visibleSky(world+vec3(0.,2.,0.));
-        color*=mix(vec3(1.),vec3(.55,.68,.82),shadow);
+        float shelter=surfaceVisibility(world+vec3(0.,1.3,0.));
+        // Upwelling light from snow reaches shaded cliff faces.
+        color+=stone*vec3(.11,.15,.19)*(1.-snow)*(1.-sun)*openSky;
+        color*=1.-.16*shadow;
         color*=1.-.42*(1.-shelter)*(1.-smoothstep(240.,510.,d));
         color+=vec3(.22,.139,.066)*sun*highCloud*smoothstep(90.,675.,p.y)*(1.-shadow);
         float gust=texture2D(grain,vec2(p.x-clock*14.,p.z)/vec2(10240.,1920.)+.003*a.rg).r;

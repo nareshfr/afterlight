@@ -15,14 +15,22 @@ const Midnight = (() => {
     key.castShadow = true;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFShadowMap;
-    // The light has no longitudinal component. The forward sections cast
-    // all the shadows we can see. Reuse this map until the next rebase.
+    // One cached orthographic map. Track the dominant source as the climate
+    // changes, keeping the texel grid stationary in absolute route space.
     const shadow = key.shadow;
     key.target.position.set(0, 0, -480);
-    key.position.set(-220, 1000, -480);
+    const cityKey = new T.Vector3(-.78,.91,0).normalize();
+    // The solar disk is low. Dust scatters its light across a broader,
+    // higher patch of sky, limiting the reach of structural shadows.
+    const desertKey = new T.Vector3(.238,.42,-.964).normalize();
+    const forestKey = new T.Vector3(-.49,.77,-.41).normalize();
+    const alpineKey = new T.Vector3(-.79,.63,.28).normalize();
+    const direction = new T.Vector3(), cachedDirection = new T.Vector3();
+    const right = new T.Vector3(), up = new T.Vector3();
+    const texel = 1440/settings.shadow;
     shadow.mapSize.set(settings.shadow, settings.shadow);
     shadow.autoUpdate = false;
-    Object.assign(shadow.camera, { left: -720, right: 720, top: 720, bottom: -720, near: 1, far: 2000 });
+    Object.assign(shadow.camera, { left: -720, right: 720, top: 720, bottom: -720, near: 1, far: 3400 });
     shadow.camera.updateProjectionMatrix();
     scene.add(key, key.target);
 
@@ -52,6 +60,7 @@ const Midnight = (() => {
       strengths: { value: new T.Vector3(1, 1, 1) },
       viewport: { value: viewport }, pools: { value: lamps },
       apron: { value: new T.Vector3() }, grain: { value: afterlightGrain(T) }, clock: { value: 0 }, origin: { value: 0 },
+      keyDirection: { value: direction },
       keyMatrix: { value: shadow.matrix }, keyMap: { value: null },
       beam: { value: beam }, beamPower: { value: 0 }
     };
@@ -62,6 +71,7 @@ const Midnight = (() => {
       uniform sampler2D grain;
       uniform highp sampler2DShadow keyMap;
       uniform mat4 keyMatrix;
+      uniform vec3 keyDirection;
       uniform vec3 shipPosition;
       uniform vec3 pools[3], viewport, beam, apron, strengths;
       uniform float clock, origin, beamPower, district, districtHue, dust, dustFront, chaseView;
@@ -106,26 +116,43 @@ const Midnight = (() => {
         vec3 result=vec3(0.);
         for(int i=0; i<signCount; i++) {
           vec3 delta=signLocations[i]-p;
+          // A broad projection illuminates the wall opposite its whole
+          // image. Evaluate a representative point on the finite emitter.
+          vec3 axis=signAxes[i];
+          vec3 along=vec3(axis.x,0.,axis.y);
+          float halfWidth=.42*abs(axis.z);
+          delta-=along*clamp(dot(delta,along),-halfWidth,halfWidth);
+          delta.y-=clamp(delta.y,-.98*halfWidth,.98*halfWidth);
           vec3 direction=normalize(delta+vec3(.001));
-          float face=.12+.88*max(0.,dot(n,direction));
+          float face=max(0.,dot(n,direction));
           float spec=pow(max(0.,dot(reflected,direction)),mix(18.,5.,rough))*wet;
-          // Large emitters subtend much of the facade, including below the deck.
-          delta.y*=1.-.37*district;
-          result+=signColors[i]*signFalloff(delta,signRadii[i])*
-            ((.31+.295*district)*face+(.33+.83*district)*spec*(1.13-.32*rough));
+          float wrap=.12+.88*face;
+          float energy=signFalloff(delta,signRadii[i]);
+          result+=signColors[i]*energy*
+            ((.31+.76*district)*wrap+(.33+.93*district)*spec*(1.13-.32*rough));
         }
         return result;
       }
       vec3 signLight(vec3 p, vec3 n, vec3 reflected, float wet) {
         return signLight(p,n,reflected,wet,.615385);
       }
-      float visibleSky(vec3 p) {
+      float keyVisibility(vec3 p,float spread) {
         vec3 q=(keyMatrix*vec4(p,1.)).xyz;
         float inside=1.-smoothstep(.42,.5,max(abs(q.x-.5),abs(q.y-.5)));
-        // Crossfade before either crop of the rebased depth map can end.
         inside*=1.-smoothstep(445.,596.,cameraPosition.z-p.z);
-        return mix(.63,texture(keyMap,q-vec3(0.,0.,.001)),inside);
+        if(inside<=0. || q.z<=0. || q.z>=1.)return .63;
+        q.z-=.00034;
+        float lit=texture(keyMap,q);
+        ${quality==='low'?'':`
+        if(spread>0.){
+          vec2 r=vec2(spread/${settings.shadow}.,0.);
+          lit=.25*(texture(keyMap,q+vec3(r.xy,0.))+texture(keyMap,q-vec3(r.xy,0.))
+                  +texture(keyMap,q+vec3(r.yx,0.))+texture(keyMap,q-vec3(r.yx,0.)));
+        }`}
+        return mix(.63,lit,inside);
       }
+      float visibleSky(vec3 p){return keyVisibility(p,0.);}
+      float surfaceVisibility(vec3 p){return keyVisibility(p,2.4);}
       vec3 beamDirection() {
         return normalize(vec3(.75*sin(clock*.164),-1.,.62+.3*cos(clock*.091)));
       }
@@ -667,7 +694,22 @@ const Midnight = (() => {
     let builds = -1;
     function update(world, camera, seconds) {
       grading.update(uniforms);
-      if (world.builds !== builds) {
+      // dust already fades out with Reclaimed. Reconstruct its incoming
+      // weight so that the sun blends directly into the forest skylight.
+      const green=uniforms.reclaimed.value;
+      const amber=green===1 ? 0 : Math.min(1,uniforms.dust.value/(1-green));
+      direction.copy(cityKey).lerp(desertKey,amber).lerp(forestKey,green)
+        .lerp(alpineKey,uniforms.winter.value).normalize();
+      if (world.builds !== builds || cachedDirection.distanceToSquared(direction)>.00012) {
+        cachedDirection.copy(direction);
+        right.set(direction.z,0,-direction.x).normalize();
+        up.crossVectors(direction,right);
+        const centerZ=-480-(world.distance-world.offset);
+        const snap=(coordinate)=>Math.round(coordinate/texel)*texel-coordinate;
+        key.target.position.set(0,0,-480)
+          .addScaledVector(right,snap(right.z*centerZ))
+          .addScaledVector(up,snap(up.z*centerZ));
+        key.position.copy(key.target.position).addScaledVector(direction,1750);
         shadow.needsUpdate = true;
         builds = world.builds;
       }

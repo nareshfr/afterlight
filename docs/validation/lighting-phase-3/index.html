@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Afterlight · District lighting</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;background:#101318;color:#f3f2ed;font:1rem/1.55 system-ui,sans-serif;max-width:1664px;padding:3vw}
+h1{font-size:clamp(2rem,5vw,4rem);letter-spacing:-.04em;line-height:1.08;margin:1rem 0}
+h2{margin-top:2.5rem}
+p,figcaption{color:#c1c9d0}
+a{color:#b7dce7;text-underline-offset:.22em}
+fieldset{position:sticky;top:0;background:#101318;border:0;padding:.6rem 0;margin:0;display:flex;flex-wrap:wrap;gap:.5rem 1.1rem}
+section{scroll-margin-top:5rem}
+nav{display:flex;flex-wrap:wrap;gap:1rem}
+label{cursor:pointer}
+figure{margin:0}
+img{display:block;width:100%;height:auto}
+figcaption{margin-top:.35rem}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1rem}
+body:has(#before:checked) .after,body:has(#after:checked) .before{display:none}
+</style>
+</head>
+<body>
+<header>
+<h1>Afterlight lighting and shadows</h1>
+<p>13 matched chase-camera views · Seed 658 · High · 1280 × 720 · Weather time 8 s</p>
+<p>Both runs use the same route positions and typing sequence. Before shows the colour-grading checkpoint at 3b6d13b.</p>
+<p><a href="../../../afterlight.html?mode=play">Play Afterlight</a> · <a href="timings.csv">Frame, CPU and GPU samples</a></p>
+<nav aria-label="Districts"><a href="#holographic">Holographic</a><a href="#midnight">Midnight</a><a href="#amber">Amber</a><a href="#reclaimed">Reclaimed</a><a href="#whiteout">Whiteout</a></nav>
+</header>
+<fieldset aria-label="Show gameplay captures">
+<label><input type="radio" name="view" checked> Side by side</label>
+<label><input type="radio" name="view" id="before"> Before</label>
+<label><input type="radio" name="view" id="after"> After</label>
+</fieldset>
+<main>
+<section id="holographic">
+<h2>Holographic</h2>
+<p>Follow the coloured light across the opening deck and up the faces of the buildings behind the projections.</p>
+<h3>Projection court · 0.00 km</h3>
+<div class="pair">
+<figure class="before"><a href="0-before.jpg"><img src="0-before.jpg" alt="Projection court, before lighting pass" width="1280" height="720"></a><figcaption>Before</figcaption></figure>
+<figure class="after"><a href="0-after.jpg"><img src="0-after.jpg" alt="Projection court, after lighting pass" width="1280" height="720"></a><figcaption>After</figcaption></figure>
+</div>
+<h3>Commercial passage · 0.53 km</h3>
+<div class="pair">
+<figure class="before"><a href="530-before.jpg"><img src="530-before.jpg" alt="Commercial passage, before lighting pass" width="1280" height="720"></a><figcaption>Before</figcaption></figure>
+<figure class="after"><a href="530-after.jpg"><img src="530-after.jpg" alt="Commercial passage, after lighting pass" width="1280" height="720"></a><figcaption>After</figcaption></figure>
+</div>
+</section>
+<section id="midnight">
+<h2>Midnight</h2>
+<p>Compare the lit edges of the service decks, the tower recesses and the dark side of the near wall.</p>
+<h3>Leaving the commercial district · 8.65 km</h3>
+<div class="pair">
+<figure class="before"><a href="8650-before.jpg"><img src="8650-before.jpg" alt="Leaving the commercial district, before lighting pass" width="1280" height="720"></a><figcaption>Before</figcaption></figure>
+<figure class="after"><a href="8650-after.jpg"><img src="8650-after.jpg" alt="Leaving the commercial district, after lighting pass" width="1280" height="720"></a><figcaption>After</figcaption></figure>
+</div>
+<h3>Industrial crossing · 9.42 km</h3>
+<div class="pair">
+<figure class="before"><a href="9420-before.jpg"><img src="9420-before.jpg" alt="Industrial crossing, before lighting pass" width="1280" height="720"></a><figcaption>Before</figcaption></figure>
+<figure class="after"><a href="9420-after.jpg"><img src="9420-after.jpg" alt="Industrial crossing, after lighting pass" width="1280" height="720"></a><figcaption>After</figcaption></figure>
+</div>
+<h3>Wide skyline · 10.60 km</h3>
+<div class="pair">
+<figure class="before"><a href="10600-before.jpg"><img src="10600-before.jpg" alt="Wide skyline, before lighting pass" width="1280" height="720"></a><figcaption>Before</figcaption></figure>
+<figure class="after"><a href="10600-after.jpg"><img src="10600-after.jpg" alt="Wide skyline, after lighting pass" width="1280" height="720"></a><figcaption>After</figcaption></figure>
+</div>
+</section>
+<section id="amber">
+<h2>Amber</h2>
+<p>Follow the shadows from the concrete into the dunes. The distant dust keeps its previous colour.</p>
+<h3>Ruined floors · 13.30 km</h3>
+<div class="pair">
+<figure class="before"><a href="13300-before.jpg"><img src="13300-before.jpg" alt="Ruined floors, before lighting pass" width="1280" height="720"></a><figcaption>Before</figcaption></figure>
+<figure class="after"><a href="13300-after.jpg"><img src="13300-after.jpg" alt="Ruined floors, after lighting pass" width="1280" height="720"></a><figcaption>After</figcaption></figure>
+</div>
+<h3>Carved monument · 15.04 km</h3>
+<div class="pair">
+<figure class="before"><a href="15040-before.jpg"><img src="15040-before.jpg" alt="Carved monument, before lighting pass" width="1280" height="720"></a><figcaption>Before</figcaption></figure>
+<figure class="after"><a href="15040-after.jpg"><img src="15040-after.jpg" alt="Carved monument, after lighting pass" width="1280" height="720"></a><figcaption>After</figcaption></figure>
+</div>
+<h3>Open dunes · 17.80 km</h3>
+<div class="pair">
+<figure class="before"><a href="17800-before.jpg"><img src="17800-before.jpg" alt="Open dunes, before lighting pass" width="1280" height="720"></a><figcaption>Before</figcaption></figure>
+<figure class="after"><a href="17800-after.jpg"><img src="17800-after.jpg" alt="Open dunes, after lighting pass" width="1280" height="720"></a><figcaption>After</figcaption></figure>
+</div>
+</section>
+<section id="reclaimed">
+<h2>Reclaimed</h2>
+<p>Compare the undersides of the terraces and tree crowns with the open canal and the spray beside the tower.</p>
+<h3>Flooded terraces · 33.80 km</h3>
+<div class="pair">
+<figure class="before"><a href="33800-before.jpg"><img src="33800-before.jpg" alt="Flooded terraces, before lighting pass" width="1280" height="720"></a><figcaption>Before</figcaption></figure>
+<figure class="after"><a href="33800-after.jpg"><img src="33800-after.jpg" alt="Flooded terraces, after lighting pass" width="1280" height="720"></a><figcaption>After</figcaption></figure>
+</div>
+<h3>Ring and waterfall · 34.60 km</h3>
+<div class="pair">
+<figure class="before"><a href="34600-before.jpg"><img src="34600-before.jpg" alt="Ring and waterfall, before lighting pass" width="1280" height="720"></a><figcaption>Before</figcaption></figure>
+<figure class="after"><a href="34600-after.jpg"><img src="34600-after.jpg" alt="Ring and waterfall, after lighting pass" width="1280" height="720"></a><figcaption>After</figcaption></figure>
+</div>
+<h3>Sheltered canopy · 36.00 km</h3>
+<div class="pair">
+<figure class="before"><a href="36000-before.jpg"><img src="36000-before.jpg" alt="Sheltered canopy, before lighting pass" width="1280" height="720"></a><figcaption>Before</figcaption></figure>
+<figure class="after"><a href="36000-after.jpg"><img src="36000-after.jpg" alt="Sheltered canopy, after lighting pass" width="1280" height="720"></a><figcaption>After</figcaption></figure>
+</div>
+</section>
+<section id="whiteout">
+<h2>Whiteout</h2>
+<p>Compare the ridge facing the light with the rock on its lee side, then follow the ice into the valley.</p>
+<h3>High valley · 46.16 km</h3>
+<div class="pair">
+<figure class="before"><a href="46160-before.jpg"><img src="46160-before.jpg" alt="High valley, before lighting pass" width="1280" height="720"></a><figcaption>Before</figcaption></figure>
+<figure class="after"><a href="46160-after.jpg"><img src="46160-after.jpg" alt="High valley, after lighting pass" width="1280" height="720"></a><figcaption>After</figcaption></figure>
+</div>
+<h3>Glacier and station · 57.50 km</h3>
+<div class="pair">
+<figure class="before"><a href="57500-before.jpg"><img src="57500-before.jpg" alt="Glacier and station, before lighting pass" width="1280" height="720"></a><figcaption>Before</figcaption></figure>
+<figure class="after"><a href="57500-after.jpg"><img src="57500-after.jpg" alt="Glacier and station, after lighting pass" width="1280" height="720"></a><figcaption>After</figcaption></figure>
+</div>
+</section>
+</main>
+</body>
+</html>
