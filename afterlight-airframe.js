@@ -39,9 +39,11 @@ function loadAfterlightAirframe(T, weather, thrust, lift) {
   }
   geometry.setAttribute('finish',new T.Float32BufferAttribute(finishes,1));
   geometry.setIndex(Array.from(indices));
+  geometry.setAttribute('rest',geometry.attributes.position.clone());
   const skin=new T.ShaderMaterial({
     uniforms:{...weather.uniforms,thrust,lift},
     vertexShader:`
+      attribute vec3 rest;
       attribute float finish, shelter;
       varying vec3 point, surface, local;
       varying float cavity;
@@ -49,7 +51,7 @@ function loadAfterlightAirframe(T, weather, thrust, lift) {
       void main(){
         kind=finish;
         cavity=shelter;
-        local=position;
+        local=rest;
         surface=mat3(modelMatrix)*normal;
         point=(modelMatrix*vec4(position,1.)).xyz;
         gl_Position=projectionMatrix*viewMatrix*vec4(point,1.);
@@ -153,10 +155,12 @@ function loadAfterlightAirframe(T, weather, thrust, lift) {
         color+=vec3(.06,.39,.68)*thrust*aft*exp(-abs(p.z+8.5)*.46)*mech;
         color+=vec3(.61,.019,.004)*smoothstep(108.,123.,p.y)*exp(-.55*abs(p.z+29.));
         if(kind==4.)color=vec3(1.78,.136,.074);
-        if(kind==5.)color=vec3(.52,1.16,1.5)*(.56+lift);
+        if(kind==5.)color=vec3(.052,.078,.096)+vec3(.91,2.14,2.8)*lift;
         if(kind==6.)color=vec3(1.6,.55,.08);
         if(kind==7.)color=vec3(.73,.85,1.);
-        if(kind==8.)color=vec3(.28,.74,1.)*(.08+1.3*thrust*thrust);
+        if(kind==8.)color=vec3(.28,.74,1.)*(.045+.21*thrust);
+        if(kind==10.)color=vec3(.054,.097,.14)+vec3(.33,.84,1.22)*thrust;
+        if(kind==11.)color=vec3(.08,.13,.17)+vec3(1.24,1.67,1.84)*thrust;
         if(kind==9.)color=vec3(2.6,.53,.21);
         gl_FragColor=vec4(graded(color,gl_FragCoord.xy/viewport.xy),1.);
       }`
@@ -164,5 +168,77 @@ function loadAfterlightAirframe(T, weather, thrust, lift) {
   skin.onBeforeRender=weather.bindShadow;
   const body=new T.Mesh(geometry,skin);
   body.name='Airframe';
+  // The print mesh has a fused rear tyre and suspension. Move the
+  // exposed assembly into a recessed well, tapering only the buried join.
+  // Always work from the original vertices, including duplicated UV seams.
+  const {position,rest}=geometry.attributes;
+  const pods=driveHardware(T,skin);
+  body.add(pods);
+  const smooth=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
+  body.configure=(width,retract)=>{
+    const spread=2.118*width;
+    for(let i=0;i<rest.count;i++){
+      const x=rest.getX(i), y=rest.getY(i), z=rest.getZ(i), r=Math.abs(x);
+      // Translate outboard tyres and turbines rigidly. Distribute extra
+      // beam through sheet metal, leaving the central gear at original width.
+      const lower=smooth(.51,.90,r);
+      const upper=Math.min(1,r/1.72);
+      const weight=smooth(-.59,.04,y);
+      const gear=(1-smooth(.5,.59,r))*smooth(1.05,1.37,z)*(1-smooth(2.73,2.87,z));
+      const travel=Math.min(retract*.82, Math.max(0,(-.18-y)*.88));
+      position.setXYZ(i,x+Math.sign(x)*spread*(lower+(upper-lower)*weight),y+gear*travel,z);
+    }
+    position.needsUpdate=true;
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+    pods.place(spread);
+    return spread;
+  };
   return body;
+}
+
+// A single extra draw for both recessed drives and the split gear fairing.
+// Each profile is a stack of elliptical cross sections along local +Z.
+function driveHardware(T,skin){
+  const points=[],finishes=[],offsets=[];
+  function shell(cx,cy,profile,sides,shift){
+    const vertex=([z,w,h,finish],i)=>{
+      const t=i*2*Math.PI/sides;
+      points.push(cx+w*Math.cos(t),cy+h*Math.sin(t),z);
+      finishes.push(finish);
+      offsets.push(shift);
+    };
+    for(let k=1;k<profile.length;k++){
+      const a=profile[k-1], b=profile[k];
+      for(let i=0;i<sides;i++){
+        vertex(a,i);vertex(a,i+1);vertex(b,i);
+        vertex(b,i);vertex(a,i+1);vertex(b,i+1);
+        finishes.fill(b[3],finishes.length-6);
+      }
+    }
+  }
+  for(const sign of [-1,1]){
+    shell(sign*.96,-.43,[
+      [2.08,0,0,1],[2.08,.32,.24,1],[2.78,.39,.29,1],
+      [2.85,.405,.30,3],[2.9,.405,.30,1],[2.93,.375,.27,3],
+      [3.12,.35,.25,1],[3.17,.32,.225,3],[3.17,.275,.184,1],
+      [3.09,.259,.17,1],[3.09,.229,.14,10],[3.04,.195,.12,1],
+      [3.04,.12,.072,10],[3.04,0,0,11]
+    ],16,sign);
+    shell(sign*.51,-.45,[[1.06,0,0,1],[1.38,.17,.26,1],
+      [2.63,.17,.26,1],[2.83,.15,.215,3],[2.89,0,0,1]],8,0);
+  }
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(points,3));
+  g.setAttribute('rest',new T.Float32BufferAttribute(points,3));
+  g.setAttribute('finish',new T.Float32BufferAttribute(finishes,1));
+  g.setAttribute('shelter',new T.Float32BufferAttribute(new Float32Array(finishes.length).fill(.86),1));
+  g.computeVertexNormals();
+  const mesh=new T.Mesh(g,skin);
+  mesh.place=spread=>{
+    for(let i=0;i<offsets.length;i++)g.attributes.position.setX(i,points[i*3]+spread*offsets[i]);
+    g.attributes.position.needsUpdate=true;
+    g.computeBoundingSphere();
+  };
+  return mesh;
 }

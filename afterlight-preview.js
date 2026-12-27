@@ -66,5 +66,11 @@ function addAfterlightDistrictLinks() {
     link.textContent = district.label;
     choices.append(link);
   }
+  if (flightLabEnabled) {
+    const lab = document.createElement('a');
+    lab.href = 'afterlight.html?mode=lab&test-district=holographic';
+    lab.textContent = 'Flight Lab';
+    testing.append(lab);
+  }
   testing.hidden = false;
 }

@@ -10,15 +10,15 @@ function createAfterlightVehicle(T, weather) {
   }
   const imported=Boolean(body);
   craft.add(body || proceduralBody(T,weather,thrust,lift));
-  const drivePort=imported?[.64,.656,3.72]:[1.157,.162,3.55];
+  const drivePort=imported?[.96,-.43,3.16]:[1.157,.162,3.55];
   const liftPort=imported?[1.216,-1.072,1.952]:[1.83,-1.07,2.59];
 
   const quad=new T.PlaneGeometry(1,1);
-  const flow={value:0};
+  const flow={value:0}, hoverFlow={value:0}, spread={value:0}, trail={value:1}, bankForce={value:0};
   function luminous(fragment, wake=false) {
     return new T.ShaderMaterial({
       transparent:true,depthWrite:false,blending:2,side:T.DoubleSide,forceSinglePass:true,
-      uniforms:{...weather.uniforms,thrust,lift,flow},
+      uniforms:{...weather.uniforms,thrust,lift,flow,hoverFlow,spread,trail,bankForce},
       vertexShader:`varying vec2 q;
         void main(){
           q=uv;
@@ -33,7 +33,7 @@ function createAfterlightVehicle(T, weather) {
           `:''}
           gl_Position=projectionMatrix*pos;
         }`,
-      fragmentShader:`uniform vec3 strengths; uniform float clock,thrust,lift,dust,flow;
+      fragmentShader:`uniform vec3 strengths; uniform float clock,thrust,lift,dust,flow,hoverFlow;
         uniform sampler2D grain; varying vec2 q;
         void main(){${fragment}}`
     });
@@ -49,7 +49,7 @@ function createAfterlightVehicle(T, weather) {
   craft.add(lens);
   const plume=(axial)=>luminous(`
     float t=1.-q.y, power=${axial?'thrust':'lift'};
-    vec2 st=vec2(q.x,t-flow);
+    vec2 st=vec2(q.x,t-${axial?'flow':'hoverFlow'});
     vec3 cloud=texture2D(grain,st*vec2(.028,.051)).rgb;
     float eddy=texture2D(grain,st*.093+cloud.rg*.018).g;
     float wave=cloud.r+eddy-.97;
@@ -62,7 +62,7 @@ function createAfterlightVehicle(T, weather) {
     vec3 glow=vec3(.255,.682,.93)*beam+vec3(.52,.77,.86)*vein*.51;
     glow+=mix(vec3(.56,.69,.82),vec3(.97,.58,.34),dust)*steam*.58;
     float rim=smoothstep(0.,.078,t)*(1.-smoothstep(.38,.99,t));
-    gl_FragColor=vec4(glow,power*rim*(1.-smoothstep(.31,.49,x))*${imported?(axial?'.44':'1.04'):'.68'});`,true);
+    gl_FragColor=vec4(glow,power*rim*(1.-smoothstep(.31,.49,x))*${imported?(axial?'1.12':'1.04'):'.68'});`,true);
   const axial=plume(true), down=plume(false);
   const plumes=[];
   for(const side of [-1,1]){
@@ -84,9 +84,9 @@ function createAfterlightVehicle(T, weather) {
   }
   curls.setAttribute('position',new T.Float32BufferAttribute(corners,3));
   const vapor=new T.Mesh(curls,new T.ShaderMaterial({
-    uniforms:{...weather.uniforms,thrust,lift,flow},transparent:true,depthWrite:false,blending:2,
+    uniforms:{...weather.uniforms,thrust,lift,flow,hoverFlow,spread,trail,bankForce},transparent:true,depthWrite:false,blending:2,
     vertexShader:`
-      uniform float clock,velocity,thrust,lift,flow;
+      uniform float clock,velocity,thrust,lift,flow,hoverFlow,spread,trail,bankForce;
       varying vec2 uvw;
       varying float phase,opacity;
       void main(){
@@ -95,12 +95,14 @@ function createAfterlightVehicle(T, weather) {
         bool aft=mod(id,4.)<2.;
         float power=aft?thrust:lift;
         phase=fract(id*.618034);
-        float t=fract(phase+flow*(.86+.35*fract(id*.327)));
+        float t=fract(phase+(aft?flow:hoverFlow)*(.86+.35*fract(id*.327)));
         float angle=phase*39.+t*2.;
         vec3 p=aft?vec3(${drivePort.join(",")}):vec3(${liftPort.join(",")});
-        p.x*=side;
-        p.z+=t*(aft?.49+4.05*power:.37+.034*velocity);
-        p.y-=t*(aft?.52:1.3+power);
+        p.x=(p.x+spread)*side;
+        float len=(.5+power*5.)*trail;
+        p.z+=t*(aft?len:.24+min(1.2,.016*velocity));
+        if(!aft)power*=1.+side*bankForce;
+        p.y-=t*(aft?.13*len:.92+power);
         p.xy+=vec2(cos(angle),sin(angle))*(.19+t*.343);
         vec4 pos=modelViewMatrix*vec4(p,1.);
         uvw=position.xy;
@@ -116,27 +118,44 @@ function createAfterlightVehicle(T, weather) {
       void main(){
         float n=texture2D(grain,uvw*.018+phase+vec2(0.,clock*.033)).r;
         float density=(1.-smoothstep(.02,1.,dot(uvw,uvw)))*n;
-        gl_FragColor=vec4(mix(vec3(.55,.76,.92),vec3(.91,.56,.34),dust),density*opacity*${imported?'.061':'.089'});
+        gl_FragColor=vec4(mix(vec3(.55,.76,.92),vec3(.91,.56,.34),dust),density*opacity*${imported?'.076':'.089'});
       }`
   }));
   vapor.frustumCulled=false;
   craft.add(vapor);
-  // A filtered speed difference estimates acceleration. Keep the outlet
-  // fixed while the wake stretches and pitches into the slipstream.
-  craft.setThrust=(speed,surge,climb,instability,dt)=>{
-    const run=Math.min(1,speed/59.2);
+  craft.configure=(width=20,retraction=80)=>{
+    if(!imported)return;
+    spread.value=body.configure(T.MathUtils.clamp(width,0,35)/100,T.MathUtils.clamp(retraction,0,100)/100);
+    lens.scale.x=3.42*(1+spread.value/1.72);
+    for(const jet of plumes){
+      const port=jet.name==='drive'?drivePort:liftPort;
+      jet.position.x=Math.sign(jet.position.x)*(port[0]+spread.value);
+    }
+  };
+  craft.configure();
+  // Typing supplies filtered speed error. Manual flight supplies measured
+  // longitudinal acceleration and the actual smoothed controls separately.
+  craft.setThrust=(speed,surge,climb,instability,dt,input)=>{
+    const run=Math.min(1,speed/(input?.maxSpeed || 59.2));
     const correction=instability*Math.sin(weather.uniforms.clock.value*9);
-    const damp=1-Math.exp(-dt*5);
-    thrust.value+=(Math.min(1,Math.max(.045,.055+.934*run+surge*.94+correction*.08))-thrust.value)*damp;
-    lift.value+= (Math.min(1,Math.max(.19,.57-.28*run+.39*climb+instability*.16))-lift.value)*damp;
+    const acceleration=input ? input.acceleration/input.power : surge*4;
+    const throttle=input ? input.throttle : Math.max(0,Math.min(1,run+surge*2));
+    const demand=.055+.25*run+.22*throttle+.60*acceleration+correction*.08;
+    const hover=.57+.36*climb+instability*.16+.13*Math.abs(input?.bank||0);
+    const damp=1-Math.exp(-dt*(demand<thrust.value?3.2:6));
+    thrust.value+=(T.MathUtils.clamp(demand,.025,1)*(input?.rear??1)-thrust.value)*damp;
+    lift.value+=(T.MathUtils.clamp(hover,.22,.94)*(input?.vertical??1)-lift.value)*damp;
+    trail.value=input?.length??1;
+    bankForce.value=correction*.093+(input?.bank||0)*.38;
+    hoverFlow.value+=dt*(.65+.46*lift.value);
     flow.value+=dt*(.48+.77*thrust.value);
     for(const jet of plumes){
       const forward=jet.name==='drive';
-      const power=(forward?thrust:lift).value*(1+Math.sign(jet.position.x)*correction*.093);
-      const length=forward?.48+power*4.65:1.15+power*2.44;
+      const power=forward?thrust.value:lift.value*(1+Math.sign(jet.position.x)*bankForce.value);
+      const length=forward?(.5+power*5)*trail.value:1+power*1.65;
       const port=forward?drivePort:liftPort;
-      jet.scale.set(imported?(forward?2.18:2.48):(forward?3.6:2.99),length,1);
-      jet.rotation.x=forward?(imported?-1.405:-1.465):-.12-.83*run;
+      jet.scale.set(imported?(forward?2.04:2.48):(forward?3.6:2.99),length,1);
+      jet.rotation.x=forward?(imported?-1.44:-1.465):-.12-.58*run;
       jet.position.y=port[1]-length*.5*Math.cos(jet.rotation.x);
       jet.position.z=port[2]-length*.5*Math.sin(jet.rotation.x);
     }
@@ -144,7 +163,7 @@ function createAfterlightVehicle(T, weather) {
   craft.resetThrust=()=>{
     thrust.value=.055;
     lift.value=.57;
-    flow.value=0;
+    flow.value=hoverFlow.value=0;
     craft.setThrust(0,0,0,0,0);
   };
   craft.resetThrust();

@@ -10,8 +10,10 @@
     return params.get(name) && Number.isFinite(value) ? T.MathUtils.clamp(value, min, max) : fallback;
   }
   const playing = params.get('mode') === 'play';
+  const manual = flightLabEnabled && params.get('mode') === 'lab';
   const entry = playing ? null : params.get('district');
-  const previewKey = params.get('test-district');
+  const requested = params.get('test-district');
+  const previewKey = manual && !Object.hasOwn(afterlightDistricts, requested) ? 'holographic' : requested;
   const locked = !playing && Object.hasOwn(afterlightDistricts, previewKey)
     ? afterlightDistricts[previewKey] : null;
   const amberEnabled = locked ? Boolean(locked.amber) : entry !== 'midnight';
@@ -35,7 +37,7 @@
   const quality = Object.hasOwn(Midnight.presets, params.get('quality')) ? params.get('quality') : 'high';
   const shapes = afterlightShapes(T,quality);
   const weather = Midnight.create(T, renderer, scene, viewport, quality, seed);
-  weather.uniforms.chaseView.value=playing?1:0;
+  weather.uniforms.chaseView.value=playing||manual?1:0;
   weather.uniforms.strengths.value.set(
     setting('rain', 1, 0, 2), setting('mist', 1, .5, 1.5), setting('glow', 1, 0, 1.5)
   );
@@ -151,7 +153,7 @@
   const world = AfterlightWorld.create(seed, allocate, rebuild, initialDistance);
   let elapsed = 0;
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
-  let paused = playing || preference.matches;
+  let paused = playing || (!manual && preference.matches);
   const pilot = playing ? createAfterlightPlay(createAfterlightVehicle(T,weather),()=>{
     elapsed=0;
     cameraLift=bank=followSpeed=drift=priorLift=climb=0;
@@ -159,6 +161,8 @@
     world.seek(0);
   }, hold=>{paused=hold;pause.hidden=hold;updatePlayback();},draw) : null;
   if(pilot)scene.add(pilot.craft);
+  const lab = manual ? createFlightLab(createAfterlightVehicle(T,weather),camera,world,canvas,pause,previewKey,()=>paused) : null;
+  if(lab)scene.add(lab.craft);
   let cameraLift=0, bank=0, followSpeed=0, drift=0, priorLift=0, climb=0, baseFov=46;
   let frame = 0;
   let previous;
@@ -216,18 +220,23 @@
     camera.lookAt(gaze.x, gaze.y - 6, -world.offset - 100);
     if(pilot){
       const speed=pilot.speed(), drive=followSpeed/60;
-      const lead=15.23+drive*1.43, nose=world.point(lead), ahead=world.point(lead+10);
+      const lead=14+drive*.8, nose=world.point(lead), ahead=world.point(lead+10);
       const surge=(speed-followSpeed)/60;
       weather.uniforms.velocity.value=speed;
-      pilot.craft.position.set(nose.x,nose.y+pilot.lift()-4.03-drive*.86+.105*Math.sin(elapsed*2),-world.offset-lead);
+      pilot.craft.position.set(nose.x,nose.y+pilot.lift()-2.35-drive*.38+.105*Math.sin(elapsed*2),-world.offset-lead);
       weather.uniforms.shipPosition.value.copy(pilot.craft.position);
       pilot.craft.rotation.set(Math.atan2(ahead.y-nose.y,10)*.82+.029*Math.sin(elapsed*.83)-surge*.24+climb*.049,
         -Math.atan2(ahead.x-nose.x,10),bank,'YXZ');
       camera.position.y+=cameraLift;
       camera.position.x+=drift;
-      camera.lookAt(gaze.x,gaze.y+cameraLift-15.8,-world.offset-100);
+      camera.lookAt(gaze.x,gaze.y+cameraLift-6.3,-world.offset-100);
       camera.fov=baseFov+4.6*drive;
       camera.updateProjectionMatrix();
+    }
+    if(lab){
+      lab.pose(elapsed);
+      weather.uniforms.shipPosition.value.copy(lab.craft.position);
+      weather.uniforms.velocity.value=lab.speed;
     }
     visibleSections();
     const lockedClimate = locked?.climate(world.distance);
@@ -279,9 +288,10 @@
   function tick(now) {
     if (previous !== undefined) {
       const dt = Math.min((now - previous) / 1000, .1);
-      elapsed += dt;
+      if(!lab?.frozen)elapsed += dt;
+      if(lab)lab.step(dt,elapsed);
       const velocity=pilot ? pilot.update(dt,world.distance) : speed;
-      if(!paused)world.advance(dt,velocity);
+      if(!paused&&!lab)world.advance(dt,velocity);
       if(pilot){
         // Follow only relative offsets so rebasing at a slab boundary is instantaneous.
         followSpeed+=(velocity-followSpeed)*(1-Math.exp(-dt*2.1));
@@ -319,7 +329,7 @@
       },
       stats() {
         const { memory, render, programs } = renderer.info;
-        return { particles:weather.particleCounts(), pilot: pilot?.stats(), whiteout:weather.uniforms.winter.value, reclaimed: weather.uniforms.reclaimed.value, dust: weather.uniforms.dust.value, district: weather.uniforms.district.value, seed, speed, quality, elapsed, fov: camera.fov, distance: world.distance, sections: world.slots.length,
+        return { lab:lab?.stats(), particles:weather.particleCounts(), pilot: pilot?.stats(), whiteout:weather.uniforms.winter.value, reclaimed: weather.uniforms.reclaimed.value, dust: weather.uniforms.dust.value, district: weather.uniforms.district.value, seed, speed, quality, elapsed, fov: camera.fov, distance: world.distance, sections: world.slots.length,
           visibleSections: world.slots.filter(({data})=>data.visible).length, builds: world.builds, sources: weather.uniforms.signCount.value, ...memory, programs: programs.length, calls: render.calls+mirrorCalls, triangles: render.triangles+mirrorTriangles, mirrorCalls };
       }
     };
@@ -331,7 +341,7 @@
     updatePlayback();
   });
   preference.addEventListener('change', event => {
-    if(pilot)return;
+    if(pilot||lab)return;
     paused = event.matches;
     updatePlayback();
   });

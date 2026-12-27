@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Afterlight · Flight Lab review</title>
+<style>
+*{box-sizing:border-box}
+body{background:#0c121b;color:#e7f2f7;font:16px/1.55 system-ui,sans-serif;margin:0 auto;padding:3vw;max-width:1550px}
+h1{font-size:clamp(2rem,5vw,4rem);line-height:1;letter-spacing:-.05em;margin:.3em 0}
+h2{margin:2em 0 .5em}
+p{max-width:72ch;color:#bfccd9}
+nav,section{display:flex;gap:14px;flex-wrap:wrap}
+nav{margin:1em 0}
+a{color:#a1deda}nav a{border:1px solid #6e929c;padding:.5em .9em;text-decoration:none;border-radius:5px}
+nav a:hover{background:#193e48}
+figure{flex:1 1 440px;margin:0}
+img,video{display:block;width:100%;border-radius:6px;aspect-ratio:16/9;background:#16212c}
+figcaption{margin-top:.35em;color:#c7d8e2;font-size:.93rem}
+</style>
+<main>
+<a href="../../../afterlight.html?mode=play">Afterlight</a> &nbsp; / &nbsp; 7B
+<h1>Flight Lab</h1>
+<p>Launch a district to fly manually. Hold W to accelerate, S to brake and A or D to bank. R returns to a centered hover. Escape pauses. H toggles tuning. Use 1–5 or C to change cameras.</p>
+<nav aria-label="Launch manual flight">
+<a href="../../../afterlight.html?mode=lab&amp;test-district=holographic">Holographic</a>
+<a href="../../../afterlight.html?mode=lab&amp;test-district=midnight">Midnight</a>
+<a href="../../../afterlight.html?mode=lab&amp;test-district=amber">Amber</a>
+<a href="../../../afterlight.html?mode=lab&amp;test-district=reclaimed">Reclaimed</a>
+<a href="../../../afterlight.html?mode=lab&amp;test-district=whiteout">Whiteout</a>
+</nav>
+<section>
+<figure><video src="manual-flight.mp4" controls muted playsinline preload="metadata"></video><figcaption>Reclaimed · Hover to 324 km/h and back in real time</figcaption></figure>
+<figure><a href="panel.jpg"><img src="panel.jpg" alt="Holographic starting position with live controls"></a><figcaption>Defaults · Width +20% and gear 80% retracted</figcaption></figure>
+</section>
+<h2>Five perspectives</h2>
+<p>Click a capture for the full 1280 × 720 frame. In inspection orbit, drag to rotate and scroll to zoom. Freeze holds the flight and exhaust while the camera remains movable.</p>
+<section>
+<figure><a href="whiteout.jpg"><img src="whiteout.jpg" alt="Chase above the ice"></a><figcaption>1 · Cinematic chase / Whiteout</figcaption></figure>
+<figure><a href="amber.jpg"><img src="amber.jpg" alt="Close view of the drive pair"></a><figcaption>2 · Close chase / Amber</figcaption></figure>
+<figure><a href="midnight.jpg"><img src="midnight.jpg" alt="Wide industrial skyline"></a><figcaption>3 · Wide exploration / Midnight</figcaption></figure>
+<figure><a href="reclaimed.jpg"><img src="reclaimed.jpg" alt="Side and rear view of separate drive and lift streams"></a><figcaption>4 · Offset cinematic / Reclaimed</figcaption></figure>
+<figure><a href="holographic.jpg"><img src="holographic.jpg" alt="Side of car in motion"></a><figcaption>5 · Inspection orbit / Holographic</figcaption></figure>
+<figure><a href="flank.jpg"><img src="flank.jpg" alt="Profile at idle"></a><figcaption>5 · Side profile / Midnight</figcaption></figure>
+</section>
+<h2>Body and gear travel</h2>
+<section>
+<figure><a href="beam0.jpg"><img src="beam0.jpg" alt="Original width"></a><figcaption>Original width</figcaption></figure>
+<figure><a href="beam20.jpg"><img src="beam20.jpg" alt="Default width"></a><figcaption>+20%</figcaption></figure>
+<figure><a href="beam35.jpg"><img src="beam35.jpg" alt="Widest setting"></a><figcaption>+35%</figcaption></figure>
+</section>
+<section>
+<figure><a href="gear0.jpg"><img src="gear0.jpg" alt="Extended wheel"></a><figcaption>Extended</figcaption></figure>
+<figure><a href="gear80.jpg"><img src="gear80.jpg" alt="Default wheel"></a><figcaption>80% retracted</figcaption></figure>
+<figure><a href="gear100.jpg"><img src="gear100.jpg" alt="Maximum travel"></a><figcaption>Full travel</figcaption></figure>
+</section>
+<h2>Gameplay checks</h2>
+<section>
+<figure><a href="typing.png"><img src="typing.png" alt="Typing flight in Holographic"></a><figcaption>Typing mode · High</figcaption></figure>
+<figure><a href="low.jpg"><img src="low.jpg" alt="Manual flight at low quality"></a><figcaption>Flight Lab · Low</figcaption></figure>
+</section>
+<p><a href="timings.csv">Before and after frame timings</a> · Chrome on Apple M5, High, 1280 × 720, seed 658. Each sample covers six seconds of typing flight after warm-up.</p>
+</main>
+</html>

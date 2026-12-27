@@ -1,0 +1,19 @@
+#flight-lab,#lab-meter {
+  position:fixed;z-index:4;color:#eff7ff;background:#081423ed;
+  border:1px solid #97b8d344;border-radius:7px;font:12px system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;box-shadow:0 4px 20px #02091633;
+}
+#flight-lab {right:14px;top:14px;width:min(268px,92vw);padding:10px 12px;max-height:calc(100vh - 76px);overflow:auto}
+#flight-lab:has([hidden]) {width:auto}
+#flight-lab header,#flight-lab footer,#flight-lab label {display:flex;align-items:center;justify-content:space-between;gap:7px}
+#flight-lab strong {font-size:14px;letter-spacing:.04em;margin-right:8px}
+#flight-lab :is(button,select) {color:inherit;font:inherit;border:1px solid #b6daec40;background:#203346;padding:5px 7px;border-radius:4px;cursor:pointer}
+#flight-lab button:hover {background:#345367}
+#flight-lab select {width:161px}
+#flight-lab label {margin:6px 0}
+#lab-sliders {border-block:1px solid #aedbf02b;margin:10px 0}
+#lab-sliders input {width:103px;margin:0 0 0 auto;accent-color:#89cece}
+#lab-sliders output {width:32px;text-align:right;color:#9cded9}
+#flight-lab p {margin:9px 0 0;color:#b9c9d9;line-height:1.55}
+#lab-meter {left:18px;bottom:14px;padding:9px 13px;white-space:pre-wrap;pointer-events:none}
+@media(max-width:510px){#flight-lab{top:68px;max-height:calc(100vh - 136px)}}

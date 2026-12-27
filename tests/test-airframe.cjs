@@ -20,16 +20,57 @@ for(const a of [position,normal,finish,shelter]){
   assert.ok(a.array.every(Number.isFinite));
 }
 assert.equal(new Set(finish.array).size,9);
+const wheelBottom=()=>{
+  let bottom=0;
+  for(let i=0;i<position.count;i++){
+    if(Math.abs(position.getX(i))<.31 && Math.abs(position.getZ(i)-2)<.4)
+      bottom=Math.min(bottom,position.getY(i));
+  }
+  return bottom;
+};
+const initial=position.array.slice();
+const retracted=wheelBottom();
+craft.configure(0,0);
+assert.deepEqual(position.array,attributes.rest.array);
+const extended=wheelBottom();
+const width=hull.geometry.boundingBox.max.x;
+assert.ok(Math.abs(retracted-extended-.82*.8)<.001);
+for(const [beam,gear] of [[35,100],[0,0],[20,80]]){
+  craft.configure(beam,gear);
+  assert.ok(Math.abs(hull.geometry.boundingBox.max.x-width*(1+beam/100))<.002);
+  assert.ok(Math.abs(wheelBottom()-extended-.82*gear/100)<.001);
+  for(const jet of craft.children.filter(x=>['drive','lift'].includes(x.name))){
+    const x=jet.name==='drive'?.96:1.216;
+    assert.ok(Math.abs(Math.abs(jet.position.x)-x-2.118*beam/100)<1e-6);
+  }
+}
+assert.deepEqual(position.array,initial);
 for(const speed of [0,30,59,16]){
   craft.setThrust(speed,.02,0,.5,.2);
   for(const jet of craft.children.filter(x=>x.name==='drive'||x.name==='lift')){
     const aft=jet.name==='drive';
     const y=jet.position.y+jet.scale.y*.5*Math.cos(jet.rotation.x);
     const z=jet.position.z+jet.scale.y*.5*Math.sin(jet.rotation.x);
-    assert.ok(Math.abs(y-(aft?.656:-1.072))<1e-6);
-    assert.ok(Math.abs(z-(aft?3.72:1.952))<1e-6);
+    assert.ok(Math.abs(y-(aft?-.43:-1.072))<1e-6);
+    assert.ok(Math.abs(z-(aft?3.16:1.952))<1e-6);
   }
 }
+const drive=craft.children.find(x=>x.name==='drive');
+const lifts=craft.children.filter(x=>x.name==='lift');
+const manual={maxSpeed:90,power:18,vertical:1,rear:1,length:1,bank:0,acceleration:0,throttle:1};
+const sample=acceleration=>{
+  craft.setThrust(45,0,0,0,2,{...manual,acceleration});
+  return drive.scale.y;
+};
+const accelerating=sample(18), steady=sample(0), braking=sample(-32);
+assert.ok(accelerating>steady && steady>braking);
+manual.bank=.25;
+sample(0);
+assert.notEqual(lifts[0].scale.y,lifts[1].scale.y);
+const liftLength=lifts[0].scale.y;
+manual.length=.5;
+assert.ok(Math.abs(sample(0)-steady*.5)<.01);
+assert.ok(Math.abs(lifts[0].scale.y-liftLength)<.01);
 craft.resetThrust();
 assert.equal(hull.material.uniforms.thrust.value,.055);
 location.search+='&vehicle=legacy';
