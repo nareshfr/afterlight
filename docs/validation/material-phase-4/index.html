@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Afterlight · District materials</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;background:#101318;color:#f3f2ed;font:1rem/1.55 system-ui,sans-serif;max-width:1664px;padding:3vw}
+h1{font-size:clamp(2rem,5vw,4rem);letter-spacing:-.04em;line-height:1.08;margin:1rem 0}
+h2{margin-top:2.5rem}
+p,figcaption{color:#c1c9d0}
+a{color:#b7dce7;text-underline-offset:.22em}
+fieldset{position:sticky;top:0;background:#101318;border:0;padding:.6rem 0;margin:0;display:flex;flex-wrap:wrap;gap:.5rem 1.1rem}
+section{scroll-margin-top:5rem}
+nav{display:flex;flex-wrap:wrap;gap:1rem}
+label{cursor:pointer}
+figure{margin:0}
+img{display:block;width:100%;height:auto}
+figcaption{margin-top:.35rem}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1rem}
+body:has(#before:checked) .after,body:has(#after:checked) .before{display:none}
+fieldset{z-index:1}
+figure a{display:block;overflow:hidden}
+body:has(#detail:checked) img{transform:scale(2);transform-origin:var(--focus)}
+</style>
+</head>
+<body>
+<header>
+<h1>Afterlight materials and textures</h1>
+<p>13 matched chase-camera views · Seed 658 · High · 1280 × 720 · Weather time 8 s</p>
+<p>Both runs use the same route positions and typing sequence. Before shows the lighting checkpoint at 49b46f2. Select Detail to magnify the same area of both captures. Open any image for the original frame.</p>
+<p><a href="../../../afterlight.html?mode=play">Play Afterlight</a> · <a href="timings.csv">Frame, CPU and GPU samples</a></p>
+<nav aria-label="Districts"><a href="#holographic">Holographic</a><a href="#midnight">Midnight</a><a href="#amber">Amber</a><a href="#reclaimed">Reclaimed</a><a href="#whiteout">Whiteout</a></nav>
+</header>
+<fieldset aria-label="Show gameplay captures">
+<label><input type="radio" name="view" checked> Side by side</label>
+<label><input type="radio" name="view" id="before"> Before</label>
+<label><input type="radio" name="view" id="after"> After</label>
+<label><input type="checkbox" id="detail"> Detail ×2</label>
+</fieldset>
+<main>
+<section id="holographic">
+<h2>Holographic</h2>
+<p>Look at the magenta reflection on the right of the opening deck. Shallow water breaks up the colour across rough patches.</p>
+<h3>Projection court · 0.00 km</h3>
+<div class="pair" style="--focus:87% 83%">
+<figure class="before"><a href="0-before.jpg"><img src="0-before.jpg" alt="Projection court, before material pass" width="1280" height="720"></a><figcaption>Before</figcaption></figure>
+<figure class="after"><a href="0-after.jpg"><img src="0-after.jpg" alt="Projection court, after material pass" width="1280" height="720"></a><figcaption>After</figcaption></figure>
+</div>
+<h3>Commercial passage · 0.53 km</h3>
+<div class="pair" style="--focus:100% 61%">
+<figure class="before"><a href="530-before.jpg"><img src="530-before.jpg" alt="Commercial passage, before material pass" width="1280" height="720"></a><figcaption>Before</figcaption></figure>
+<figure class="after"><a href="530-after.jpg"><img src="530-after.jpg" alt="Commercial passage, after material pass" width="1280" height="720"></a><figcaption>After</figcaption></figure>
+</div>
+</section>
+<section id="midnight">
+<h2>Midnight</h2>
+<p>Check the face of the right service tower at the crossing for runoff, staggered joints and metal edges.</p>
+<h3>Leaving the commercial district · 8.65 km</h3>
+<div class="pair" style="--focus:0% 32%">
+<figure class="before"><a href="8650-before.jpg"><img src="8650-before.jpg" alt="Leaving the commercial district, before material pass" width="1280" height="720"></a><figcaption>Before</figcaption></figure>
+<figure class="after"><a href="8650-after.jpg"><img src="8650-after.jpg" alt="Leaving the commercial district, after material pass" width="1280" height="720"></a><figcaption>After</figcaption></figure>
+</div>
+<h3>Industrial crossing · 9.42 km</h3>
+<div class="pair" style="--focus:100% 66%">
+<figure class="before"><a href="9420-before.jpg"><img src="9420-before.jpg" alt="Industrial crossing, before material pass" width="1280" height="720"></a><figcaption>Before</figcaption></figure>
+<figure class="after"><a href="9420-after.jpg"><img src="9420-after.jpg" alt="Industrial crossing, after material pass" width="1280" height="720"></a><figcaption>After</figcaption></figure>
+</div>
+<h3>Wide skyline · 10.60 km</h3>
+<div class="pair" style="--focus:0% 45%">
+<figure class="before"><a href="10600-before.jpg"><img src="10600-before.jpg" alt="Wide skyline, before material pass" width="1280" height="720"></a><figcaption>Before</figcaption></figure>
+<figure class="after"><a href="10600-after.jpg"><img src="10600-after.jpg" alt="Wide skyline, after material pass" width="1280" height="720"></a><figcaption>After</figcaption></figure>
+</div>
+</section>
+<section id="amber">
+<h2>Amber</h2>
+<p>Compare the strata in the carving with the sand collecting on the plinth, then follow the wind ripples across the dunes.</p>
+<h3>Ruined floors · 13.30 km</h3>
+<div class="pair" style="--focus:0% 54%">
+<figure class="before"><a href="13300-before.jpg"><img src="13300-before.jpg" alt="Ruined floors, before material pass" width="1280" height="720"></a><figcaption>Before</figcaption></figure>
+<figure class="after"><a href="13300-after.jpg"><img src="13300-after.jpg" alt="Ruined floors, after material pass" width="1280" height="720"></a><figcaption>After</figcaption></figure>
+</div>
+<h3>Carved monument · 15.04 km</h3>
+<div class="pair" style="--focus:100% 45%">
+<figure class="before"><a href="15040-before.jpg"><img src="15040-before.jpg" alt="Carved monument, before material pass" width="1280" height="720"></a><figcaption>Before</figcaption></figure>
+<figure class="after"><a href="15040-after.jpg"><img src="15040-after.jpg" alt="Carved monument, after material pass" width="1280" height="720"></a><figcaption>After</figcaption></figure>
+</div>
+<h3>Open dunes · 17.80 km</h3>
+<div class="pair" style="--focus:7% 75%">
+<figure class="before"><a href="17800-before.jpg"><img src="17800-before.jpg" alt="Open dunes, before material pass" width="1280" height="720"></a><figcaption>Before</figcaption></figure>
+<figure class="after"><a href="17800-after.jpg"><img src="17800-after.jpg" alt="Open dunes, after material pass" width="1280" height="720"></a><figcaption>After</figcaption></figure>
+</div>
+</section>
+<section id="reclaimed">
+<h2>Reclaimed</h2>
+<p>Look for porous concrete and patches of moss along the right terrace, then compare the sheltered leaves.</p>
+<h3>Flooded terraces · 33.80 km</h3>
+<div class="pair" style="--focus:100% 63%">
+<figure class="before"><a href="33800-before.jpg"><img src="33800-before.jpg" alt="Flooded terraces, before material pass" width="1280" height="720"></a><figcaption>Before</figcaption></figure>
+<figure class="after"><a href="33800-after.jpg"><img src="33800-after.jpg" alt="Flooded terraces, after material pass" width="1280" height="720"></a><figcaption>After</figcaption></figure>
+</div>
+<h3>Ring and waterfall · 34.60 km</h3>
+<div class="pair" style="--focus:100% 50%">
+<figure class="before"><a href="34600-before.jpg"><img src="34600-before.jpg" alt="Ring and waterfall, before material pass" width="1280" height="720"></a><figcaption>Before</figcaption></figure>
+<figure class="after"><a href="34600-after.jpg"><img src="34600-after.jpg" alt="Ring and waterfall, after material pass" width="1280" height="720"></a><figcaption>After</figcaption></figure>
+</div>
+<h3>Sheltered canopy · 36.00 km</h3>
+<div class="pair" style="--focus:100% 63%">
+<figure class="before"><a href="36000-before.jpg"><img src="36000-before.jpg" alt="Sheltered canopy, before material pass" width="1280" height="720"></a><figcaption>Before</figcaption></figure>
+<figure class="after"><a href="36000-after.jpg"><img src="36000-after.jpg" alt="Sheltered canopy, after material pass" width="1280" height="720"></a><figcaption>After</figcaption></figure>
+</div>
+</section>
+<section id="whiteout">
+<h2>Whiteout</h2>
+<p>Compare darker strata with wind-packed snow on the valley walls and the blue ice in the foreground fissures.</p>
+<h3>High valley · 46.16 km</h3>
+<div class="pair" style="--focus:95% 50%">
+<figure class="before"><a href="46160-before.jpg"><img src="46160-before.jpg" alt="High valley, before material pass" width="1280" height="720"></a><figcaption>Before</figcaption></figure>
+<figure class="after"><a href="46160-after.jpg"><img src="46160-after.jpg" alt="High valley, after material pass" width="1280" height="720"></a><figcaption>After</figcaption></figure>
+</div>
+<h3>Glacier and station · 57.50 km</h3>
+<div class="pair" style="--focus:0% 89%">
+<figure class="before"><a href="57500-before.jpg"><img src="57500-before.jpg" alt="Glacier and station, before material pass" width="1280" height="720"></a><figcaption>Before</figcaption></figure>
+<figure class="after"><a href="57500-after.jpg"><img src="57500-after.jpg" alt="Glacier and station, after material pass" width="1280" height="720"></a><figcaption>After</figcaption></figure>
+</div>
+</section>
+</main>
+</body>
+</html>

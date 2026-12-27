@@ -179,6 +179,7 @@ function afterlightGrain(T) {
 
 function afterlightMaterials(T, weather) {
   const { uniforms, atmosphere, bindShadow } = weather;
+  uniforms.reliefMap={value:alpineRelief(T)};
   const varyings = `
     varying vec3 world, panel, surface;
     flat varying vec3 extent, tint, axis;
@@ -203,7 +204,7 @@ function afterlightMaterials(T, weather) {
       a += dot(a,a.yzx + 33.33);
       return fract((a.x + a.y)*a.z);
     }
-    uniform sampler2D roseMap, tideMap, nacreMap;
+    uniform sampler2D roseMap, tideMap, nacreMap, reliefMap;
     uniform float signArt[3];
     // Intersect reflected sightlines with the luminous surface of each rig.
     // The wet slab breaks up the image more along the direction of travel.
@@ -247,7 +248,11 @@ function afterlightMaterials(T, weather) {
       vec3 pits=texture2D(grain,plane/125.).rgb-.5;
       float bands=bed.r+.5;
       float sediment=smoothstep(-.38,.34,mottling+.5*stain);
-      vec3 normal=normalize(n+.122*pits+.078*bed);
+      vec4 shale=texture2D(reliefMap,bedding/vec2(123.,59.)+warp*.054);
+      vec4 grains=texture2D(reliefMap,plane/27.+.018*bed.rg);
+      float loss=smoothstep(.35,.76,.57*shale.a+.27*grains.a+.22*(1.-bands)+.25*crack);
+      vec3 normal=normalize(n+.088*pits+.078*bed+
+        vec3(shale.rg-.5,grains.g-.5)*(.14+.28*loss));
       float skyLight=max(0.,dot(normal,normalize(vec3(.67,.71,-.25))));
       float groundView=.5-.5*normal.y;
       float skylight=(.14+.33*skyLight)*(.78+.22*visibility);
@@ -285,9 +290,14 @@ function afterlightMaterials(T, weather) {
         patina+=.39*(1.-smoothstep(.002,.022,rim+.009*pits.g))*sediment;
         if(extent.y<1. && tint.r>.71)stone=vec3(.97,.74,.42);
       #endif
+      // Fine striations should recede on carved faces. Let mineral
+      // variation break up the horizontal beds before colouring the stone.
+      float layer=smoothstep(.21,.83,.23*bands+.48*shale.b+.29*grains.b+.17*warp.y);
+      stone*=mix(vec3(.89,.79,.72),vec3(1.04,1.03,1.01),layer);
+      patina*=.92+.15*shale.b+.17*(grains.b-.6)-.32*loss;
       vec3 color=stone*light*patina*(1.-.61*crack);
-      float sand=clamp((normal.y-.56)*1.7+.35*sediment,0.,1.);
-      float foot=1.-smoothstep(-163.,-83.,world.y+33.*warp.x);
+      float sand=smoothstep(.42,.89,normal.y+.20*sediment+.23*(shale.b-.61)+.14*loss);
+      float foot=1.-smoothstep(-163.,-83.,world.y+33.*warp.x+11.*shale.a-15.*sediment);
       color=mix(color,vec3(.72,.504,.31)*(.49+.48*visibility),.56*max(sand,foot));
       return amberSurface(color,amberStone,length(world-cameraPosition));
     }
@@ -328,10 +338,15 @@ function afterlightMaterials(T, weather) {
       float fault=abs(bloom.r-.45+wear.b*.12+chip*.09);
       float split=(1.-smoothstep(.002,.017,fault))*smoothstep(.49,.81,strata.b);
       float dirt=smoothstep(.23,.76,bloom.r*.39+wear.g*.22+strata.b*.39+.28*chip);
+      vec4 mineral=texture2D(reliefMap,p/vec2(60.,120.)+.024*bloom.rg);
+      vec4 poresFine=texture2D(reliefMap,p/15.+.032*mineral.rg);
+      float seep=smoothstep(.29,.73,mineral.a*.60+.23*run.r+.34*wet+.21*wash);
+      wet=max(wet,seep*.85);
       float growth=dirt*.32+wet*.28+grit.g*.13+wear.r*.13+strata.g*.16+
         rim*.11+waterline*.19+roof*.13+.11*(seam+split);
       float colony=wet*(.13*chip+.08*(run.g-.5)+.075*(rim+wash));
-      float moss=smoothstep(.64,.91,growth+colony-.06*(1.-wet));
+      float soil=.15*seep+.23*(mineral.b-.64)+.13*(poresFine.b-.62);
+      float moss=smoothstep(.66,.87,growth+colony+soil-.15*(1.-wet));
       float recess=1.-smoothstep(.22,.32,tint.b);
       float rust=step(tint.b+.023,tint.r)*recess;
       float glass=step(tint.r+.023,tint.b)*recess;
@@ -341,16 +356,24 @@ function afterlightMaterials(T, weather) {
       base+=vec3(.18,.079,.027)*(rust*bloom.b+smoothstep(.68,.88,stain)*rim);
       base+=vec3(.13,.12,.098)*smoothstep(.63,.91,run.g)*wet*wear.b;
       vec3 lichen=mix(vec3(.056,.096,.061),vec3(.356,.408,.183),.53*wear.b+.47*grit.g);
-      base=mix(base,lichen,moss*(1.-glass)*.91);
+      float pore=smoothstep(.28,.71,1.-poresFine.b+.16*poresFine.a);
+      base*=1.+.27*(mineral.b-.61)-.27*pore-.14*seep;
+      lichen*=.69+.44*poresFine.b+.23*grit.r;
+      base=mix(base,lichen,moss*(1.-glass)*.95);
       vec3 bound=extent*.5-abs(panel);
       float edge=min(max(bound.x,bound.y),min(max(bound.y,bound.z),max(bound.x,bound.z)));
       float bevel=1.-smoothstep(.0,.29,max(0.,edge+chip*.23));
       vec3 normal=normalize(n+detail*((grit+pores-1.)*(.17+.25*moss)+bevel*.46*sign(panel)));
+      vec2 slope=(poresFine.rg-.5)*.17+(mineral.rg-.5)*.12;
+      vec3 relief=roof>.5?vec3(slope.x,0.,slope.y):
+        (abs(n.x)>abs(n.z)?vec3(0.,slope.y,slope.x):vec3(slope,0.));
+      normal=normalize(normal+relief*(1.-.75*glass));
       float facing=max(0.,dot(normal,keyDirection));
       float shelter=.67+.33*smoothstep(-.9,.37,n.y);
       float ao=(1.-detail*(.30*seam+.53*split+.22*bevel*wet))*shelter;
       float fresnel=pow(1.-min(1.,abs(dot(normal,eye))),4.);
       float sheen=(1.-rough)*(.042+.34*fresnel)*(.36+.84*roof+.38*glass);
+      sheen+=wet*(1.-moss)*(.016+.19*fresnel)*(.54+.46*shade);
       float sun=sunPatch(world)*shade;
       float skyView=clamp(.51+.49*normal.y,0.,1.);
       vec3 light=mix(vec3(.172,.197,.184),vec3(.63,.70,.76),skyView)*(.64+.36*shade);
@@ -380,7 +403,7 @@ function afterlightMaterials(T, weather) {
       vec2 flow=roof ? vec2(clock*.013,clock*.009) : vec2(0.,clock*.003);
       vec2 water=texture2D(grain,uv*(roof?vec2(.004):vec2(.014,.001))+flow).gb-.5;
       float amber=amberAt(world);
-      float wet=clamp(.35+.55*metal+stain*.7+water.y*.46,0.,1.)*(1.-amber);
+
       float visibility=surfaceVisibility(world+n*.88);
       float green=reclaimedAt(world);
       float frost=smoothstep(-820.,0.,frostFront-world.z);
@@ -392,7 +415,9 @@ function afterlightMaterials(T, weather) {
         float salt=texture2D(grain,p/1700.).b;
         vec3 chip=texture2D(grain,p/69.).rgb;
         vec3 run=texture2D(grain,p/vec2(103.,3010.)+.002*grainy.rg).rgb;
-        float snow=smoothstep(.53,.88,n.y+.49*lip+salt*.29+.19*thaw-.085*n.x+.14*(chip.r-.5));
+        vec4 rime=texture2D(reliefMap,p/vec2(58.,108.)+.028*grainy.rg);
+        float ridge=lip*(.48+.38*rime.b)+.29*salt+.13*thaw;
+        float snow=smoothstep(.49,.91,n.y+ridge-.085*n.x+.14*(chip.r-.5));
         vec2 seam=abs(fract(p/vec2(9.,6.))-.5)*vec2(9.,6.);
         float joint=(1.-smoothstep(.01,.128,min(seam.x,seam.y)+.13*(chip.g-.5)))*detail;
         float fracture=(1.-smoothstep(.0,.021,abs(salt+.09*chip.b-.55)))*smoothstep(.48,.75,grainy.r);
@@ -418,7 +443,10 @@ function afterlightMaterials(T, weather) {
           slab+=.24*rim+.31*vein+.12*max(0.,normal.y);
           slab*=.82+.28*run.b;
         }
-        slab=mix(slab,vec3(.782,.864,.92)*(.87+.15*grainy.r+.12*sun),snow);
+        float crust=smoothstep(.49,.8,.43*run.r+.28*rime.a+.26*lip+.18*joint);
+        slab*=.87+.23*rime.b-.27*rime.a;
+        slab=mix(slab,vec3(.51,.61,.70)*shade,.60*crust);
+        slab=mix(slab,vec3(.782,.864,.92)*(.81+.15*grainy.r+.12*sun+.12*rime.b),snow);
         slab*=(.53+.47*visibility)*(.74+.26*smoothstep(-.86,.18,n.y));
         if(frost>=1.)return slab;
         return mix(reclaimedConcrete(n,eye,uv,visibility,detail),slab,frost);
@@ -429,11 +457,20 @@ function afterlightMaterials(T, weather) {
       float foot=smoothstep(0.,min(12.,extent.y*.25),extent.y*.5+panel.y);
       float bounce=.15+.09*n.y+.055*max(0.,n.z);
       float light=(bounce+(.19+.91*skyLight)*visibility)*(.54+.46*foot);
+      // Drainage runs down walls. Shallow depressions hold still water
+      // on decks, independently of the moving rain distortion.
+      vec2 slabUV=uv+vec2(key*.31,key*.56);
+      vec4 pour=texture2D(reliefMap,slabUV/(roof?vec2(68.):vec2(48.,142.))+.12*vec2(stain,mottling));
+      vec4 chips=texture2D(reliefMap,slabUV/15.+.043*pour.rg);
+      float runoff=smoothstep(.24,.75,pour.a*.54+.22*(1.-pour.b)+.24*(stain+.5)+.24*(1.-foot));
+      float wet=clamp(.29+.25*metal+.68*runoff+.38*stain+.26*water.y,0.,1.)*(1.-amber);
       // Per-deck rain rings. Use local metres so the pattern never swims
       // when streaming rebases the city. Retire before subpixel aliasing.
       float puddle=0.;
       if(roof && n.y>.97){
-        puddle=smoothstep(.24,.72,mottling+wet*.72);
+        float depth=.61*(1.-pour.b)+.24*pour.a+.14*(1.-chips.b)+.15*mottling;
+        puddle=smoothstep(.30,.50,depth);
+        wet=mix(wet,1.,puddle);
         vec2 cell=uv*.75;
         vec2 id=floor(cell);
         float phase=hash(id+key);
@@ -443,8 +480,12 @@ function afterlightMaterials(T, weather) {
         float ring=exp(-abs(r-.32*age)*39.)*(1.-age)*smoothstep(.0,.09,age);
         water+=v/max(r,.001)*ring*puddle*.53*min(strengths.x,1.)*(1.-smoothstep(.04,.24,max(pixel.x,pixel.y)));
       }
-      vec3 ripple=normalize(n+vec3(water.x,grit,water.y)*(.085+.092*metal));
-      float roughness=mix(mix(.91,.28,metal*wet),.145,puddle);
+      vec2 relief=(chips.rg-.5)*.17+(pour.rg-.5)*.085;
+      vec3 bump=roof?vec3(relief.x,0.,relief.y):
+        (axis.x>axis.z?vec3(0.,relief.y,relief.x):vec3(relief,0.));
+      vec3 ripple=normalize(n+bump*(1.-puddle)+vec3(water.x,grit,water.y)*mix(.15,.042,puddle));
+      float roughness=clamp(.93-.29*metal-.38*wet+.17*(chips.b-.5),.19,.97);
+      roughness=mix(roughness,.105+.05*grit,puddle);
       float edge=pow(max(0.,1.-abs(dot(ripple,eye))),3.);
       vec3 reflection=reflect(-eye,ripple);
       float sheen=pow(max(0.,dot(reflection,normalize(vec3(.22,.24,-1.)))),mix(27.,5.,roughness));
@@ -452,17 +493,25 @@ function afterlightMaterials(T, weather) {
       float rust=smoothstep(.04,.38,mottling+stain*.32)*metal;
       vec3 albedo=tint*worn*(1.+.48*aggregate);
       albedo=mix(albedo,vec3(.32,.201,.129),rust*.45);
-      vec3 pigment=albedo*light*(1.-.21*wet);
+      float pitting=smoothstep(.37,.85,1.-chips.b+.29*pour.a);
+      albedo*=1.+.29*(pour.b-.61)-.32*pitting*(1.-.72*metal);
+      albedo=mix(albedo,vec3(.26,.139,.079),rust*runoff*.32);
+      vec3 pigment=albedo*light*(1.-.32*wet);
       pigment+=vec3(.166,.219,.236)*wet*(.34+.66*visibility)*
         (edge*(.45+.4*metal)+sheen*(.29+.55*metal));
       vec2 courses = mix(vec2(6.4,4.),vec2(3.2,8.8),cladding) * (1.+mod(floor(key),3.));
-      vec2 grid = uv/courses;
+      vec2 grid=uv/courses;
+      // Stagger concrete pours. Keep steel panel joints aligned.
+      float rowIndex=floor(grid.y);
+      grid.x+=(hash(vec2(rowIndex,key))-.5)*(1.-metal);
+      grid+=(chips.rg-.5)*.018*(1.-metal);
       vec2 dist = abs(fract(grid+.5)-.5)*courses;
       vec2 joint = 1.-smoothstep(vec2(.018),vec2(.06)+pixel*.52,dist);
       float wear = grit*(.52-.31*metal) + stain*(.34+.29*metal) + mottling*.41 + .105*(hash(floor(grid))-.5)*detail;
       pigment *= 1. + wear*(1.-.45*metal) - max(joint.x,joint.y)*.32*detail;
       // Local contact darkening at structural joints and under overhangs.
       float edgeSeal=max(joint.x,joint.y)*detail;
+      pigment*=1.-.35*runoff-.23*edgeSeal*pour.a;
       float underside=max(0.,-n.y);
       pigment*=1.-chaseView*(.17*edgeSeal+.19*underside+.13*(1.-foot));
       // Stained formwork and folded steel catch light on opposite lips.
@@ -589,8 +638,10 @@ function afterlightMaterials(T, weather) {
         float reflectedSky=exp(-abs(reflection.y-.08)*5.);
         pigment+=vec3(.065,.105,.18)*reflectedSky*edge*wet*visibility*cavity;
         if(n.y>.97 && world.y<cameraPosition.y && signCount>0) {
-          vec3 mirror=reflectedArt(reflect(-eye,n),water*(.52+.98*roughness),roughness);
-          spill+=mirror*district*(.28+.41*wet+.28*puddle)*(.84+grit*.48+water.y*.38);
+          vec2 distortion=water*(.40+1.25*roughness)+relief*(1.-puddle);
+          vec3 mirror=reflectedArt(reflect(-eye,n),distortion,roughness);
+          float gloss=(.12+.46*wet+.64*puddle)*(1.-.59*roughness);
+          spill+=mirror*district*gloss*(.88+grit*.34+water.y*.32);
         }
       }
       spill+=bay*mix(cavity,1.,district);
@@ -680,22 +731,30 @@ function afterlightMaterials(T, weather) {
       varying vec3 ground;
       varying float lee, duneSky;
       varying vec3 slope;
+      uniform sampler2D reliefMap;
       void main(){
         vec3 pos=stable(ground);
         vec3 normal=normalize(slope);
         vec2 coords=pos.xz;
         vec3 seams=texture2D(grain,coords/vec2(4400.,3840.)).rgb;
         vec3 grit=texture2D(grain,coords/vec2(190.,240.)).rgb-.5;
-        float wave=coords.x*1.57-coords.y*(3072.*6.28318530718/30720.)+13.*seams.r+3.*seams.g;
+        // Wind combs the near slopes into curved ribs. Both frequencies
+        // close over 30,720 metres, including the coarser drift mask.
+        vec2 windUV=vec2(coords.x-.375*coords.y,coords.y+.4*coords.x);
+        vec4 drift=texture2D(reliefMap,windUV/vec2(240.,480.)+.04*seams.rg);
+        float phase=windUV.x*(6.28318530718/3.)+8.*seams.r+4.*drift.b;
+        float wave=phase+.78*sin(phase*.5+4.*seams.g);
         float fade=1.-smoothstep(.47,2.2,fwidth(wave));
         float ripple=sin(wave+.46*sin(wave))*fade*smoothstep(.08,.69,seams.b);
-        normal=normalize(normal+.106*ripple*vec3(.92,0.,-.39)+grit*.081);
+        normal=normalize(normal+.155*ripple*vec3(.92,0.,-.39)+grit*.058+.086*vec3(drift.r-.5,0.,drift.g-.5));
         float sun=smoothstep(-.16,.64,dot(normal,amberSun));
         float occlusion=surfaceVisibility(ground+vec3(0.,1.,0.));
         float sunlight=sun*occlusion*duneSky;
         vec3 color=vec3(.36,.253,.194)*(.82+.18*normal.y)
                   +vec3(.82,.62,.40)*sunlight;
-        color*=.937+.112*seams.g+.096*grit.g+.04*ripple;
+        float deposit=smoothstep(.25,.78,.43*seams.g+.41*drift.b+.26*lee);
+        color*=mix(vec3(.86,.78,.71),vec3(1.06,1.075,1.09),deposit);
+        color*=1.+.078*grit.g+.072*ripple-.11*drift.a;
         // Thin bright grains loft along sheltered crests. Keep the
         // underlying roughness stationary as the gust moves across it.
         vec2 wind=coords-clock*vec2(12.,-5.);

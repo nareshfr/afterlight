@@ -1,7 +1,7 @@
 'use strict';
 
-// Bake a repeating patch of eroded relief once, when the alpine route
-// enters view. Wrap the neighbours as well as the texture at the edges.
+// Shared relief stores two slope components, height and drainage.
+// Wrap neighbours as well as the texture to keep the tile seamless.
 function alpineRelief(T) {
   const size=256, count=size*size;
   const h=new Float32Array(count), delta=new Float32Array(count);
@@ -150,7 +150,6 @@ const alpineHeightField=`
 function alpineTerrain(T,scene,weather,quality,seed){
   const uniforms=weather.uniforms;
   const foundations=new Float32Array(4*4);
-  uniforms.reliefMap={value:null};
   uniforms.barrageZ={value:10000};
   uniforms.footings={value:foundations};
   uniforms.footingCount={value:0};
@@ -276,7 +275,12 @@ function alpineTerrain(T,scene,weather,quality,seed){
         float snow=smoothstep(.56,.882,slope+drift+rockfall-.06*crag*(1.-altitude)+.14*(chips.g-.5));
         float runout=smoothstep(.41,.78,flutes+.35*(couloir-.5)+.46*(bed.b-.6));
         snow=mix(snow,1.,.48*runout*smoothstep(.15,.74,n.y));
-        float rough=mix(.63+.22*bed.b,.86+.13*c.r,snow);
+        // Wind packs exposed shelves. Deep deposits collect in hollows,
+        // while broken strata project through the thinner margins.
+        float packing=smoothstep(.22,.76,.45*wear.y+.41*b.r+.37*flutes-.55*cavity);
+        float talus=bed.a*.46+.27*chips.a+.27*crag;
+        snow=smoothstep(.04,.93,snow+.41*(chips.b-.62)-.29*talus+.16*runout);
+        float rough=mix(.63+.22*bed.b,.86+.13*c.r-.31*packing,snow);
         float ripple=texture2D(grain,vec2(uv.x+.25*uv.y,uv.y)/vec2(960.,120.)+.002*b.rb).r;
         vec3 bump=vec3(bed.r-.5,bed.g-.5,grit.g-.5)+.57*(chips.rgb-.5);
         vec3 normal=normalize(n+(.68-.59*snow)*bump+.07*(b-.5)+.052*vec3(0.,0.,ripple-.5));
@@ -291,8 +295,13 @@ function alpineTerrain(T,scene,weather,quality,seed){
         stone+=.082*(c.g-.5)+.084*(chips.r-.5);
         vec3 powder=mix(vec3(.232,.296,.385),vec3(1.15,1.10,1.04),light);
         powder*=.93+.061*grit.r+.064*c.b+.049*(ripple-.5);
+        float bedding=smoothstep(.37,.71,bands*.52+bed.b*.28+chips.b*.20);
+        stone*=.75+.51*bedding-.34*talus;
+        float graze=1.-clamp(abs(dot(ray,normal)),0.,1.);
+        vec3 crust=powder*vec3(.72,.81,.89)+vec3(.11,.12,.13)*graze*graze;
+        powder=mix(powder,crust,packing*(.47+.53*chips.b));
         vec3 color=mix(stone*(.46+.68*light),powder,snow);
-        color+=vec3(.72,.82,.97)*(1.-rough)*.34*pow(1.-abs(dot(ray,normal)),4.);
+        color+=vec3(.72,.82,.97)*(1.-rough)*.34*pow(graze,4.);
         color*=ao;
         // Compressed glacier ice. Use the same advection and thresholds
         // as the displaced seams, then branch into fine secondary cracks.
@@ -311,6 +320,15 @@ function alpineTerrain(T,scene,weather,quality,seed){
         vec3 blue=mix(vec3(.042,.183,.272),vec3(.524,.713,.79),core);
         blue*=.75+.29*compression+.12*chips.b+.15*sun;
         float exposed=smoothstep(.24,.68,wall*.37+.57*cleft+.28*fault+.18*bed.a+.30*max(0.,cavity)+.21*(c.b-.5));
+        // Ice veins follow the same sheared coordinates as the fissures.
+        // Carry the grain down steep ice walls instead of stretching
+        // the plan projection vertically through the whole crevasse.
+        vec2 iceUV=veinUV+p.y*vec2(.28,.92);
+        vec4 lenses=texture2D(reliefMap,iceUV/vec2(96.,384.)+.035*b.rg);
+        float bubble=smoothstep(.58,.84,.57*lenses.b+.43*compression);
+        blue*=vec3(.80,.97,1.04)*(.88+.24*lenses.b-.18*lenses.a);
+        blue+=vec3(.16,.18,.17)*(bubble+.52*graze*graze);
+        exposed=smoothstep(.02,.99,exposed+.21*(lenses.b-.63)+.11*(chips.b-.55)+.07*cleft);
         vec3 glacier=mix(powder*ao,blue,exposed);
         glacier*=1.-(.102+.33*cleft)*fissure-.18*max(0.,cavity);
         float shear=texture2D(grain,veinUV/vec2(320.,3840.)+.005*b.gb+.002*grit.rg).r;
@@ -392,7 +410,6 @@ function alpineTerrain(T,scene,weather,quality,seed){
   return (world,active)=>{
     const base=world.distance-world.offset;
     uniforms.alpineOrigin.value=base%245760;
-    if(active && !uniforms.reliefMap.value)uniforms.reliefMap.value=alpineRelief(T);
     let count=0;
     uniforms.barrageZ.value=10000;
     if(active)for(const {data} of world.slots){

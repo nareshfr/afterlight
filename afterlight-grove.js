@@ -248,7 +248,7 @@ function reclaimedFoliage(T,weather,varyings,vertexShader){
     fragmentShader:weather.atmosphere+varyings+`
       varying float plant;
       varying vec2 leaflet;
-      uniform sampler2D leaves;
+      uniform sampler2D leaves,reliefMap;
       void main(){
         vec3 sight=world-cameraPosition;
         float d=length(sight);
@@ -273,6 +273,17 @@ function reclaimedFoliage(T,weather,varyings,vertexShader){
         float transmission=max(0.,-incidence)*leaflet.y*outside;
         green+=vec3(.40,.345,.14)*mask.r*opening*(.17+.87*sun+.43*transmission);
         green+=vec3(.083,.115,.044)*mask.r*shade*sun*local;
+        // Leaf age varies by branch. Bark follows the trunk and roots in
+        // object metres, independent of the camera and world origin.
+        float maturity=smoothstep(.23,.81,bark.g*.46+fleck*.31+.23*crown);
+        green*=mix(vec3(.76,.89,.91),vec3(1.19,1.10,.79),maturity);
+        if(plant<.25){
+          vec2 woodUV=vec2(panel.x+.67*panel.z,panel.y);
+          vec4 furrow=texture2D(reliefMap,woodUV/vec2(7.,42.)+.046*bark.rg);
+          wood*=.61+.77*furrow.b-.37*furrow.a;
+          float growth=smoothstep(.57,.86,furrow.a*.41+bark.b*.49+.31*(1.-crown));
+          wood=mix(wood,vec3(.079,.118,.046)*(.66+.64*fleck),growth*.77);
+        }
         green=splitGrade(green,reclaimedLeaves,0.,reclaimed*(1.-winter));
         vec3 color=mix(wood,green,step(.25,plant))*(.47+.67*shade);
         gl_FragColor=vec4(graded(aerial(color,sight/d,d),gl_FragCoord.xy/viewport.xy),1.);
