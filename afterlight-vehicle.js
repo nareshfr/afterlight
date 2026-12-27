@@ -3,6 +3,155 @@
 function createAfterlightVehicle(T, weather) {
   const craft = new T.Group();
   const thrust = { value: 0 }, lift = { value: 0 };
+  let body;
+  if(typeof loadAfterlightAirframe==='function' && new URLSearchParams(location.search).get('vehicle')!=='legacy'){
+    try { body=loadAfterlightAirframe(T,weather,thrust,lift); }
+    catch(error){ console.warn('Using fallback airframe',error); }
+  }
+  const imported=Boolean(body);
+  craft.add(body || proceduralBody(T,weather,thrust,lift));
+  const drivePort=imported?[.64,.656,3.72]:[1.157,.162,3.55];
+  const liftPort=imported?[1.216,-1.072,1.952]:[1.83,-1.07,2.59];
+
+  const quad=new T.PlaneGeometry(1,1);
+  const flow={value:0};
+  function luminous(fragment, wake=false) {
+    return new T.ShaderMaterial({
+      transparent:true,depthWrite:false,blending:2,side:T.DoubleSide,forceSinglePass:true,
+      uniforms:{...weather.uniforms,thrust,lift,flow},
+      vertexShader:`varying vec2 q;
+        void main(){
+          q=uv;
+          vec4 pos=modelViewMatrix*vec4(position,1.);
+          ${wake?`
+          // Rotate the cross section about the thrust axis to face the
+          // observer, even when inspecting the craft from the flank.
+          vec3 axis=modelViewMatrix[1].xyz;
+          vec3 across=cross(axis,-modelViewMatrix[3].xyz);
+          if(length(across)>.001)
+            pos.xyz+=(normalize(across)*length(modelViewMatrix[0].xyz)-modelViewMatrix[0].xyz)*position.x;
+          `:''}
+          gl_Position=projectionMatrix*pos;
+        }`,
+      fragmentShader:`uniform vec3 strengths; uniform float clock,thrust,lift,dust,flow;
+        uniform sampler2D grain; varying vec2 q;
+        void main(){${fragment}}`
+    });
+  }
+  const halo=luminous(`
+    vec2 p=abs(q-.5);
+    float d=length(vec2(max(0.,p.x-.292)*3.,p.y));
+    float glow=.59*exp(-d*20.)+.17*exp(-d*7.)+.09*exp(-p.y*68.-p.x*3.);
+    gl_FragColor=vec4(1.,.096,.022,glow*.81*strengths.z);`);
+  const lens=new T.Mesh(quad,halo);
+  lens.position.set(0,imported?0:-.37,imported?3.37:3.533);
+  lens.scale.set(imported?3.42:5.13,imported?.86:1.33,1);
+  craft.add(lens);
+  const plume=(axial)=>luminous(`
+    float t=1.-q.y, power=${axial?'thrust':'lift'};
+    vec2 st=vec2(q.x,t-flow);
+    vec3 cloud=texture2D(grain,st*vec2(.028,.051)).rgb;
+    float eddy=texture2D(grain,st*.093+cloud.rg*.018).g;
+    float wave=cloud.r+eddy-.97;
+    float x=abs(q.x-.5+wave*(.012+.13*t));
+    float width=${axial?'.153':'.083'}+t*.092;
+    float k=x/width;
+    float beam=exp(-k*k*1.75-t*3.7)*(1.+wave*.75);
+    float steam=exp(-k*k*.51-t*1.64)*smoothstep(-.38,.61,wave);
+    float vein=exp(-k*k*3.-t*2.)*(.56+.44*sin(k*18.+wave*2.+t*4.));
+    vec3 glow=vec3(.255,.682,.93)*beam+vec3(.52,.77,.86)*vein*.51;
+    glow+=mix(vec3(.56,.69,.82),vec3(.97,.58,.34),dust)*steam*.58;
+    float rim=smoothstep(0.,.078,t)*(1.-smoothstep(.38,.99,t));
+    gl_FragColor=vec4(glow,power*rim*(1.-smoothstep(.31,.49,x))*${imported?(axial?'.44':'1.04'):'.68'});`,true);
+  const axial=plume(true), down=plume(false);
+  const plumes=[];
+  for(const side of [-1,1]){
+    for(const forward of [true,false]){
+      const jet=new T.Mesh(quad,forward?axial:down);
+      jet.name=forward?'drive':'lift';
+      jet.position.x=side*(forward?drivePort:liftPort)[0];
+      craft.add(jet);
+      plumes.push(jet);
+    }
+  }
+  // One fixed buffer of soft, camera-facing curls. Their birth points
+  // follow the lift collars and the edges of the two hot streams.
+  const curls=new T.BufferGeometry();
+  const corners=[];
+  const count=weather.quality==='low'?24:64;
+  for(let i=0;i<count;i++){
+    for(const [x,y] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])corners.push(x,y,i);
+  }
+  curls.setAttribute('position',new T.Float32BufferAttribute(corners,3));
+  const vapor=new T.Mesh(curls,new T.ShaderMaterial({
+    uniforms:{...weather.uniforms,thrust,lift,flow},transparent:true,depthWrite:false,blending:2,
+    vertexShader:`
+      uniform float clock,velocity,thrust,lift,flow;
+      varying vec2 uvw;
+      varying float phase,opacity;
+      void main(){
+        float id=position.z;
+        float side=mod(id,2.)*2.-1.;
+        bool aft=mod(id,4.)<2.;
+        float power=aft?thrust:lift;
+        phase=fract(id*.618034);
+        float t=fract(phase+flow*(.86+.35*fract(id*.327)));
+        float angle=phase*39.+t*2.;
+        vec3 p=aft?vec3(${drivePort.join(",")}):vec3(${liftPort.join(",")});
+        p.x*=side;
+        p.z+=t*(aft?.49+4.05*power:.37+.034*velocity);
+        p.y-=t*(aft?.52:1.3+power);
+        p.xy+=vec2(cos(angle),sin(angle))*(.19+t*.343);
+        vec4 pos=modelViewMatrix*vec4(p,1.);
+        uvw=position.xy;
+        pos.xy+=uvw*(.18+t*.67);
+        gl_Position=projectionMatrix*pos;
+        opacity=power*smoothstep(0.,.17,t)*(1.-smoothstep(.21,1.,t));
+      }`,
+    fragmentShader:`
+      uniform sampler2D grain;
+      uniform float dust,clock;
+      varying vec2 uvw;
+      varying float phase,opacity;
+      void main(){
+        float n=texture2D(grain,uvw*.018+phase+vec2(0.,clock*.033)).r;
+        float density=(1.-smoothstep(.02,1.,dot(uvw,uvw)))*n;
+        gl_FragColor=vec4(mix(vec3(.55,.76,.92),vec3(.91,.56,.34),dust),density*opacity*${imported?'.061':'.089'});
+      }`
+  }));
+  vapor.frustumCulled=false;
+  craft.add(vapor);
+  // A filtered speed difference estimates acceleration. Keep the outlet
+  // fixed while the wake stretches and pitches into the slipstream.
+  craft.setThrust=(speed,surge,climb,instability,dt)=>{
+    const run=Math.min(1,speed/59.2);
+    const correction=instability*Math.sin(weather.uniforms.clock.value*9);
+    const damp=1-Math.exp(-dt*5);
+    thrust.value+=(Math.min(1,Math.max(.045,.055+.934*run+surge*.94+correction*.08))-thrust.value)*damp;
+    lift.value+= (Math.min(1,Math.max(.19,.57-.28*run+.39*climb+instability*.16))-lift.value)*damp;
+    flow.value+=dt*(.48+.77*thrust.value);
+    for(const jet of plumes){
+      const forward=jet.name==='drive';
+      const power=(forward?thrust:lift).value*(1+Math.sign(jet.position.x)*correction*.093);
+      const length=forward?.48+power*4.65:1.15+power*2.44;
+      const port=forward?drivePort:liftPort;
+      jet.scale.set(imported?(forward?2.18:2.48):(forward?3.6:2.99),length,1);
+      jet.rotation.x=forward?(imported?-1.405:-1.465):-.12-.83*run;
+      jet.position.y=port[1]-length*.5*Math.cos(jet.rotation.x);
+      jet.position.z=port[2]-length*.5*Math.sin(jet.rotation.x);
+    }
+  };
+  craft.resetThrust=()=>{
+    thrust.value=.055;
+    lift.value=.57;
+    flow.value=0;
+    craft.setThrust(0,0,0,0,0);
+  };
+  craft.resetThrust();
+  return craft;
+}
+
+function proceduralBody(T,weather,thrust,lift){
   const skin = new T.ShaderMaterial({
     uniforms: { ...weather.uniforms, thrust, lift },
     vertexShader: `
@@ -227,140 +376,6 @@ function createAfterlightVehicle(T, weather) {
   hull.setAttribute('position',new T.Float32BufferAttribute(positions,3));
   hull.setAttribute('finish',new T.Float32BufferAttribute(finishes,1));
   hull.computeVertexNormals();
-  craft.add(new T.Mesh(hull,skin));
+  return new T.Mesh(hull,skin);
 
-  const quad=new T.PlaneGeometry(1,1);
-  const flow={value:0};
-  function luminous(fragment, wake=false) {
-    return new T.ShaderMaterial({
-      transparent:true,depthWrite:false,blending:2,side:T.DoubleSide,
-      uniforms:{...weather.uniforms,thrust,lift,flow},
-      vertexShader:`varying vec2 q;
-        void main(){
-          q=uv;
-          vec4 pos=modelViewMatrix*vec4(position,1.);
-          ${wake?`
-          // Rotate the cross section about the thrust axis to face the
-          // observer, even when inspecting the craft from the flank.
-          vec3 axis=modelViewMatrix[1].xyz;
-          vec3 across=cross(axis,-modelViewMatrix[3].xyz);
-          if(length(across)>.001)
-            pos.xyz+=(normalize(across)*length(modelViewMatrix[0].xyz)-modelViewMatrix[0].xyz)*position.x;
-          `:''}
-          gl_Position=projectionMatrix*pos;
-        }`,
-      fragmentShader:`uniform vec3 strengths; uniform float clock,thrust,lift,dust,flow;
-        uniform sampler2D grain; varying vec2 q;
-        void main(){${fragment}}`
-    });
-  }
-  const halo=luminous(`
-    vec2 p=abs(q-.5);
-    float d=length(vec2(max(0.,p.x-.292)*3.,p.y));
-    float glow=.59*exp(-d*20.)+.17*exp(-d*7.)+.09*exp(-p.y*68.-p.x*3.);
-    gl_FragColor=vec4(1.,.096,.022,glow*.81*strengths.z);`);
-  const lens=new T.Mesh(quad,halo);
-  lens.position.set(0,-.37,3.533);
-  lens.scale.set(5.13,1.33,1);
-  craft.add(lens);
-  const plume=(axial)=>luminous(`
-    float t=1.-q.y, power=${axial?'thrust':'lift'};
-    vec2 st=vec2(q.x,t-flow);
-    vec3 cloud=texture2D(grain,st*vec2(.028,.051)).rgb;
-    float eddy=texture2D(grain,st*.093+cloud.rg*.018).g;
-    float wave=cloud.r+eddy-.97;
-    float x=abs(q.x-.5+wave*(.012+.13*t));
-    float width=${axial?'.153':'.083'}+t*.092;
-    float k=x/width;
-    float beam=exp(-k*k*1.75-t*3.7)*(1.+wave*.75);
-    float steam=exp(-k*k*.51-t*1.64)*smoothstep(-.38,.61,wave);
-    float vein=exp(-k*k*3.-t*2.)*(.56+.44*sin(k*18.+wave*2.+t*4.));
-    vec3 glow=vec3(.255,.682,.93)*beam+vec3(.52,.77,.86)*vein*.51;
-    glow+=mix(vec3(.56,.69,.82),vec3(.97,.58,.34),dust)*steam*.58;
-    float rim=smoothstep(0.,.078,t)*(1.-smoothstep(.38,.99,t));
-    gl_FragColor=vec4(glow,power*rim*(1.-smoothstep(.31,.49,x))*.68);`,true);
-  const axial=plume(true), down=plume(false);
-  const plumes=[];
-  for(const side of [-1,1]){
-    for(const forward of [true,false]){
-      const jet=new T.Mesh(quad,forward?axial:down);
-      jet.name=forward?'drive':'lift';
-      jet.position.x=side*(forward?1.157:1.83);
-      craft.add(jet);
-      plumes.push(jet);
-    }
-  }
-  // One fixed buffer of soft, camera-facing curls. Their birth points
-  // follow the lift collars and the edges of the two hot streams.
-  const curls=new T.BufferGeometry();
-  const corners=[];
-  const count=weather.quality==='low'?24:64;
-  for(let i=0;i<count;i++){
-    for(const [x,y] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])corners.push(x,y,i);
-  }
-  curls.setAttribute('position',new T.Float32BufferAttribute(corners,3));
-  const vapor=new T.Mesh(curls,new T.ShaderMaterial({
-    uniforms:{...weather.uniforms,thrust,lift,flow},transparent:true,depthWrite:false,blending:2,
-    vertexShader:`
-      uniform float clock,velocity,thrust,lift,flow;
-      varying vec2 uvw;
-      varying float phase,opacity;
-      void main(){
-        float id=position.z;
-        float side=mod(id,2.)*2.-1.;
-        bool aft=mod(id,4.)<2.;
-        float power=aft?thrust:lift;
-        phase=fract(id*.618034);
-        float t=fract(phase+flow*(.86+.35*fract(id*.327)));
-        float angle=phase*39.+t*2.;
-        vec3 p=aft?vec3(1.157*side,.16,3.58):vec3(1.83*side,-1.09,2.55);
-        p.z+=t*(aft?.49+4.72*power:.37+.034*velocity);
-        p.y-=t*(aft?.52:1.3+power);
-        p.xy+=vec2(cos(angle),sin(angle))*(.19+t*.343);
-        vec4 pos=modelViewMatrix*vec4(p,1.);
-        uvw=position.xy;
-        pos.xy+=uvw*(.18+t*.67);
-        gl_Position=projectionMatrix*pos;
-        opacity=power*smoothstep(0.,.17,t)*(1.-smoothstep(.21,1.,t));
-      }`,
-    fragmentShader:`
-      uniform sampler2D grain;
-      uniform float dust,clock;
-      varying vec2 uvw;
-      varying float phase,opacity;
-      void main(){
-        float n=texture2D(grain,uvw*.018+phase+vec2(0.,clock*.033)).r;
-        float density=(1.-smoothstep(.02,1.,dot(uvw,uvw)))*n;
-        gl_FragColor=vec4(mix(vec3(.55,.76,.92),vec3(.91,.56,.34),dust),density*opacity*.089);
-      }`
-  }));
-  vapor.frustumCulled=false;
-  craft.add(vapor);
-  // A filtered speed difference estimates acceleration. Keep the outlet
-  // fixed while the wake stretches and pitches into the slipstream.
-  craft.setThrust=(speed,surge,climb,instability,dt)=>{
-    const run=Math.min(1,speed/59.2);
-    const correction=instability*Math.sin(weather.uniforms.clock.value*9);
-    const damp=1-Math.exp(-dt*5);
-    thrust.value+=(Math.min(1,Math.max(.045,.055+.934*run+surge*.94+correction*.08))-thrust.value)*damp;
-    lift.value+= (Math.min(1,Math.max(.19,.57-.28*run+.39*climb+instability*.16))-lift.value)*damp;
-    flow.value+=dt*(.48+.77*thrust.value);
-    for(const jet of plumes){
-      const forward=jet.name==='drive';
-      const power=(forward?thrust:lift).value*(1+Math.sign(jet.position.x)*correction*.093);
-      const length=forward?.48+power*4.65:1.15+power*2.44;
-      jet.scale.set(forward?3.6:2.99,length,1);
-      jet.rotation.x=forward?-1.465:-.12-.83*run;
-      jet.position.y=(forward?.162:-1.07)-length*.5*Math.cos(jet.rotation.x);
-      jet.position.z=(forward?3.55:2.59)-length*.5*Math.sin(jet.rotation.x);
-    }
-  };
-  craft.resetThrust=()=>{
-    thrust.value=.055;
-    lift.value=.57;
-    flow.value=0;
-    craft.setThrust(0,0,0,0,0);
-  };
-  craft.resetThrust();
-  return craft;
 }
