@@ -2,7 +2,7 @@
 
 **Objective** — An endless typing-powered flight through a deserted futuristic world alongside the original aviation game. The creative reference is [futuristic world version.md](futuristic%20world%20version.md). See [WORLD_DESIGN.md](WORLD_DESIGN.md) for the reference inventory and technical plan.
 
-**Current priority** — The [playable plan](FUTURISTIC_PLAYABLE_PLAN.md) and [integrated rendering brief](FUTURISTIC_RENDERING_PLAN.md) guide development. Develop integrated playable versions on `futuristic-playable`. The user accepted `73ca83b` as the foundation. The user approved the Reclaimed architecture at `f71895c` as a foundation. The user considers the four earlier districts satisfactory as foundations. The user accepted the overall [Whiteout](#whiteout) direction at `0b3d6ff`. The user accepted all five architectural foundations for a [unified visual refinement](#unified-visual-refinement) starting from the [Whiteout geological pass](#whiteout-geological-refinement) at `8ea7eee`. That shared pass has been implemented and browser-tested. Final aesthetic approval remains with the user. The current review is [Phase 4, material and texture realism](#material-and-texture-realism-phase-4). The environmental roadmap below is historical.
+**Current priority** — The [playable plan](FUTURISTIC_PLAYABLE_PLAN.md) and [integrated rendering brief](FUTURISTIC_RENDERING_PLAN.md) guide development. Develop integrated playable versions on `futuristic-playable`. The user accepted `73ca83b` as the foundation. The user approved the Reclaimed architecture at `f71895c` as a foundation. The user considers the four earlier districts satisfactory as foundations. The user accepted the overall [Whiteout](#whiteout) direction at `0b3d6ff`. The user accepted all five architectural foundations for a [unified visual refinement](#unified-visual-refinement) starting from the [Whiteout geological pass](#whiteout-geological-refinement) at `8ea7eee`. That shared pass has been implemented and browser-tested. Final aesthetic approval remains with the user. The current review is [Phase 5, atmosphere and environmental effects](#atmosphere-and-environmental-effects-phase-5). The environmental roadmap below is historical.
 
 | Phase | Deliverable | Status |
 | --- | --- | --- |
@@ -400,7 +400,7 @@ Amber triangles rose from 60,596–65,638 to 74,966–83,272. Both builds retain
 
 ## Material and texture realism (Phase 4)
 
-**Review status** — Implemented and browser-verified on `futuristic-playable`, pending user review. Phase 3 is complete at `49b46f2`. The user chose the cinematic direction. The separate study remains on `experimental/painterly-reclaimed` at `96c8f42`. No painterly code was merged. Phase 5 is on hold.
+**Review status** — Implemented and browser-verified on `futuristic-playable`, pending user review. Phase 3 is complete at `49b46f2`. The user chose the cinematic direction. The separate study remains on `experimental/painterly-reclaimed` at `96c8f42`. No painterly code was merged.
 
 **Evidence** — [13 matched gameplay pairs with detail zoom](docs/validation/material-phase-4/index.html) from 19 sampled positions per build in Chrome. Both runs used seed 658, High, 1280 × 720, the same typing sequence, route distances and weather time of 8 s. Compare the deck at 0 km, service tower at 9.42 km, carving at 15.04 km, wet terrace at 33.80 km and glacier at 57.50 km.
 
@@ -416,3 +416,36 @@ Amber triangles rose from 60,596–65,638 to 74,966–83,272. Both builds retain
 **Verification** — Inspected moving gameplay and direct previews across five districts. Smoke-tested Low and Medium with seed 284. Chrome passed gallery controls, typing, correction, pause, resume, restart, district returns and original Flight cruise input and pause. Eight 48-step motion samples and 46 boundary checks at 400 × 225 reported no WebGL errors. The largest mean maximum-channel difference across a 2 mm boundary step was 0.130/255. All boundaries kept ten sections and replay matched exactly. Five Node suites and three changed-script syntax checks passed, including the simulated six-hour traversal with 1,062 joins.
 
 **Remaining limits** — Repeated bands can still show on steep ice and distant rock. The statue remains faceted and bark detail is subtle from the chase camera. Fine sand ripples fade with distance to control shimmer. The sampled views showed no obvious new texture jumps. Full-route temporal stability and cold-start cost remain unmeasured.
+
+## Atmosphere and environmental effects (Phase 5)
+
+**Direction** — Continued the cinematic build from material checkpoint `94b2a9d` on `futuristic-playable`. The separate painterly experiment remains at `96c8f42`. Phase 5 visual approval is pending. Stop here for review.
+
+**Review** — [19 matched gameplay pairs](docs/validation/atmosphere-phase-5/index.html) from Chrome, seed 658, High, DPR 1, 1280 × 720. Both builds use the same sequence of correct keys, route positions and 8 s weather clock. Use the gallery's Detail control or open an image at full resolution. To preview independently, open `afterlight.html?mode=play` and choose a district under District Testing.
+
+**Implementation** — Extended the existing shaders, weather clock, shadow map, particle buffers and reduced-resolution mirror. No geometry, grading, light direction, gameplay, HUD or world generation changes. `afterlight-weather.js` uses a shared wind displacement, separate cloud scales and height-dependent density along the visible ray. The Z periods divide the floating-origin cycle. `afterlight.js` exposes particle counts only through existing debug stats. `afterlight.html` updates cache keys.
+
+- **Midnight** — Wind shear, rain at two depths, lit, rising stack plumes and a broken low cloud deck. Small halos follow industrial fittings and wet window reveals.
+- **Holographic** — Scattering follows the projection sites and fades behind foreground structures. Rain catches the cyan and rose light. `afterlight-projections.js` varies transmission and bright regions gently. `afterlight-architecture.js` adds a trailing ripple to deck reflections.
+- **Amber** — Dust moves in layers. Near-surface sand streaks follow slope and exposure. Denser fronts pass behind the ruins. Heat shimmer is restricted to the solar disk. Moved the strongest dust farther away after it obscured the carved face in the first comparison.
+- **Reclaimed** — Mist gathers just above the canal and light shafts follow the existing key and shadow map. `afterlight-grove.js` moves leaf and vine tips. `afterlight-water.js` varies falling sheets, flow and spray. Finer droplets replaced blocky spray in the trial. Flow, roughness and expanding foam rings disturb the existing reflection in the flood shader.
+- **Whiteout** — Localized bands of windblown snow, valley clouds, diffused sunlight and alternating squalls. `afterlight-alpine.js` moves spindrift over exposed snow without changing the terrain.
+- **Continuity** — The old rain formula let city rain reappear as Amber dust faded into Reclaimed. Liquid precipitation now uses the remaining city weight. Only the city-to-desert crossfade intentionally draws rain and dust together. `tests/test-atmosphere.cjs` exercises the blends, replay and particle limits.
+
+**Cost controls** — Each precipitation draw uses the existing 4,096 / 9,216 / 16,384 indexed quads on Low / Medium / High. Pure Reclaimed uses no precipitation draw. Spray uses the existing cascade mesh. Low omits the secondary cloud sample, canal wisps and planar reflection. The canal mirror uses one sample on Medium and a three-sample roughness filter on High. Sun gaps use 2 / 3 / 5 shadow samples. No additional render targets or passes.
+
+**Performance** — [All 50 measurements](docs/validation/atmosphere-phase-5/timings.csv). Apple M5, Chrome ANGLE Metal, 1280 × 720 viewport, DPR 1, quality-specific render scales unchanged. Each district had 1.8 s warm-up, typing every 150 ms and three 6 s samples on High or one 3 s sample each on Medium and Low per build. Disjoint-checked GPU timers sampled about every eighth frame. Particle column gives the submitted precipitation budget for each pure climate, checked against live counts in the new build.
+
+| Quality | Frame p50 / worst p95, ms before → after | Sampled calls, both | Intervals >25 ms before → after |
+| --- | --- | --- | --- |
+| High | 16.7 / 16.8 → 16.7 / 16.8 | 26–91 | 0 → 0 |
+| Medium | 16.7 / 16.7 → 16.7 / 16.8 | 26–91 | 2 → 2 |
+| Low | 16.7 / 16.8 → 16.7 / 16.8 | 26–80 | 2 → 2 |
+
+High median GPU times in ms (median of three run medians) rose in Holographic 6.41 → 7.80, Midnight 4.83 → 5.84, Amber 3.46 → 3.92, Reclaimed 6.68 → 7.66 and Whiteout 5.99 → 8.25. Worst sampled High GPU p95 was 10.57 → 10.56 ms. Main-thread means ranged from 1.81–2.52 → 1.62–2.79 ms and end-of-sample JS heap from 7.95–12.76 → 8.21–13.00 MiB. A 960 × 540 High follow-up gave GPU medians of 5.80, 6.55 and 6.23 ms in Holographic, Reclaimed and Whiteout respectively. This suggests a resolution-sensitive cost. Opening Holographic still had isolated hitches on Medium and Low (150 ms baseline maxima, now 133.4 and 116.7 ms). Their cause remains unresolved.
+
+**Verification** — Chrome passed five independent preview launches and returns, gallery controls, moving hovercar gameplay on all presets, typo correction, pause with frozen clock, resume, restart and original Flight cruise input and pause. Reviewed successive frames and district crossings. Eight 48-step motion samples and 46 section boundary checks through section 1,000 had no WebGL errors. Worst mean maximum-channel change for a 2 mm boundary step was 0.138/255 and replay matched exactly. Six Node suites passed including the six-hour simulation with 1,062 joins. All seven changed scripts passed syntax checks.
+
+**Streaming** — [Accelerated browser traversal](docs/validation/atmosphere-phase-5/streaming.csv) at Medium, seed 658, 400 × 225, preview speed 120. Across 5,400 simulated 100 ms frames (63.82 km), ten slots stayed active through 142 total section builds. Climate weights changed gradually without out-of-season precipitation. Post-GC JS heap grew from 5.34 to 6.62 MiB as regions loaded. The last three samples held 40 geometries, 16 textures, 25 programs and 39,940,841 bytes of backing storage. These counters do not measure total GPU memory.
+
+**Remaining limits** — Windblown sand and ridge snow use animated surface masks. Mist and cloud lighting approximate volumes, and the existing mirror omits some scene elements. Steep ice still shows some repeated bands. The GPU cost increase reduces headroom on slower hardware. Mobile performance, long thermal runs and every possible seed remain unverified.

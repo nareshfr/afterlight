@@ -42,8 +42,14 @@ function reclaimedCascadeMaterial(T,weather){
         flow=vec3(uv,sheet);
         scale=vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz));
         vec3 p=position;
-        if(sheet>1.)p.x*=1.86;
-        else p.x+=.004*uv.y*sin(uv.x*32.+clock*2.+sheet);
+        float phase=clock*1.23+scale.x+.74*sheet;
+        if(sheet>1.){
+          p.x*=2.04+.13*sin(phase);
+          p.y+=uv.y*.037*sin(phase+uv.x*3.);
+        }else{
+          p.x+=uv.y*(.012*sin(uv.x*32.+phase)+.018*sin(phase-uv.y*4.));
+          p.z+=.034*uv.y*sin(phase-uv.y*5.);
+        }
         point=(modelMatrix*instanceMatrix*vec4(p,1.)).xyz;
         gl_Position=projectionMatrix*viewMatrix*vec4(point,1.);
       }`,
@@ -66,19 +72,25 @@ function reclaimedCascadeMaterial(T,weather){
           float spray=texture2D(grain,vec2(x*.18,age*.13)).g;
           float field=bed*.32+ribbon*.32+lace*.23+spray*.13;
           float gap=texture2D(grain,vec2(x*.0019,clock*.00014)).b;
-          field+=.39*(gap-.5)+.12*(bed-.5);
+          float surge=sin(age*1.71+gap*3.+scale.x*.55);
+          field+=.31*(gap-.5)+.12*(bed-.5)+.073*surge;
+          field+=.10*(ribbon-.5)*t;
           float edge=1.-smoothstep(.255,.445,abs(p.x-.5)+.27*(.54-field));
           foam=smoothstep(.26,.82,field+.09*t);
-          alpha=edge*smoothstep(.26,.72,field+t*.025)*(.94-.39*layer);
+          alpha=edge*smoothstep(.26,.72,field+t*.025)*(.84-.32*layer);
           alpha*=1.-smoothstep(.91,1.06,t)*.47;
         }else{
           // Advect eddies upwards and away from the impact.
           p.x-=sign(p.x-.5)*.11*t;
           float puff=texture2D(grain,p*.027+vec2(layer*.22+clock*.002,-clock*.008)).r;
           float billow=texture2D(grain,p*.067-vec2(clock*.004,clock*.017)).g;
-          float r=length(vec2((flow.x-.5)*1.87,t*(1.09-.35*puff)));
+          float r=length(vec2((flow.x-.5)*2.12,t*(1.71-.36*puff)));
           alpha=(1.-smoothstep(.07,.91,r+.48*(.5-puff)+.24*(.5-billow)))*(.39+.65*billow);
-          foam=.67+.28*puff;
+          vec2 sprayUV=vec2(p.x+.14*t,t-.19*p.x)+.017*vec2(puff,billow);
+          float spray=texture2D(grain,sprayUV*vec2(1.65,.43)+vec2(layer,-clock*.056)).a;
+          float flecks=smoothstep(.49,.93,spray)*smoothstep(.19,.53,r)*(1.-smoothstep(.54,.87,r));
+          alpha=clamp(alpha*(.74+.49*puff)+flecks*.32,0.,1.);
+          foam=.63+.33*puff+.04*spray;
         }
         float sky=surfaceVisibility(point+vec3(0.,.9,1.));
         vec3 color=mix(vec3(.22,.355,.37),vec3(.879,.921,.92),foam)*(.49+.52*sky);

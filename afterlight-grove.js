@@ -241,9 +241,16 @@ function reclaimedFoliage(T,weather,varyings,vertexShader){
   const leaves={value:null};
   const material=new T.ShaderMaterial({
     uniforms:{...weather.uniforms,leaves},side:T.DoubleSide,
-    vertexShader:'attribute float growth; varying float plant; varying vec2 leaflet; uniform float clock,origin;\n'+
+    vertexShader:'attribute float growth; varying float plant; varying vec2 leaflet; uniform float clock,origin; uniform vec4 wind;\n'+
       vertexShader.replace('void main() {','void main() { plant=growth; leaflet=uv;')
-        .replace('tint =',`world.x+=uv.y*.087*sin(clock*1.17+world.x*.19+(world.z-origin)*.09817477);
+        .replace('tint =',`// Displace only free tips. The vine ends and outer crowns share
+          // the same passing gust while roots and stems stay attached.
+          float phase=world.x*.084+(world.z-origin)*.0327249235-clock*.82;
+          float gust=sin(phase)+.38*wind.z;
+          float lengthScale=clamp(extent.y*.014,.061,.31);
+          float flex=uv.y*lengthScale*(.83+.17*sin(phase*3.+clock*3.1));
+          world.xz+=flex*vec2(gust,-.42*gust+.28*sin(phase+1.6));
+          world.y+=.28*flex*cos(phase*2.);
           tint =`),
     fragmentShader:weather.atmosphere+varyings+`
       varying float plant;

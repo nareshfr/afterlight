@@ -371,7 +371,12 @@ function alpineTerrain(T,scene,weather,quality,seed){
         color*=1.-.42*(1.-shelter)*(1.-smoothstep(240.,510.,d));
         color+=vec3(.22,.139,.066)*sun*highCloud*smoothstep(90.,675.,p.y)*(1.-shadow);
         float gust=texture2D(grain,vec2(p.x-clock*14.,p.z)/vec2(10240.,1920.)+.003*a.rg).r;
-        float plume=smoothstep(.53,.81,gust+.16*(b.r-.5))*(.16+.62*squall);
+        float plume=smoothstep(.47,.81,gust+.16*(b.r-.5))*(.27+.64*squall);
+        vec2 slip=vec2(p.x-clock*17.,p.z+.37*p.y+clock*4.);
+        float flakes=texture2D(grain,slip/vec2(7680.,960.)+.005*b.rg,.42).g;
+        float spindrift=smoothstep(.41,.73,.45*gust+.55*flakes)*(.24+.53*squall);
+        float exposedSnow=snow*smoothstep(.09,.69,n.y-.42*cavity)*(1.-ice*shelf);
+        color=mix(color,vec3(.93,.96,1.),spindrift*exposedSnow);
         color=mix(color,vec3(.84,.88,.91),plume*(.32*shelf+.44*banked+.74*max(0.,-cavity)));
 
         vec3 result=alpineAir(color,ray,d);

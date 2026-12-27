@@ -44,6 +44,8 @@ const Midnight = (() => {
       winter:{value:0}, frostFront:{value:-5000}, squall:{value:0}, highCloud:{value:0},
       reclaimed: { value: 0 }, reclaimFront: { value: -5000 },
       velocity: { value: 0 },
+      // xy is integrated drift in metres, z is the current gust, w is liquid precipitation.
+      wind: { value: new Float32Array(4) },
       shipPosition: { value: new T.Vector3() },
       canopies: { value: [new T.Vector3(),new T.Vector3()] },
       spans: { value: new Float32Array(2) },
@@ -76,6 +78,7 @@ const Midnight = (() => {
       uniform vec3 pools[3], viewport, beam, apron, strengths;
       uniform float clock, origin, beamPower, district, districtHue, dust, dustFront, chaseView;
       uniform float velocity, spans[2];
+      uniform vec4 wind;
       uniform float reclaimed, reclaimFront, winter, frostFront, squall, highCloud;
       uniform vec4 falls[12];
       uniform float heights[12];
@@ -188,6 +191,17 @@ const Midnight = (() => {
         float fine = textureLod(grain,uv/7680.+vec2(0.,clock/960.),.67).g;
         return coarse*.7 + fine*.3;
       }
+      // Broken cloud banks, sampled on the visible camera segment. The
+      // vertical shear gives the layers different apparent speeds. Both
+      // longitudinal periods divide the 30,720 m origin cycle.
+      float vaporField(vec3 p){
+        vec2 q=vec2(p.x+.72*p.y,p.z+2.25*p.y+.29*p.x)-wind.xy;
+        float bulk=textureLod(grain,q/vec2(24576.,15360.),.32).b;
+        ${quality==='low'?'return bulk;':`
+        vec2 detail=q+.44*wind.xy+vec2(-39.,26.)*bulk+vec2(.58*p.y,-.48*p.x);
+        float curl=textureLod(grain,detail/vec2(7680.,3840.),.52).g;
+        return .69*bulk+.31*curl;`}
+      }
       vec3 polarSky(vec3 ray){
         vec3 p=stable(cameraPosition)+ray*2360.;
         float density=cloud(p);
@@ -230,7 +244,16 @@ const Midnight = (() => {
         vec3 mist=mix(vec3(.412,.507,.598)+.139*vapor,sky,smoothstep(250.,4300.,d));
         mist+=vec3(.097,.096,.086)*bank+.078*bank2;
         mist=mix(mist,vec3(.798,.824,.871)+.65*(roll-.5)+.14*(humidity-.5)+.094*(billow-.5),inversion*floorCloud);
-        float beam=exp(-abs(ray.x-.46*ray.y+.38)*5.6)*highCloud;
+        // Cross-valley streamers thicken during squalls. Leave the
+        // nearest rock, station walls and crevasses clear.
+        float streamer=vaporField(mid);
+        float valley=exp(-abs(mid.y+18.+(streamer-.5)*262.)*.011);
+        float rollIn=smoothstep(.26,.70,streamer+.24*(humidity-.5));
+        float white=smoothstep(185.,1050.,d)*rollIn*(.14+.75*valley+.35*squall);
+        depth+=white*(1.-.67*highCloud);
+        mist+=vec3(.086,.096,.097)*white;
+        float clearSky=(1.-squall)*smoothstep(.27,.72,1.-streamer);
+        float beam=exp(-abs(ray.x-.46*ray.y+.38)*5.6)*(highCloud+.62*clearSky);
         mist+=vec3(.22,.16,.086)*beam*smoothstep(.26,.71,humidity);
         vec3 result=mix(color,mist,1.-exp(-depth*strengths.y));
         return mix(result,sky,smoothstep(6400.,8550.,d));
@@ -244,9 +267,17 @@ const Midnight = (() => {
         float clouds=texture2D(grain,vec2(samplePoint.x*.47-samplePoint.y*.14,
           samplePoint.z+2.1*samplePoint.y)/30720.+vec2(-clock*.00045,0.),1.15).r;
         float shroud=smoothstep(.16,.84,clouds);
-        float ember=1.-smoothstep(.013,.029,angle);
+        // Refract just the solar limb in the moving dust, never the
+        // silhouettes or the flight instruments.
+        float shimmer=.004*dust*sin(129.*direction.y+clock*2.2+clouds*5.);
+        float ember=1.-smoothstep(.013,.029,angle+shimmer);
         vec3 air=mix(vec3(.772,.463,.241),vec3(.292,.163,.109),high);
-        float veil=.93+.16*shroud;
+        float stream=mix(.5,vaporField(samplePoint),.71);
+        float veil=.85+.19*shroud+.11*stream;
+        // Forward scattering through thinner patches near the disk.
+        halo*=.79+.56*stream;
+        ember*=.62+.46*stream;
+        air+=vec3(.171,.105,.049)*exp(-angle*12.)*(1.-shroud);
         vec3 sky=air*veil+vec3(.51,.419,.318)*halo +
           vec3(.55,.49,.378)*ember*disk*(.38+.35*clouds);
         return splitGrade(sky,amberAir,0.,dust);
@@ -276,6 +307,9 @@ const Midnight = (() => {
         lilac*=mix(vec3(.42,.88,1.03),vec3(1.06,.71,.95),breakLight);
         lilac+=vec3(.105,.015,.048)*glow*breakLight;
         sky=mix(sky,lilac,district);
+        float vapor=vaporField(p);
+        float shelf=exp(-abs(direction.y-.09-.15*(overcast-.5))*6.);
+        sky+=vec3(.102,.152,.194)*shelf*(vapor-.29)*(1.-district*.48);
         return mix((sky+glow*vec3(.117,.173,.19))*(.913+.163*overcast),daylight,reclaimed);
       }
       // Closest approach between the sightline and the moving light cone.
@@ -303,12 +337,18 @@ const Midnight = (() => {
           float r=signRadii[i]*.78;
           offset.y*=1.-.32*district;
           float path=signFalloff(offset,r)*smoothstep(3.,r,closest);
-          float fogDensity=.55+.45*cloud(stable(cameraPosition)+closest*ray);
+          vec3 samplePos=stable(cameraPosition)+closest*ray;
+          float scatter=vaporField(samplePos);
+          float fogDensity=.29+.43*cloud(samplePos)+.62*scatter;
+          // Avoid spilling light through walls in front of the rig.
+          fogDensity*=smoothstep(-.57*r,.19*r,depth-dot(delta,ray));
           float veil=exp(-4.7*dot(offset,offset)/(r*r))*smoothstep(0.,80.,closest);
           // Narrow shafts below the projector, bounded by the first surface.
-          float down=smoothstep(0.,r*.48,-offset.y);
-          float shaft=exp(-abs(offset.x)*12./r)*veil*down;
-          result+=signColors[i]*(path*.25+district*(.149*veil+.48*shaft))*fogDensity;
+          float down=smoothstep(0.,r*.48,offset.y);
+          float shaft=exp(-abs(offset.x)*10./r)*veil*down;
+          float skirt=exp(-abs(offset.y-.27*r)*8./r)*veil*scatter;
+          result+=signColors[i]*district*skirt*.32*fogDensity;
+          result+=signColors[i]*(path*.26+district*(.182*veil+.42*shaft))*fogDensity;
         }
         return result;
       }
@@ -392,6 +432,15 @@ const Midnight = (() => {
         mist=mix(mist,vapor,district);
         optical*=1.+district*(-.17+.21*bank+.28*pool);
         float amber=amberAlong(ray,d);
+        // Preserve the near silhouette. Cloud gaps behind it reveal
+        // different depths as the camera passes through each street.
+        if(amber<1. && reclaimed<1.){
+          float drift=vaporField(middle);
+          float deck=exp(-abs(middle.y+39.+(clouds-.5)*190.+(drift-.5)*86.)*.016);
+          float wrap=smoothstep(126.,740.,d)*smoothstep(.14,.77,drift)*deck;
+          optical=optical*(.79+.25*smoothstep(60.,540.,d))+.72*wrap*strengths.y;
+          mist+=mix(vec3(.094,.141,.163),vec3(.134,.118,.195),district)*wrap;
+        }
         if(amber>0.) {
           vec3 dustSky=amberSky(ray,0.);
           float low=1.-smoothstep(-175.,90.,middle.y+(clouds-.5)*102.);
@@ -407,6 +456,17 @@ const Midnight = (() => {
           dustDepth+=(belt*.24*(.29+1.08*drift)+sheet*.54*gust)*smoothstep(75.,490.,d);
           vec3 dustColor=dustSky*mix(.88,1.,smoothstep(-240.,126.,middle.y+65.*(drift-.5)));
           dustColor=mix(dustColor,dustSky,smoothstep(590.,1500.,d));
+          // Long, occasional gust fronts move across the view. Drive
+          // both height and thickness from the same wind field.
+          float curl=vaporField(middle);
+          float front=smoothstep(.12,.91,sin(middle.z*.00163624617+
+              middle.x*.0023-clock*.037+1.8*curl));
+          float lift=1.-smoothstep(-135.,82.,middle.y+128.*(curl-.5)-78.*front);
+          float stream=smoothstep(.26,.74,curl)*lift*smoothstep(295.,1030.,d);
+          dustDepth*=.79+.27*smoothstep(112.,550.,d);
+          dustDepth+=stream*(.32+.79*front);
+          dustColor+=vec3(.163,.097,.041)*stream*(.54+.68*front);
+          dustColor+=vec3(.118,.08,.039)*exp(-6.*length(ray-amberSun))*drift;
           optical=mix(optical,dustDepth*strengths.y,amber);
           mist=mix(mist,dustColor,amber);
           sky=mix(sky,dustSky,amberAlong(ray,${AfterlightWorld.horizon}.));
@@ -424,19 +484,33 @@ const Midnight = (() => {
           ravine+=low*.63*(1.-opening)*smoothstep(155.,525.,d);
           ravine*=smoothstep(-25.,225.,d);
           vec3 greyMist=mix(vec3(.385,.513,.59),sky,smoothstep(225.,1430.,d));
-          greyMist+=pool*.073;
+          // Sample low vapour near the canal, not at the midpoint
+          // of steep rays where the sample can be above the entire bank.
+          vec3 waterAir=mix(middle,endPoint,.72);
+          float eddies=vaporField(waterAir);
+          ${quality==='low'?'':`
+          vec2 current=(waterAir.xz-.37*wind.xy)/vec2(3840.,7680.);
+          float wisps=textureLod(grain,current+.003*vec2(drift,eddies),.43).b;
+          eddies=mix(eddies,wisps,.31);`}
+          float canal=exp(-abs(waterAir.y+43.+(eddies-.5)*31.)*.051);
+          float ribbon=smoothstep(.23,.72,eddies)*canal*smoothstep(45.,282.,d);
+          ravine*=.78+.21*smoothstep(98.,660.,d);
+          ravine+=ribbon*(.72-.18*opening);
+          greyMist+=pool*.063+vec3(.124,.137,.13)*ribbon;
           // Short light integration along the visible segment. Only gaps
           // in the cloud cover and the cached shadow map admit shafts.
           float sun=sunPatch(cameraPosition+ray*min(270.,d));
+          const int taps=${quality==='high'?5:quality==='medium'?3:2};
           if(sun>.04){
             float rays=0.;
-            for(int i=0;i<5;i++){
-              vec3 at=cameraPosition+ray*min(410.,d)*(.1+float(i)*.2);
-              vec2 uv=stable(at).xz+vec2(at.y*.22+clock*1.5,0.);
+            for(int i=0;i<taps;i++){
+              vec3 at=cameraPosition+ray*min(410.,d)*((float(i)+.5)/float(taps));
+              // Trace the gap along the existing key direction.
+              vec2 uv=stable(at).xz-at.y*keyDirection.xz/max(.1,keyDirection.y)-.27*wind.xy;
               float gap=textureLod(grain,uv/vec2(6920.,7680.),.5).b;
               rays+=smoothstep(.51,.84,gap)*visibleSky(at);
             }
-            greyMist+=vec3(.153,.122,.075)*rays*(sun-.04);
+            greyMist+=vec3(1.08,.888,.58)*(rays/float(taps))*(sun-.04)*(.72+.74*eddies);
           }
           optical=mix(optical,ravine*strengths.y,reclaimed);
           mist=mix(mist,greyMist,reclaimed);
@@ -522,8 +596,9 @@ const Midnight = (() => {
         seed.x=closeDrop ? seed.x/.44 : (seed.x-.44)/.56;
         vec2 corner=vec2(gl_VertexID & 1,(gl_VertexID >> 1) & 1)-.5;
         vec3 size=closeDrop ? vec3(83.,54.,48.) : vec3(326.,196.,240.);
-        float speed=(closeDrop ? 13. : 17.)+seed.z*3.;
-        vec3 falls=vec3(speed*.053,-speed,0.)*clock;
+        float speed=(closeDrop ? 12. : 16.)+seed.z*5.;
+        float drag=.24+.33*seed.y;
+        vec3 falls=vec3(wind.x*drag,-speed*clock,wind.y*drag);
         vec3 r=mod(seed*size+falls-stable(cameraPosition)+size*vec3(.5,.5,0.),size)
           -size*vec3(.5,.5,1.);
         float depth=-r.z/size.z;
@@ -533,11 +608,15 @@ const Midnight = (() => {
         vec3 wake=pos-shipPosition;
         float nearHull=chaseView*exp(-dot(wake,wake)*.043);
         pos.x+=clamp(wake.x,-1.,1.)*nearHull*velocity*.019;
-        float l=(closeDrop ? 1.23 : 2.14)*(.65+seed.y*.63);
+        float shear=smoothstep(-45.,95.,pos.y);
+        float gust=sin(.052*pos.y+.63*clock+6.2831853*seed.x);
+        float tilt=drag*(4.9+1.35*wind.z+1.4*shear)/speed+.023*gust;
+        pos.x+=.53*gust+.8*shear;
+        float l=(closeDrop ? 1.04 : 2.43)*(.54+seed.y*.76);
         // The upper end is older than the lower end. Project the
         // exposure along the camera tangent to streak past the shoulders.
         float sweep=velocity*(closeDrop?.024:.012);
-        pos+=vec3(-.053,1.,0.)*l*corner.y;
+        pos+=vec3(-tilt,1.,drag*.09)*l*corner.y;
         pos-=vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z)*sweep*corner.y;
         vec4 view=viewMatrix*vec4(pos,1.);
         float width=max(.014,-view.z*2.8/(viewport.y*projectionMatrix[1][1]));
@@ -555,10 +634,14 @@ const Midnight = (() => {
           light+=vec3(.76,.87,.92)*beamPower*(1.-smoothstep(1.,4.+t*.12,length(p-dir*t)));
         }
         for(int i=0;i<signCount;i++) {
-          light+=(2.25+.7*district)*signColors[i]*signFalloff(signLocations[i]-pos,signRadii[i]);
+          vec3 delta=signLocations[i]-pos;
+          delta.y*=.78;
+          light+=(2.25+1.33*district)*signColors[i]*signFalloff(delta,signRadii[i]);
         }
         light+=nearHull*(vec3(.85,.09,.04)+vec3(.21,.62,.92)*velocity*.032);
-        radiance=light*fade*strengths.x*(1.-reclaimed)*pow(1.-dust,1.65)*(1.-.42*district)*(closeDrop ? .151 : .103)*(.53+.47*seed.z);
+        float glint=.62+.48*seed.z+.14*gust;
+        radiance=light*fade*strengths.x*wind.w*(1.-.39*district)*
+          (closeDrop ? .171 : .129)*glint;
       }`, `
       varying vec2 coord;
       varying vec3 radiance;
@@ -577,21 +660,25 @@ const Midnight = (() => {
         vec3 start=position;
         start.x=closeSnow?position.x/.29:(position.x-.29)/.71;
         vec3 span=closeSnow?vec3(77.,46.,64.):vec3(370.,186.,384.);
-        float swirl=sin(clock*.74+seed*53.);
-        vec3 push=vec3((3.3+seed*3.)*clock+swirl*1.7,-clock*(1.+seed*1.9)+.6*swirl,0.);
+        float swirl=sin(clock*(.48+.32*start.y)+seed*53.);
+        float drag=.62+seed*.53;
+        vec3 push=vec3(wind.x*drag+swirl*1.7,-clock*(1.+seed*1.9)+.6*swirl,wind.y*drag);
         vec3 p=mod(start*span+push-stable(cameraPosition)+span*.5,span)-span*.5;
         p.z-=span.z*.5;
         float depth=-p.z/span.z;
         float fade=smoothstep(.05,.21,depth)*(1.-smoothstep(.73,.99,depth));
         fade*=1.-smoothstep(.39,.5,max(abs(p.x/span.x),abs(p.y/span.y)));
-        float eddy=sin(clock*.45+depth*2.+.06*p.y);
+        vec3 q=stable(cameraPosition)+p;
+        float eddy=sin(clock*.45+q.z*.0327249235+.06*q.y);
+        float band=.78+.22*sin(q.z*.0163624617+q.y*.071-clock*.54);
         p.x+=eddy*(1.+5.*squall)+squall*4.*sin(clock+seed*19.);
         p.y+=.65*squall*sin(.2*p.x+clock*.79);
         vec4 eye=viewMatrix*vec4(cameraPosition+p,1.);
         float size=max(.021+seed*.112,-eye.z*(2.4+3.*seed)/(projectionMatrix[1][1]*viewport.y));
-        eye.xy+=size*vec2(corner.x*(1.+squall)+corner.y*.52,corner.y);
+        float stretch=closeSnow ? .81+1.34*squall+.25*wind.z : .41+.58*squall;
+        eye.xy+=size*vec2(corner.x-stretch*corner.y,corner.y*(1.+.39*squall));
         flake=2.*corner;
-        opacity=fade*winter*(.14+.65*squall)*(1.-.71*highCloud)*(.43+seed*.57);
+        opacity=fade*winter*band*(.29+.56*squall)*(1.-.68*highCloud)*(.49+seed*.51)*(closeSnow?1.14:.78);
         gl_Position=projectionMatrix*eye;
       }`,`
       varying vec2 flake;
@@ -607,19 +694,23 @@ const Midnight = (() => {
         vec2 corner=vec2(gl_VertexID & 1,(gl_VertexID >> 1) & 1)-.5;
         bool closeGrain=position.x<.34;
         vec3 size=closeGrain ? vec3(108.,55.,64.) : vec3(410.,182.,320.);
-        vec3 wind=vec3(10.+position.y*9.,.21+(position.z-.5)*2.,-4.7);
-        vec3 r=mod(position*size+clock*wind-stable(cameraPosition)+size*vec3(.5,.5,0.),size)
+        vec3 start=position;
+        start.x=closeGrain?position.x/.34:(position.x-.34)/.66;
+        float drag=closeGrain?2.2+start.y:1.2+.77*start.y;
+        vec3 push=vec3(wind.x*drag,clock*(.21+(start.z-.5)*2.),wind.y*drag);
+        vec3 r=mod(start*size+push-stable(cameraPosition)+size*vec3(.5,.5,0.),size)
           -size*vec3(.5,.5,1.);
         float depth=-r.z/size.z;
         float fade=smoothstep(.045,.19,depth)*(1.-smoothstep(.74,1.,depth));
         fade*=1.-smoothstep(.38,.5,max(abs(r.x/size.x),abs(r.y/size.y)));
-        float gust=.53+.47*sin(clock*.43+position.z*26.+r.y*.025);
+        float gust=.54+.46*sin(clock*.43+position.z*26.+(cameraPosition.y+r.y)*.065);
+        r.y+=gust*3.;
         vec4 view=viewMatrix*vec4(cameraPosition+r,1.);
         float width=max(.028,-view.z*2.9/(viewport.y*projectionMatrix[1][1]));
         view.xy+=corner*vec2(width*(1.7+position.z*2.0),width*.73);
         gl_Position=projectionMatrix*view;
         coord=corner*2.;
-        opacity=fade*dust*gust*(closeGrain?.066:.040);
+        opacity=fade*dust*gust*(closeGrain?.12:.075);
       }`, `
       varying vec2 coord;
       varying float opacity;
@@ -642,8 +733,10 @@ const Midnight = (() => {
         tint=vec3(.42,.56,.69);
         for(int i=0;i<signCount;i++)
           tint+=signColors[i]*signFalloff(signLocations[i]-src,signRadii[i])*1.22;
-        strength=(.62-.13*district)*(1.-amberAt(src))*(1.-smoothstep(420.,1200.,length(p.xyz)));
-        p.xy+=vec2(position.x*w*2.9+uv.y*w*(.9+.32*sin(phase+clock*.27)),uv.y*w*3.2);
+        float depth=length(p.xyz);
+        strength=(.73-.16*district)*wind.w*(1.-amberAt(src))*
+          (1.-smoothstep(410.,945.,depth)) * smoothstep(5.,55.,depth);
+        p.xy+=w*vec2(position.x*3.2+uv.y*(1.25+.24*wind.z+.28*sin(phase+clock*.27)),uv.y*4.1);
         gl_Position=projectionMatrix*p;
       }`, `
       varying vec2 coord;
@@ -654,10 +747,10 @@ const Midnight = (() => {
         float wave=texture2D(grain,q*.024+phase).r;
         float n=texture2D(grain,q*.069+vec2(phase,clock*.016)).g;
         float t=coord.y;
-        float radial=abs(coord.x-.5+.26*t*(wave-.5));
-        float density=1.-smoothstep(.018,.125+t*.36,radial);
-        density*=smoothstep(0.,.06,t)*(1.-smoothstep(.1,1.,t));
-        gl_FragColor=vec4(tint,strength*density*(.17+wave*.55+n*.51));
+        float radial=abs(coord.x-.5+t*(.32*(wave-.5)+.093*sin(phase+clock*.68-t*8.)));
+        float density=1.-smoothstep(.032,.14+t*.32,radial);
+        density*=smoothstep(0.,.024,t)*(1.-smoothstep(.14,1.,t));
+        gl_FragColor=vec4(tint,strength*density*smoothstep(.05,.93,wave*.63+n*.37)*1.23);
       }`, 10);
 
     // Depth-tested halos around actual luminous fittings. No full-screen
@@ -676,11 +769,11 @@ const Midnight = (() => {
         if(cold) power=vec3(.38,.75,1.);
         // A broader halo in the low clouds around amber industrial lamps.
         float scatter=(red || cold)?0.:(1.-district)*(1.-reclaimed);
-        power*=1.+.26*scatter;
+        power*=1.+.41*scatter;
         power*=strengths.z*fade*(1.-amberAt(src))*(size>16. ? .82 : .4);
         coord=position.xy*2.;
         p.z+=min(1.6,size*.12);
-        p.xy+=position.xy*(size+max(0.,-p.z)*.019)*(1.+.37*scatter);
+        p.xy+=position.xy*(size+max(0.,-p.z)*.019)*(1.+.72*scatter);
         gl_Position=projectionMatrix*p;
       }`, `
       varying vec2 coord;
@@ -730,9 +823,18 @@ const Midnight = (() => {
       uniforms.fallCount.value=count;
       uniforms.origin.value = (world.distance-world.offset)%30720;
       uniforms.clock.value = seconds;
+      // Integrate the prevailing wind analytically. No per-frame drift
+      // accumulation and no clock multiplied by a changing district weight.
+      const gust=Math.sin(.38*seconds)+.52*Math.cos(.73*seconds);
+      const rainWeight=Math.max(0,1-(green+uniforms.dust.value));
+      const flow=uniforms.wind.value;
+      flow[0]=5.2*seconds-3.8*Math.cos(.38*seconds)+Math.sin(.73*seconds);
+      flow[1]=-1.7*seconds+2.4*Math.sin(.23*seconds);
+      flow[2]=gust;
+      flow[3]=rainWeight;
       snowfall.visible=uniforms.winter.value>0;
       dustField.visible = uniforms.dust.value > 0;
-      rain.visible = uniforms.strengths.value.x>0 && uniforms.dust.value < 1 && uniforms.reclaimed.value < 1;
+      rain.visible = uniforms.strengths.value.x>0 && rainWeight>0;
       uniforms.beamPower.value = 0;
       glow.count = steam.count = 0;
       let strips=0;
@@ -769,7 +871,11 @@ const Midnight = (() => {
       }
       glow.instanceMatrix.needsUpdate = steam.instanceMatrix.needsUpdate = true;
     }
-    return { uniforms, atmosphere, update, bindShadow, quality, ratio: settings.ratio };
+    function particleCounts(){
+      return { rain:rain.visible?settings.drops:0, dust:dustField.visible?settings.drops:0,
+        snow:snowfall.visible?settings.drops:0, steam:steam.count, halos:glow.count };
+    }
+    return { uniforms, atmosphere, update, bindShadow, quality, particleCounts, ratio: settings.ratio };
   }
   return { presets, create };
 })();
