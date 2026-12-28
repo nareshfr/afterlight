@@ -7,6 +7,10 @@
 
 <link rel="stylesheet" href="afterlight-lab.css?v=7d">
 <link rel="stylesheet" href="afterlight-interface.css">
+<script src="afterlight-radio-library.js" defer></script>
+<script src="afterlight-score.js" defer></script>
+<script src="afterlight-music.js" defer></script>
+<script src="afterlight-audio.js" defer></script>
 <script src="afterlight-interface.js" defer></script>
 <script src="experience-names.js" defer></script>
 <script src="assets/three.js" defer></script>
@@ -35,6 +39,7 @@
 <script src="afterlight-play.js?v=cabin" defer></script>
 <script src="afterlight-cockpit.js?v=salvage" defer></script>
 <script src="afterlight-cinematic.js?v=salvage" defer></script>
+<script src="afterlight-checkpoint-bank.js" defer></script>
 <script src="afterlight-relay.js" defer></script>
 <script src="afterlight-lab.js?v=relay" defer></script>
 <script src="afterlight-route.js" defer></script>
@@ -59,6 +64,7 @@
   <symbol id="signal" viewBox="0 0 24 20"><path d="M2 8v4m5-8v12m5-15v18m5-14v10m5-8v6"/></symbol>
 </svg>
 <nav class="preview-controls" aria-label="Flight controls">
+  <button id="enable-sound" type="button" hidden>Enable sound</button>
   <button id="preview-pause" type="button" hidden>Pause</button>
 </nav>
 <section id="pilot-panel" hidden aria-labelledby="pilot-title">
@@ -104,6 +110,12 @@
       <small id="quality-note">Applied when the scene next opens.</small>
     </fieldset>
     <label class="motion">Reduce interface motion<input type="checkbox" id="ui-motion" role="switch"></label>
+    <fieldset class="audio-mix"><legend>Sound</legend>
+      <label><span>Master</span><input type="range" min="0" max="100" step="1" data-audio-volume="master"><output aria-hidden="true"></output></label>
+      <label><span>Vehicle</span><input type="range" min="0" max="100" step="1" data-audio-volume="vehicle"><output aria-hidden="true"></output></label>
+      <label><span>Environment</span><input type="range" min="0" max="100" step="1" data-audio-volume="environment"><output aria-hidden="true"></output></label>
+      <label><span>Interface</span><input type="range" min="0" max="100" step="1" data-audio-volume="interface"><output aria-hidden="true"></output></label>
+    </fieldset>
     <button data-back>← &nbsp; Back</button>
   </section>
   <section id="dev-page" hidden><h2>Development</h2>
@@ -114,6 +126,20 @@
 <div id="flight-location" hidden><svg aria-hidden="true"><use href="#dawn"/></svg><div><span id="district-name"></span><small id="flight-distance"></small><small id="boost-time" hidden></small></div></div>
 <div id="flight-speed" hidden><span id="speed-value"></span> <small>km/h</small><div class="thrust"><i></i></div><small id="drive-value"></small></div>
 <output id="view-notice" role="status"></output>
+<div class="music-controls">
+  <button id="music-button" type="button" aria-expanded="false" aria-controls="music-panel">
+    <svg class="signal" aria-hidden="true"><use href="#signal"/></svg> Music
+  </button>
+  <section id="music-panel" hidden aria-label="Music controls">
+    <label><span>Listening mode</span>
+      <select id="music-mode"><option value="score">Cinematic score</option><option value="radio">Radio</option><option value="off">Music off</option></select>
+    </label>
+    <label><span>Station</span><select id="radio-station"><option value="auto">Auto · by district</option></select></label>
+    <label class="music-level"><span>Volume</span><input type="range" min="0" max="100" step="1" data-audio-volume="music"><output aria-hidden="true"></output></label>
+    <p id="music-status" role="status"></p>
+    <div class="music-actions"><button id="radio-skip" type="button">Skip track</button><button type="button" data-radio-close>Close</button></div>
+  </section>
+</div>
 <section class="receiver" id="pilot-hud" hidden aria-label="Transmissions">
   <header><svg class="signal" aria-hidden="true"><use href="#signal"/></svg><label id="pilot-source" for="pilot-entry"></label></header>
   <input id="pilot-entry" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">

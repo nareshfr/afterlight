@@ -308,6 +308,7 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
   pause.addEventListener('click',release);
   panel.addEventListener('focusin',e=>{if(e.target.matches('input,select'))release();});
   window.addEventListener('keydown',e=>{
+    if(e.target.closest?.('#music-panel,#music-button'))return;
     if(relay){
       if(!relay.started)return;
       if(e.key==='Escape' && !e.repeat){e.preventDefault();pause.click();return;}

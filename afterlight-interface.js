@@ -50,6 +50,7 @@ const FlightInterface=(()=>{
   };
   for(const btn of document.querySelectorAll('[data-back]'))btn.onclick=goBack;
   window.addEventListener('keydown',e=>{
+    if(e.target.closest?.('#music-panel,#music-button'))return;
     if(e.key==='F2'){
       e.preventDefault();e.stopImmediatePropagation();
       if(page==='dev'){goBack();return;}
@@ -60,7 +61,7 @@ const FlightInterface=(()=>{
     if(dialog.open && e.key!=='ArrowDown'&&e.key!=='ArrowUp'){
       e.stopImmediatePropagation();return;
     }
-    if(dialog.open && e.target.matches('input[type=radio]'))return;
+    if(dialog.open && e.target.matches('input[type=radio],input[type=range]'))return;
     if(e.key==='Escape' && e.repeat){e.preventDefault();e.stopImmediatePropagation();return;}
     if(e.key==='Escape' && !dialog.open && body.dataset.mode==='ambient'){
       e.preventDefault();if(!e.repeat)pause.click();return;

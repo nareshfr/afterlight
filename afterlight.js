@@ -206,7 +206,7 @@
     pilotCockpit.prepare(renderer);
     applyPilotCamera();
   }
-  const relay = checkpoints ? createCategoryRelay(T,scene,world,params.has('debug'),()=>paused) : null;
+  const relay = checkpoints ? createCategoryRelay(T,scene,world,params.has('debug'),()=>paused,AfterlightAudio.cue) : null;
   const lab = manual ? createFlightLab(createAfterlightVehicle(T,weather),camera,world,canvas,pause,previewKey,()=>paused,weather,relay) : null;
   if(lab){
     lab.craft.visible=true;
@@ -251,6 +251,49 @@
       // Draw near architecture first so opaque walls can hide distant detail.
       data.renderOrder = 1 + Math.abs(start + AfterlightWorld.length / 2) / AfterlightWorld.length;
     }
+  }
+  let nextAudioFrame = 0;
+  function updateSound(air) {
+    const now = performance.now();
+    if (!AfterlightAudio.ready || now < nextAudioFrame) return;
+    nextAudioFrame = now + 48;
+
+    const driver = lab && (!relay || relay.started) ? lab.stats() : null;
+    const typist = pilot?.stats();
+    const drive = !!(driver && !driver.frozen || typist?.status === 'running');
+    const listener = camera.position;
+    const axes = camera.matrixWorld.elements;
+    function emitter(dx, dy, dz, reach) {
+      const distance = Math.hypot(dx, dy, dz);
+      return {
+        level: (1-T.MathUtils.smoothstep(distance,0,reach))**2,
+        pan: T.MathUtils.clamp((dx*axes[0]+dy*axes[1]+dz*axes[2])/Math.max(16,distance),-.9,.9)
+      };
+    }
+
+    let falls = {level:0,pan:0};
+    for (let i=0; i<air.fallCount.value; i++) {
+      const j = 4*i, sites = air.falls.value;
+      const dy = T.MathUtils.clamp(listener.y,sites[j+1],sites[j+1]+air.heights.value[i])-listener.y;
+      const fall = emitter(sites[j]-listener.x,dy,sites[j+2]-listener.z,310+sites[j+3]*2);
+      if (fall.level > falls.level) falls = fall;
+    }
+    const beam = air.beam.value;
+    const carrier = air.salvage.value > .15 && air.beamPower.value > .01 ?
+      emitter(beam.x-listener.x,beam.y+35-listener.y,beam.z-listener.z,720) : {level:0,pan:0};
+    AfterlightAudio.update({
+      drive, cockpit: driver?.preset === 6 || !!(pilot && cockpitActive),
+      speed: driver?.speed ?? typist?.speed ?? (relay ? 0 : speed),
+      throttle: driver?.throttle ?? typist?.throttle ?? 0,
+      acceleration: driver?.acceleration ?? (typist ? (typist.speed-followSpeed)*2.1 : 0),
+      bank: driver?.bank ?? bank, braking: driver?.braking ?? 0,
+      winter: air.winter.value, dust: air.dust.value, reclaimed: air.reclaimed.value,
+      salvage: air.salvage.value, projection: air.district.value,
+      rain: air.wind.value[3]*Math.min(1.4,air.strengths.value.x),
+      region: locked ? previewKey : AfterlightRoute.site(Math.floor(world.distance/AfterlightWorld.length)).name,
+      autopilot: !!relay?.locked,
+      gust: air.wind.value[2], squall: air.squall.value, falls, carrier, distance:world.distance
+    });
   }
   function draw() {
     if (waitingForPreview) return;
@@ -316,6 +359,7 @@
     mirrorCalls=air.mirrorStrength.value?renderer.info.render.calls:0;
     mirrorTriangles=air.mirrorStrength.value?renderer.info.render.triangles:0;
     renderer.render(scene, camera);
+    updateSound(air);
     if(lab && (!relay || relay.started))lab.interior(renderer,air);
     if(pilot){
       pilotEffects(renderer,air,camera,world,pilot.craft,pilotTune,pilotInstruments,cockpitActive?pilotCockpit.eye:null);
@@ -374,6 +418,7 @@
     previous = undefined;
     pause.textContent = paused ? 'Resume' : 'Pause';
     pause.setAttribute('aria-label',pause.textContent);
+    AfterlightAudio.playback(!paused && !waitingForPreview);
     if (!waitingForPreview && !paused && !document.hidden) frame = requestAnimationFrame(tick);
   }
 
@@ -397,6 +442,7 @@
   pause.addEventListener('click', () => {
     if(pilot){pilot.toggle();return;}
     paused = !paused;
+    AfterlightAudio.cue('select');
     relay?.pause(paused);
     if(paused)FlightInterface.paused();
     updatePlayback();

@@ -158,8 +158,8 @@ body:not([data-quality=low]) :is(.receiver,#relay){backdrop-filter:blur(8px)}
 #relay input::placeholder{color:#c2cccf}
 #relay button{font:500 .96rem Space,sans-serif;padding:7px 4px}
 #relay button:hover{color:var(--amber)}
-#relay button:first-child,#relay [data-accept]{background:var(--paper);color:#131f24;padding:7px 14px}
-#relay button:first-child:hover,#relay [data-accept]:hover{background:var(--amber)}
+#relay footer button:first-child,#relay [data-accept]{background:var(--paper);color:#131f24;padding:7px 14px}
+#relay footer button:first-child:hover,#relay [data-accept]:hover{background:var(--amber)}
 #relay [data-skip]{margin-left:1rem}
 #relay small{margin-left:auto;font-size:.68rem;color:var(--mint)}
 #relay small:before{content:"";display:inline-block;border-radius:50%;width:6px;height:6px;background:currentColor;margin-right:8px;vertical-align:2px}
@@ -229,3 +229,64 @@ body:not([data-quality=low]) :is(.receiver,#relay){backdrop-filter:blur(8px)}
 }
 body.still-ui *{animation:none!important;transition:none!important}
 body.still-ui #view-notice.visible{opacity:1}
+
+.audio-mix{max-width:100%;margin-top:1rem}
+.audio-mix legend{margin-bottom:.55rem}
+.audio-mix label{
+  display:grid;grid-template-columns:minmax(6.7rem,1fr) minmax(4rem,1.4fr) 3rem;
+  gap:.65rem;align-items:center;min-height:2.15rem;
+}
+.audio-mix input{width:100%;margin:0;accent-color:var(--amber);cursor:pointer}
+.audio-mix output{font:var(--mono);text-align:right;color:#d3d6d4}
+#enable-sound{margin-right:.75rem;padding:.55rem .75rem;background:#101922cc;font:var(--mono)}
+#enable-sound:hover{color:var(--amber)}
+#settings-page .motion{margin:1.3rem 0}
+#settings-page h2{margin-bottom:clamp(12px,3vh,25px)}
+@media(max-height:530px){
+  #settings-page .motion{margin:.75rem 0}
+  #settings-page .quality-options{margin:7px 0 4px}
+  #settings-page .quality-options span{padding:6px}
+  .audio-mix label{min-height:1.9rem}
+}
+
+.music-controls{
+  position:fixed;z-index:4;right:var(--edge);bottom:max(env(safe-area-inset-bottom),4.8svh);
+  max-width:calc(100vw - var(--edge)*2);text-align:right;
+}
+body:has(dialog[open],#relay:not([hidden]) form:not([hidden])) .music-controls{visibility:hidden}
+#music-button{
+  display:inline-flex;align-items:center;gap:.55rem;min-height:36px;padding:.4rem .65rem;
+  background:#0c151bd9;border:1px solid #d3e5e328;border-radius:4px;
+  font:var(--mono);color:var(--paper);text-transform:uppercase;letter-spacing:.08em;
+}
+#music-button .signal{width:16px;height:15px;color:var(--amber)}
+#music-button:hover,#music-button[aria-expanded=true]{color:var(--amber)}
+#music-panel{
+  position:absolute;right:0;bottom:calc(100% + .6rem);width:min(21rem,calc(100vw - var(--edge)*2));
+  padding:1rem;background:#111d24f3;border:1px solid #d3e5e33b;border-radius:5px;text-align:left;
+  box-shadow:0 7px 32px #070b12a6;
+}
+#music-panel label{display:grid;grid-template-columns:6.8rem minmax(0,1fr);align-items:center;gap:.55rem;margin:0 0 .6rem}
+#music-panel select{
+  width:100%;padding:.25rem .35rem;background:#202e34;color:var(--paper);
+  border:1px solid #d3e5e33b;border-radius:3px;font:inherit;font-size:.9rem;
+}
+#music-panel :disabled{opacity:.45;cursor:default}
+#music-panel .music-level{grid-template-columns:6.8rem minmax(0,1fr) 2.4rem}
+.music-level input{width:100%;margin:0;accent-color:var(--amber)}
+#music-panel output,#music-status{font:var(--mono)}
+#music-status{min-height:2.4em;color:#e1c198;margin:.75rem 0 .35rem;overflow-wrap:anywhere}
+.music-actions{display:flex;justify-content:space-between;gap:1rem;font-size:.92rem}
+.music-actions button:not(:disabled):hover{color:var(--amber)}
+
+/* Checkpoint instructions and assisted choices share the existing receiver. */
+#relay [data-offer] [data-intro]{font:inherit;margin:.2em 0 .8em}
+#relay [data-clues]:not(:empty){display:block;margin-top:.45rem;color:var(--paper)}
+#relay :is([data-rules],[data-options]){font-size:.88rem}
+#relay [data-rules]{margin:0 0 .5em;color:#e4e8df}
+#relay [data-choices]:not([hidden]){display:flex;flex-wrap:wrap;gap:.45rem;margin:0 0 .55rem}
+#relay [data-choices] button{padding:.35em .65em;border:1px solid #bccacc66;background:transparent;color:var(--paper)}
+#relay [data-choices] button:hover,#relay [data-choices] button:focus-visible{color:var(--amber)}
+
+#relay [data-order]{font:.84rem/1.5 Plex,monospace;margin:0 0 .7em}
+#relay [data-choices] button:disabled,#relay [data-transmit]:disabled,#relay [data-undo]:disabled{opacity:.45;cursor:default}

@@ -57,6 +57,7 @@ function createAfterlightPlay(craft, resetWorld, playback, redraw, switchCamera)
   function start() {
     if(status!=='paused'){
       FlightInterface.notice('Type the transmission · Backspace corrects');
+      AfterlightAudio.cue('radio');
       resetWorld();
       signal=cursor=correct=errors=streak=time=speed=lift=wpm=distance=throttle=0;
       startDistance=0;
@@ -74,8 +75,9 @@ function createAfterlightPlay(craft, resetWorld, playback, redraw, switchCamera)
   action.onclick=start;
   document.querySelector('#pilot-restart').onclick=()=>{ status='ready';start(); };
   function toggle() {
-    if(status==='paused'){ start();return; }
+    if(status==='paused'){ AfterlightAudio.cue('select');start();return; }
     if(status!=='running')return;
+    AfterlightAudio.cue('select');
     status='paused';
     title.textContent='Flight paused';
     action.textContent='Resume';
@@ -86,6 +88,7 @@ function createAfterlightPlay(craft, resetWorld, playback, redraw, switchCamera)
     if(key==='Backspace'){mistake=false;text();return;}
     if(mistake)return;
     if(key.toLowerCase()!==afterlightSignals[signal][1][cursor].toLowerCase()){
+      AfterlightAudio.cue('error');
       errors++;
       streak=0;
       energy=Math.max(0,energy-5.5);
@@ -100,11 +103,13 @@ function createAfterlightPlay(craft, resetWorld, playback, redraw, switchCamera)
       if(cursor===afterlightSignals[signal][1].length){
         cursor=0;
         signal=(signal+1)%afterlightSignals.length;
+        AfterlightAudio.cue('radio');
       }
     }
     text();
   }
   window.addEventListener('keydown',ev=>{
+    if(ev.target.closest?.('#music-panel,#music-button'))return;
     if(ev.key==='Escape' && (status==='running'||status==='paused')){
       ev.preventDefault();if(!ev.repeat)toggle();return;
     }
@@ -150,6 +155,7 @@ function createAfterlightPlay(craft, resetWorld, playback, redraw, switchCamera)
     if(energy<=0){
       throttle=0;
       status='ended';
+      AfterlightAudio.cue('release');
       title.textContent='Flight complete';
       action.textContent='Fly again';
       instructions.textContent='Typing flight';
