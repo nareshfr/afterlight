@@ -7,10 +7,10 @@ const source = fs.readFileSync(__dirname + '/../afterlight-grading.js', 'utf8');
 const grading = vm.runInNewContext(source + '\nAfterlightGrading.create()');
 const buffers = Object.values(grading.uniforms).map(uniform => uniform.value);
 
-function sample([district, dust, reclaimed, winter]) {
+function sample([district, dust, reclaimed, winter, salvage]) {
   grading.update({
     district: {value: district}, dust: {value: dust},
-    reclaimed: {value: reclaimed}, winter: {value: winter}
+    reclaimed: {value: reclaimed}, winter: {value: winter}, salvage: {value:salvage}
   });
   const [a,b,c] = grading.uniforms.gradeAnchors.value;
   assert.ok(0 <= a && a < b && b < c, 'smoothstep needs ordered anchors');
@@ -20,7 +20,7 @@ function sample([district, dust, reclaimed, winter]) {
 }
 
 // Route uniforms in travel order. Reclaimed remains at one through Whiteout.
-const route = [[1,0,0,0], [0,0,0,0], [0,1,0,0], [0,0,1,0], [0,0,1,1]];
+const route = [[0,0,0,0,0], [1,0,0,0,0], [0,0,0,0,1], [0,0,1,0,0], [0,0,1,1,0], [0,1,0,0,0]];
 const endpoints = route.map(sample);
 assert.equal(new Set(endpoints.map(value => value.join(','))).size, route.length);
 for (let i = 1; i < route.length; i++) {

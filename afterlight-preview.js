@@ -4,6 +4,13 @@
 // entry supplies a representative route position and an optional mapping
 // from streamed section IDs to its existing compositions.
 const afterlightDistricts = {
+  salvage: {
+    label: 'The Salvage Wastes',
+    salvage: true,
+    distance: 18820,
+    section: id => id - AfterlightRoute.wastes,
+    climate: () => ({ strength: 0, hue: 0 })
+  },
   whiteout: {
     label: 'Whiteout',
     whiteout: true,

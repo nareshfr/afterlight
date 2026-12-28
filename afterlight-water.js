@@ -147,7 +147,7 @@ function reclaimedMirror(T,renderer,scene,weather,quality){
   });
   return (camera,datum=-59)=>{
     proxy.uniforms.datum.value=datum;
-    const strength=quality==='low'?0:uniforms.reclaimed.value;
+    const strength=quality==='low'?0:uniforms.reclaimed.value+.69*uniforms.salvage.value;
     uniforms.mirrorStrength.value=strength;
     if(!strength)return;
     const ratio=renderer.getPixelRatio(),target=renderer.domElement;

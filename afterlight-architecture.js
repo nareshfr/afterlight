@@ -405,8 +405,22 @@ function afterlightMaterials(T, weather) {
       float amber=amberAt(world);
 
       float visibility=surfaceVisibility(world+n*.88);
+      vec3 tintYard=vec3(0.);
+      if(salvage>0.){
+        // Oxidised sheet, dry seams and rain-streaked steel on the sorting plant.
+        vec2 seam=abs(fract((uv+key)/vec2(5.,9.))-.5);
+        float joint=1.-smoothstep(.006,.033,min(seam.x,seam.y));
+        float oxide=smoothstep(.15,.46,stain+.7*mottling+.25*grit);
+        vec3 sheet=mix(tint,vec3(.43,.226,.13),.78*oxide);
+        float diffuse=.39+.28*n.y+.62*max(0.,dot(n,keyDirection))*visibility;
+        float sheen=pow(max(0.,dot(reflect(-eye,n),keyDirection)),12.);
+        vec3 iron=sheet*diffuse*(.95+.16*grit+.32*stain+.16*aggregate-.39*joint*detail);
+        iron+=vec3(.11,.16,.16)*sheen*(1.-oxide);
+        if(salvage>=.999)return iron;
+        tintYard=iron;
+      }
       float green=reclaimedAt(world);
-      float frost=smoothstep(-820.,0.,frostFront-world.z);
+      float frost=smoothstep(-820.,0.,frostFront-world.z)*smoothstep(0.,360.,thaw+world.z);
       if(frost>0.){
         vec2 p=uv+extent.xy*.73;
         vec3 grainy=texture2D(grain,p/215.).rgb;
@@ -654,7 +668,7 @@ function afterlightMaterials(T, weather) {
       vec3 cityColor=pigment*(.57+.43*smoothstep(-234.,115.,world.y))+emission+spill*(.71+albedo);
       if(amber>0.)cityColor=mix(cityColor,ruin(n,uv,visibility,grit,stain,mottling),amber);
       if(green>0.)cityColor=mix(cityColor,reclaimedConcrete(n,eye,uv,visibility,detail),green);
-      return cityColor;
+      return mix(cityColor,tintYard,salvage);
     }`;
   function material(emissive, carved=false) {
     const glow = `
@@ -684,7 +698,7 @@ function afterlightMaterials(T, weather) {
   const sand = new T.ShaderMaterial({
     uniforms,
     vertexShader: `
-      uniform float origin,dustFront,reclaimFront;
+      uniform float origin,dustFront,dustExit;
       varying vec3 ground;
       varying float lee, duneSky;
       varying vec3 slope;
@@ -712,8 +726,8 @@ function afterlightMaterials(T, weather) {
         float hollow=smoothstep(.78,1.,instanceColor.z)*smoothstep(30.,111.,-downwind);
         float height=-171.+36.*broad+28.*dunes+ridge+buildUp*(92.-63.*hollow);
         // Ease the high crests into the clearance ceiling.
-        // Dunes descend to the foundation of the drowned infrastructure.
-        float descent=smoothstep(580.,960.,reclaimFront-xy.y-origin);
+        // Dunes descend to the Midnight foundation at the cycle edge.
+        float descent=1.-smoothstep(0.,860.,dustExit+xy.y+origin);
         return mix(-460.,height-14.*log(1.+exp((height+79.)/14.)),rise*(1.-descent));
       }
       void main(){
@@ -853,6 +867,10 @@ function afterlightMaterials(T, weather) {
         vec3 deep=mix(vec3(.019,.086,.088),vec3(.058,.167,.146),.5+swell.g);
         vec3 water=mix(deep,reflected*vec3(.84,.973,.944),(.165+.82*fresnel)*(1.1-.34*rough));
         water=water*(.58+.42*shade)+glint*sunPatch(world)*vec3(.54,.45,.33)*shade;
+        if(salvage>0.){
+          float oil=smoothstep(.25,.78,.5+swell.x+.47*wave.y);
+          water=mix(water,water*vec3(.76,.71,.61)+vec3(.051,.042,.019)*oil,salvage);
+        }
         water=splitGrade(water,reclaimedWater,0.,reclaimed*(1.-winter));
         water=mix(water,vec3(.76,.844,.82),clamp(foam,0.,.92));
         gl_FragColor=vec4(graded(aerial(water,ray,d),gl_FragCoord.xy/viewport.xy),1.);

@@ -13,7 +13,7 @@ const afterlightSignals = [
   ['LOWER TRANSIT','The lift shafts have been sealed. Watch for the guide lamps on the surviving span.']
 ];
 
-function createAfterlightPlay(craft, resetWorld, playback, redraw) {
+function createAfterlightPlay(craft, resetWorld, playback, redraw, switchCamera) {
   const hud=document.querySelector('#pilot-hud');
   const panel=document.querySelector('#pilot-panel');
   const action=document.querySelector('#pilot-action');
@@ -24,10 +24,11 @@ function createAfterlightPlay(craft, resetWorld, playback, redraw) {
   const entry=document.querySelector('#pilot-entry');
   const restart=document.querySelector('#pilot-restart');
   const testing=document.querySelector('#district-testing');
+  const cameraButton=document.querySelector('#pilot-camera');
   restart.hidden=true;
   let status='ready', signal=0, cursor=0, correct=0, errors=0, streak=0;
   let time=0, recent=[], mistake=false, lastGood=0, energy=74, speed=0, lift=0, wpm=0;
-  let startDistance=0, distance=0;
+  let startDistance=0, distance=0, throttle=0;
   const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
   const damp=(value,target,dt,tau)=>value+(target-value)*(1-Math.exp(-dt/tau));
   function text() {
@@ -46,7 +47,7 @@ function createAfterlightPlay(craft, resetWorld, playback, redraw) {
     entry.setAttribute('aria-label','Type transmission. '+message);
   }
   function visibility() {
-    hud.hidden=status!=='running';
+    hud.hidden=cameraButton.hidden=status!=='running';
     testing.hidden=status!=='ready';
     restart.hidden=status!=='paused';
     panel.hidden=status==='running';
@@ -57,7 +58,7 @@ function createAfterlightPlay(craft, resetWorld, playback, redraw) {
   function start() {
     if(status!=='paused'){
       resetWorld();
-      signal=cursor=correct=errors=streak=time=speed=lift=wpm=distance=0;
+      signal=cursor=correct=errors=streak=time=speed=lift=wpm=distance=throttle=0;
       startDistance=0;
       energy=74;
       recent=[];
@@ -101,12 +102,24 @@ function createAfterlightPlay(craft, resetWorld, playback, redraw) {
     }
     text();
   }
+  cameraButton.onclick=()=>{
+    switchCamera();
+    entry.focus({preventScroll:true});
+  };
   window.addEventListener('keydown',ev=>{
     if(ev.key==='Escape' && (status==='running'||status==='paused')){
       ev.preventDefault();if(!ev.repeat)toggle();return;
     }
     if(status!=='running'||ev.ctrlKey||ev.metaKey||ev.altKey||ev.isComposing)return;
     if(ev.target.closest('button,a'))return;
+    // A matching C belongs to the transmission unless Shift is held.
+    const cameraKey=ev.key.toLowerCase()==='c';
+    const expectsC=afterlightSignals[signal][1][cursor].toLowerCase()==='c';
+    if(cameraKey && (ev.shiftKey || !expectsC)){
+      ev.preventDefault();
+      if(!ev.repeat)switchCamera();
+      return;
+    }
     if(ev.key==='Backspace'||ev.key.length===1){
       ev.preventDefault();
       if(!ev.repeat)type(ev.key);
@@ -129,12 +142,15 @@ function createAfterlightPlay(craft, resetWorld, playback, redraw) {
     wpm=12*recent.length/Math.min(5,Math.max(2,time));
     const pace=clamp(wpm/(31+Math.min(15,distance/800)),0,1.65);
     if(time-lastGood>2.7)energy=Math.max(0,energy-dt*(4+Math.min(3,distance/1200)));
-    speed=damp(speed,9+pace*28+(streak>=32?4:0),dt,1.05);
+    const demand=pace*28+(streak>=32?4:0);
+    throttle=demand/(1.65*28+4);
+    speed=damp(speed,9+demand,dt,1.05);
     lift=damp(lift,clamp((energy-55)*.115,-7,5),dt,1.25);
     const accuracy=Math.round(100*correct/Math.max(1,correct+errors));
     readout.textContent=Math.round(wpm)+' WPM  ·  '+(correct+errors?accuracy:100)+'% accuracy  ·  '+
       Math.round(speed*3.6)+' km/h  ·  '+Math.round(energy)+'% stability  ·  '+(distance/1000).toFixed(2)+' km';
     if(energy<=0){
+      throttle=0;
       status='ended';
       action.textContent='Restart run';
       instructions.textContent='Drive offline. '+(distance/1000).toFixed(2)+' km · '+accuracy+'% accuracy · '+Math.round(correct*12/time)+' average WPM.';
@@ -145,5 +161,5 @@ function createAfterlightPlay(craft, resetWorld, playback, redraw) {
   }
   text();
   panel.hidden=false;
-  return { craft, update, toggle, lift:()=>lift, speed:()=>speed, stats:()=>({status,wpm,energy,speed,lift,correct,errors,distance}) };
+  return { craft, update, toggle, lift:()=>lift, speed:()=>speed, stats:()=>({status,wpm,energy,speed,lift,throttle,correct,errors,distance}) };
 }

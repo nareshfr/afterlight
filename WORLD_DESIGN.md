@@ -28,3 +28,21 @@ Keep a bounded window of sections. Build the next section incrementally beyond t
 Instance modular bays, piers and service details by section and material. Use coarse distant silhouettes, shared material atlases, directional and height-dependent fog, sparse emissive masks and baked contact shading. Add local mist cones and a low-resolution selective bloom pass only after silhouettes read in motion. For wet surfaces start with roughness variation and approximate environment reflections. Bound weather particles around the camera in world space. Keep distant lights inexpensive and reserve shadow casting for prominent nearby geometry.
 
 Phase 2 validation should cross several origin shifts on a fixed seed. Log live sections, renderer geometries/textures, draw calls and frame-time percentiles after warm-up, then revisit the same route for clearance and seams. Shader compilation, transparency overdraw, shadow maps and render-target resolution can all produce stalls. Set quality tiers using measurements on named hardware. Keep silhouette, distance layering and palette legible at every tier.
+
+## The Salvage Wastes and the six-district route
+
+The region previously described as Industrial Wasteland in the original brief is now **The Salvage Wastes** (`salvage`). Use the low, broken horizon and reflective drainage cuts of Art Dept 13, the grey-green air in 28962, the fading supports of Art Dept 14 and the isolated light in 29328 as composition guides. The working reference folder has no dedicated salvage mock.
+
+| Start | District | Approach |
+| --- | --- | --- |
+| 0 km | Midnight | Rain and industrial decks, with the last dust fading at the loop |
+| 6.72 km | Holographic | Violet light builds ahead of the projection court |
+| 15.36 km | The Salvage Wastes | Projectors give way to grey daylight, excavators and runoff channels |
+| 33.60 km | Reclaimed | The last banks sink into the canal, with pioneer plants and cleaner water |
+| 46.08 km | Whiteout | Snow settles over the elevated reservoir and the glacier rises out of the canal |
+| 60.48 km | Amber | Snow gives way to airborne dust as the land drops to the buried city |
+| 76.80 km | Midnight | The district order repeats while the seeded spline continues |
+
+The yard has two scales. At flight height, broken hoppers, pipe sections and torn sheet metal occupy a field of uneven dark spoil. From farther away, a line of transfer bridges or the outline of a stationary excavator measures the space between heaps. Leave whole stretches without a nearby plant. A slow ore carrier is the only large moving silhouette. Its work light and falling fragments suggest an automated industry still running without a crew. The flight path stays clear.
+
+[Visit in ambient preview](afterlight.html?test-district=salvage) or [fly the yard in Flight Lab](afterlight.html?mode=lab&test-district=salvage). Use **Automatic route** to follow the entire rotation.

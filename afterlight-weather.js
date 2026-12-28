@@ -23,6 +23,7 @@ const Midnight = (() => {
     // The solar disk is low. Dust scatters its light across a broader,
     // higher patch of sky, limiting the reach of structural shadows.
     const desertKey = new T.Vector3(.238,.42,-.964).normalize();
+    const yardKey = new T.Vector3(-.63,.72,-.52).normalize();
     const forestKey = new T.Vector3(-.49,.77,-.41).normalize();
     const alpineKey = new T.Vector3(-.79,.63,.28).normalize();
     const direction = new T.Vector3(), cachedDirection = new T.Vector3();
@@ -41,6 +42,7 @@ const Midnight = (() => {
       ...grading.uniforms,
       falls: { value: new Float32Array(12*4) }, heights: { value:new Float32Array(12) },
       fallCount:{value:0},
+      salvage:{value:0}, thaw:{value:5000}, dustExit:{value:5000},
       winter:{value:0}, frostFront:{value:-5000}, squall:{value:0}, highCloud:{value:0},
       reclaimed: { value: 0 }, reclaimFront: { value: -5000 },
       velocity: { value: 0 }, streak: { value: 0 },
@@ -79,7 +81,7 @@ const Midnight = (() => {
       uniform float clock, origin, beamPower, district, districtHue, dust, dustFront, chaseView;
       uniform float velocity, streak, spans[2];
       uniform vec4 wind;
-      uniform float reclaimed, reclaimFront, winter, frostFront, squall, highCloud;
+      uniform float salvage, thaw, dustExit, reclaimed, reclaimFront, winter, frostFront, squall, highCloud;
       uniform vec4 falls[12];
       uniform float heights[12];
       uniform int fallCount;
@@ -170,10 +172,10 @@ const Midnight = (() => {
         return smoothstep(-.47,.9,bank)*smoothstep(.14,.73,sky);
       }
       float reclaimedAt(vec3 p) {
-        return smoothstep(0.,${ReclaimedDistrict.frontEnd-ReclaimedDistrict.frontStart}.,reclaimFront-p.z);
+        return smoothstep(0.,${ReclaimedDistrict.frontEnd-ReclaimedDistrict.frontStart}.,reclaimFront-p.z)*smoothstep(0.,600.,thaw+p.z);
       }
       float amberAt(vec3 p) {
-        return smoothstep(0.,${AmberExpanse.dustEnd-AmberExpanse.dustStart}.,dustFront-p.z)*(1.-reclaimedAt(p));
+        return smoothstep(0.,${AmberExpanse.dustEnd-AmberExpanse.dustStart}.,dustFront-p.z)*smoothstep(0.,1440.,dustExit+p.z);
       }
       const vec3 amberSun=vec3(.238,.116,-.964);
       float amberAlong(vec3 ray,float d) {
@@ -310,6 +312,13 @@ const Midnight = (() => {
         float vapor=vaporField(p);
         float shelf=exp(-abs(direction.y-.09-.15*(overcast-.5))*6.);
         sky+=vec3(.102,.152,.194)*shelf*(vapor-.29)*(1.-district*.48);
+        if(salvage>0.){
+          float windowLight=exp(-3.5*length(direction.xy-vec2(-.35,.14)));
+          vec3 smog=mix(vec3(.63,.70,.658),vec3(.215,.34,.36),altitude);
+          smog+=vec3(.46,.42,.33)*(overcast-.5)+vec3(.27,.20,.104)*windowLight;
+          smog+=.15*(vapor-.5)*shelf;
+          sky=mix(sky,smog,salvage/max(.001,1.-reclaimed));
+        }
         return mix((sky+glow*vec3(.117,.173,.19))*(.913+.163*overcast),daylight,reclaimed);
       }
       // Closest approach between the sightline and the moving light cone.
@@ -515,6 +524,14 @@ const Midnight = (() => {
           optical=mix(optical,ravine*strengths.y,reclaimed);
           mist=mix(mist,greyMist,reclaimed);
         }
+        if(salvage>0.){
+          float veil=vaporField(middle+vec3(0.,clock*.8,0.));
+          float floorFog=exp(-abs(endPoint.y+46.+(veil-.5)*78.)*.026);
+          float smog=d*(.00134+.0011*clouds+.0015*floorFog)*smoothstep(15.,390.,d);
+          smog+=.38*veil*floorFog*smoothstep(55.,280.,d);
+          optical=mix(optical,smog*strengths.y,salvage);
+          mist=mix(mist,mix(vec3(.28,.394,.38),sky,.34+.66*smoothstep(120.,1080.,d)),salvage);
+        }
         color=mix(color,mist,1.-exp(-optical));
         if(winter>0.)color=mix(color,frozen,winter);
         return mix(color,sky,smoothstep(${AfterlightWorld.horizon-650}.,${AfterlightWorld.horizon}.,d));
@@ -711,13 +728,13 @@ const Midnight = (() => {
         view.xy+=corner*vec2(width*(1.7+position.z*2.0),width*.73);
         gl_Position=projectionMatrix*view;
         coord=corner*2.;
-        opacity=fade*dust*gust*(closeGrain?.12:.075);
+        opacity=fade*(dust+.62*salvage)*gust*(closeGrain?.12:.075);
       }`, `
       varying vec2 coord;
       varying float opacity;
       void main(){
         float alpha=exp(-3.5*dot(coord,coord))*opacity;
-        gl_FragColor=vec4(.92,.60,.32,alpha);
+        gl_FragColor=vec4(mix(vec3(.92,.60,.32),vec3(.56,.57,.49),salvage),alpha);
       }`, 31, false, fieldGeometry);
     dustField.visible = false;
 
@@ -731,11 +748,11 @@ const Midnight = (() => {
         vec4 p=viewMatrix*vec4(src,1.);
         coord=uv;
         phase=src.x*.036;
-        tint=vec3(.42,.56,.69);
+        tint=mix(vec3(.42,.56,.69),vec3(.14,.18,.17),salvage);
         for(int i=0;i<signCount;i++)
           tint+=signColors[i]*signFalloff(signLocations[i]-src,signRadii[i])*1.22;
         float depth=length(p.xyz);
-        strength=(.73-.16*district)*wind.w*(1.-amberAt(src))*
+        strength=(.73-.16*district)*max(wind.w,salvage)*(1.-amberAt(src))*
           (1.-smoothstep(410.,945.,depth)) * smoothstep(5.,55.,depth);
         p.xy+=w*vec2(position.x*3.2+uv.y*(1.25+.24*wind.z+.28*sin(phase+clock*.27)),uv.y*4.1);
         gl_Position=projectionMatrix*p;
@@ -788,12 +805,11 @@ const Midnight = (() => {
     let builds = -1;
     function update(world, camera, seconds) {
       grading.update(uniforms);
-      // dust already fades out with Reclaimed. Reconstruct its incoming
-      // weight so that the sun blends directly into the forest skylight.
-      const green=uniforms.reclaimed.value;
-      const amber=green===1 ? 0 : Math.min(1,uniforms.dust.value/(1-green));
-      direction.copy(cityKey).lerp(desertKey,amber).lerp(forestKey,green)
-        .lerp(alpineKey,uniforms.winter.value).normalize();
+      const green=uniforms.reclaimed.value, yard=uniforms.salvage.value;
+      const snow=uniforms.winter.value, desert=uniforms.dust.value;
+      direction.copy(cityKey).multiplyScalar(Math.max(0,1-green-yard-desert))
+        .addScaledVector(yardKey,yard).addScaledVector(desertKey,desert)
+        .addScaledVector(forestKey,green-snow).addScaledVector(alpineKey,snow).normalize();
       if (world.builds !== builds || cachedDirection.distanceToSquared(direction)>.00012) {
         cachedDirection.copy(direction);
         right.set(direction.z,0,-direction.x).normalize();
@@ -827,14 +843,14 @@ const Midnight = (() => {
       // Integrate the prevailing wind analytically. No per-frame drift
       // accumulation and no clock multiplied by a changing district weight.
       const gust=Math.sin(.38*seconds)+.52*Math.cos(.73*seconds);
-      const rainWeight=Math.max(0,1-(green+uniforms.dust.value));
+      const rainWeight=Math.max(0,1-(green+desert+yard))+yard*(.21+.17*Math.sin(world.distance*.003+seconds*.08));
       const flow=uniforms.wind.value;
       flow[0]=5.2*seconds-3.8*Math.cos(.38*seconds)+Math.sin(.73*seconds);
       flow[1]=-1.7*seconds+2.4*Math.sin(.23*seconds);
       flow[2]=gust;
       flow[3]=rainWeight;
       snowfall.visible=uniforms.winter.value>0;
-      dustField.visible = uniforms.dust.value > 0;
+      dustField.visible = desert+yard > 0;
       rain.visible = uniforms.strengths.value.x>0 && rainWeight>0;
       uniforms.beamPower.value = 0;
       glow.count = steam.count = 0;

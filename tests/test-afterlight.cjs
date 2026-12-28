@@ -277,6 +277,7 @@ const [previews, buildReclaimed] = vm.runInNewContext(
   source + '\n' + previewSource + '\n[afterlightDistricts,buildReclaimedDistrict]');
 
 for (const preview of Object.values(previews)) {
+  if(preview.salvage)continue; // Separate continuous terrain and machinery checks in test-salvage.cjs.
   if(preview.whiteout){
     const polar=vm.runInNewContext(source+'\nWhiteout');
     for(let i=0;i<200;i++){

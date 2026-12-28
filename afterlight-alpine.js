@@ -70,7 +70,7 @@ function alpineRelief(T) {
 const alpineHeightField=`
       uniform sampler2D grain,reliefMap;
       uniform float barrageZ;
-      uniform float alpineOrigin,alpineSeed,frostFront;
+      uniform float alpineOrigin,alpineSeed,frostFront,thaw;
       // Smooth lattice interpolation. The longest octave repeats every
       // 245760 m. Shear the ridges and bend gullies into the valley.
       vec4 field(vec2 p){
@@ -226,6 +226,7 @@ function alpineTerrain(T,scene,weather,quality,seed){
         }
         float drift=field(p/12288.).r;
         at.y+=banked*min(max(-60.-at.y,0.),26.+14.*land.y+16.*drift);
+        at.y=mix(-460.,at.y,smoothstep(0.,900.,thaw+at.z));
         wear.z=at.y-h;
         world=at;
         gl_Position=projectionMatrix*viewMatrix*vec4(at,1.);
@@ -412,7 +413,7 @@ function alpineTerrain(T,scene,weather,quality,seed){
   reflection.visible=false;
   scene.add(reflection);
   const plumes=alpineSpindrift(T,scene,uniforms,quality);
-  return (world,active)=>{
+  return (world,active,locked)=>{
     const base=world.distance-world.offset;
     uniforms.alpineOrigin.value=base%245760;
     let count=0;
@@ -431,7 +432,7 @@ function alpineTerrain(T,scene,weather,quality,seed){
     for(let i=0;i<pool.length;i++){
       const mesh=pool[i];
       const start=i*480;
-      mesh.visible=active && base+start>=Whiteout.first*480;
+      mesh.visible=active && (locked || AfterlightRoute.site(Math.round((base+start)/480)).name==='whiteout');
       if(!mesh.visible)continue;
       const d=start-world.offset;
       let level=0;

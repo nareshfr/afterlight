@@ -115,17 +115,45 @@ function manualFlight(world,config){
   return {state,held,reset,advance};
 }
 
-function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,quality){
+// Shared by the Flight Lab and the primary gameplay chase camera.
+function poseAfterlightChase(T,camera,craft,world,lead,current,config,heading,slope,speed,throttle){
+  const rad=Math.PI/180;
+  const clamp=T.MathUtils.clamp;
+  const angle=current.yaw*rad+heading+current.lead;
+  const pull=config.cinematic?config.pullback*speed*speed+.38*throttle:0;
+  // Portrait needs more standoff to keep the same horizontal composition.
+  const fit=1+current.far*(clamp(1.32/camera.aspect,1,2.4)-1);
+  const radius=Math.min(80,(current.distance+pull)*fit);
+  const lag=clamp(current.lag,7.8-radius,radius-7.8);
+  const dz=Math.cos(angle)*radius, dx=Math.sin(angle)*radius-lag;
+  // Keep the camera inside the generator's reserved route envelope.
+  const corridor=world.point(lead-dz);
+  const height=current.height*fit-Math.sin(slope)*Math.cos(current.yaw*rad)*radius;
+  camera.position.set(clamp(craft.position.x+dx,corridor.x-27.5,corridor.x+27.5),
+    clamp(craft.position.y+height,corridor.y-20,corridor.y+20),craft.position.z+dz);
+  const separation=Math.hypot(camera.position.x-craft.position.x,dz);
+  camera.lookAt(craft.position.x,craft.position.y+Math.tan(current.pitch*rad)*separation,craft.position.z);
+  camera.rotateZ(current.roll*config.rollFollow);
+  camera.fov=current.fov+(config.cinematic?config.speedFov*speed:0);
+  // In a side-on orbit at the boundary the safe camera arm can shorten
+  // to 5.5 m. Widen just enough to accommodate the length of the hull.
+  const compression=T.MathUtils.smoothstep(Math.hypot(dx,dz)-separation,0,3);
+  const fitHull=2*Math.atan(6.5/(camera.aspect*separation))/rad;
+  camera.fov+=compression*Math.max(0,Math.min(65,fitHull)-camera.fov);
+  camera.updateProjectionMatrix();
+}
+
+function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weather){
   const config=labDefaults();
   const flight=manualFlight(world,config), {state,held}=flight;
   const view=()=>config.views[config.preset===6?0:config.preset-1];
-  const effects=createLabEffects(THREE,quality);
+  const effects=createLabEffects(THREE,weather.quality);
   craft.installSignals();
-  const cockpit=createLabCockpit(THREE,district);
+  const cockpit=createAfterlightCockpit(THREE,weather);
   let lookX=0,lookY=0;
   const head={x:0,y:0};
   const current={...view(),speed:0,lag:0,roll:0,lead:0,far:1};
-  const rad=Math.PI/180, clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
+  const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
   let frozen=false, drag=null, frames=0, period=0, fps=0;
   const panel=document.createElement('aside');
   panel.id='flight-lab';
@@ -362,32 +390,11 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,quali
       cockpit.pose(camera,craft,config,state,head,speed);
       return;
     }
-    const angle=current.yaw*rad+heading+current.lead;
-    const pull=config.cinematic?config.pullback*speed*speed+.38*state.throttle:0;
-    // Portrait needs more standoff to keep the same horizontal composition.
-    const fit=1+current.far*(clamp(1.32/camera.aspect,1,2.4)-1);
-    const radius=Math.min(80,(current.distance+pull)*fit);
-    const lag=clamp(current.lag,7.8-radius,radius-7.8);
-    const dz=Math.cos(angle)*radius, dx=Math.sin(angle)*radius-lag;
-    // Keep the camera inside the generator's reserved route envelope.
-    const corridor=world.point(14-dz);
-    const height=current.height*fit-Math.sin(slope)*Math.cos(current.yaw*rad)*radius;
-    camera.position.set(clamp(craft.position.x+dx,corridor.x-27.5,corridor.x+27.5),
-      clamp(craft.position.y+height,corridor.y-20,corridor.y+20),craft.position.z+dz);
-    const separation=Math.hypot(camera.position.x-craft.position.x,dz);
-    camera.lookAt(craft.position.x,craft.position.y+Math.tan(current.pitch*rad)*separation,craft.position.z);
-    camera.rotateZ(current.roll*config.rollFollow);
-    camera.fov=current.fov+(config.cinematic?config.speedFov*speed:0);
-    // In a side-on orbit at the boundary the safe camera arm can shorten
-    // to 5.5 m. Widen just enough to accommodate the length of the hull.
-    const compression=THREE.MathUtils.smoothstep(Math.hypot(dx,dz)-separation,0,3);
-    const fitHull=2*Math.atan(6.5/(camera.aspect*separation))/rad;
-    camera.fov+=compression*Math.max(0,Math.min(65,fitHull)-camera.fov);
-    camera.updateProjectionMatrix();
+    poseAfterlightChase(THREE,camera,craft,world,14,current,config,heading,slope,speed,state.throttle);
   }
   function interior(renderer,air){
     effects(renderer,air,camera,world,craft,config,state,craft.visible?null:cockpit.eye);
-    if(!craft.visible)cockpit.render(renderer,air);
+    if(!craft.visible)cockpit.render(renderer);
   }
   return {craft,step,pose,interior,prepare:cockpit.prepare,get speed(){return state.speed;},get frozen(){return frozen;},
     get streak(){return config.cinematic?current.speed:0;},

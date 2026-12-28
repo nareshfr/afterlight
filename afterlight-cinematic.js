@@ -1,6 +1,6 @@
 'use strict';
 
-// One colour copy in the lab only. The main renderer draws straight into
+// One colour copy for motion blur and windshield weather. The main renderer draws into
 // the canvas, so use the corridor as a depth proxy rather than redrawing
 // the city to obtain a depth attachment. All samples are in display space.
 function createLabEffects(T,quality){
@@ -133,7 +133,7 @@ function createLabEffects(T,quality){
     u.edge.value=state.boundary;
     u.pane.value=glass;
     const climate=u.weather.value;
-    climate[1]=air.dust.value;
+    climate[1]=air.dust.value+.14*air.salvage.value;
     climate[2]=air.winter.value;
     u.car.value.z=0;
     if(eye){

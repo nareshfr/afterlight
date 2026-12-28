@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Afterlight · Type2Fly</title>
-<link rel="stylesheet" href="experiences.css?v=reclaimed">
+<link rel="stylesheet" href="experiences.css?v=cabin">
 <link rel="stylesheet" href="afterlight-lab.css?v=7d">
 <script src="experience-names.js" defer></script>
 <script src="assets/three.js" defer></script>
 <script src="afterlight-world.js?v=canal" defer></script>
 <script src="afterlight-infrastructure.js" defer></script>
 <script src="afterlight-city.js?v=ice" defer></script>
-<script src="afterlight-water.js?v=air5" defer></script>
+<script src="afterlight-water.js?v=salvage" defer></script>
 <script src="afterlight-grove.js?v=air5" defer></script>
-<script src="afterlight-architecture.js?v=air5" defer></script>
+<script src="afterlight-architecture.js?v=salvage" defer></script>
 <script src="afterlight-whiteout.js?v=ice" defer></script>
-<script src="afterlight-alpine.js?v=air5" defer></script>
-<script src="afterlight-grading.js?v=colour2" defer></script>
-<script src="afterlight-weather.js?v=7d" defer></script>
+<script src="afterlight-alpine.js?v=salvage" defer></script>
+<script src="afterlight-grading.js?v=salvage" defer></script>
+<script src="afterlight-weather.js?v=salvage" defer></script>
 <script src="assets/afterlight-campaigns.js" defer></script>
 <script src="afterlight-district.js" defer></script>
 <script src="afterlight-expansion.js" defer></script>
@@ -30,25 +30,29 @@
 <script src="assets/afterlight-car.js?v=7a" defer></script>
 <script src="afterlight-airframe.js?v=7c" defer></script>
 <script src="afterlight-vehicle.js?v=7d" defer></script>
-<script src="afterlight-play.js?v=reclaimed" defer></script>
-<script src="afterlight-cockpit.js?v=7d" defer></script>
-<script src="afterlight-cinematic.js?v=7d" defer></script>
-<script src="afterlight-lab.js?v=7d" defer></script>
-<script src="afterlight-preview.js?v=7c" defer></script>
-<script src="afterlight.js?v=7d" defer></script>
+<script src="afterlight-play.js?v=cabin" defer></script>
+<script src="afterlight-cockpit.js?v=salvage" defer></script>
+<script src="afterlight-cinematic.js?v=salvage" defer></script>
+<script src="afterlight-lab.js?v=cabin" defer></script>
+<script src="afterlight-route.js" defer></script>
+<script src="afterlight-salvage.js" defer></script>
+<script src="afterlight-preview.js?v=salvage" defer></script>
+<script src="afterlight.js?v=salvage" defer></script>
 </head>
 <body class="preview" data-afterlight-page>
 <main class="scene" aria-label="Afterlight environment preview">
   <canvas id="city" aria-label="3D view of a deserted futuristic city"></canvas>
+  <div id="pilot-camera-fade" aria-hidden="true"></div>
   <p id="renderer-error" class="renderer-error" role="status" hidden>WebGL 2 is required to open this preview.</p>
 </main>
 <nav class="preview-controls" aria-label="Preview controls">
   <a href="index.html"><span aria-hidden="true">←</span> Home</a>
+  <button id="pilot-camera" type="button" title="Switch view with C or Shift+C" hidden>Cockpit</button>
   <button id="preview-pause" type="button" hidden>Pause</button>
 </nav>
 <section class="pilot-panel" id="pilot-panel" hidden aria-labelledby="pilot-title">
   <h1 id="pilot-title">Afterlight</h1>
-  <p id="pilot-instructions">Type the transmissions to power the drive. Backspace clears a mistake. Escape pauses.</p>
+  <p id="pilot-instructions">Type the transmissions to power the drive. Backspace clears a mistake. Escape pauses. C switches views. Use Shift+C when the transmission expects C.</p>
   <button id="pilot-action" type="button">Start run</button>
   <button id="pilot-restart" type="button">Restart</button>
   <a href="afterlight.html">Ambient preview</a>

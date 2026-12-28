@@ -12,14 +12,12 @@
   const playing = params.get('mode') === 'play';
   const manual = flightLabEnabled && params.get('mode') === 'lab';
   const entry = playing ? null : params.get('district');
-  const requested = params.get('test-district');
+  const requested = params.get('test-district') ?? entry;
   const previewKey = manual && requested!=='route' && !Object.hasOwn(afterlightDistricts, requested) ? 'holographic' : requested;
   const locked = !playing && Object.hasOwn(afterlightDistricts, previewKey)
     ? afterlightDistricts[previewKey] : null;
-  const amberEnabled = locked ? Boolean(locked.amber) : entry !== 'midnight';
-  const holographic = locked ? Boolean(locked.holographic) : entry !== 'midnight' && entry !== 'amber';
-  const reclaimedEnabled = locked ? Boolean(locked.reclaimed) : entry !== 'midnight';
-  const polar=locked ? Boolean(locked.whiteout) : reclaimedEnabled;
+  const holographic = !locked || locked.holographic;
+  const polar = !locked || locked.whiteout;
   const seed = Math.trunc(setting('seed', 658, 0, 0xffffffff));
   const speed = setting('speed', 24, 1, 120);
   let renderer;
@@ -43,6 +41,7 @@
   );
   const { concrete, lights, sand, carving, foliage, flood } = afterlightMaterials(T, weather);
 
+  const wastes = (!locked || locked.salvage) && createSalvageWastes(T,weather,quality,shapes,seed);
   const terrain=polar?alpineTerrain(T,scene,weather,quality,seed):null;
   const cascade=reclaimedCascadeMaterial(T,weather);
   const mirror=reclaimedMirror(T,renderer,scene,weather,quality);
@@ -126,17 +125,22 @@
       mesh.count++;
     };
     group.foundation=null;
-    if(polar && (locked?.whiteout || section>=Whiteout.first)){
-      group.foundation=Whiteout.build(section,seed,path,place);
+    if (group.yard) group.yard.visible=false;
+    const site=locked ? { name:previewKey, section:locked.section(section) } : AfterlightRoute.site(section);
+    if(site.name==='whiteout'){
+      group.foundation=Whiteout.build(site.section,seed,path,place);
+    } else if(site.name==='salvage'){
+      wastes.build(group,path,section,site.section,!!locked,place,effect);
+    } else {
+      const neon=site.name==='holographic';
+      buildAfterlightCity(path, random, place, (x, y, d) => group.lamps.push({ x, y, d }), site.section, effect,
+        (name, ...placement) => installations.place(group, name, ...placement),
+        neon ? buildHolographicDistrict : null, neon ? buildHolographicExpansion : null,
+        site.name==='amber' ? buildAmberExpanse : null,
+        site.name==='reclaimed' ? buildReclaimedDistrict : null);
     }
-    else buildAfterlightCity(path, random, place, (x, y, d) => group.lamps.push({ x, y, d }), locked ? locked.section(section) : section, effect,
-      (name, ...placement) => installations.place(group, name, ...placement),
-      holographic ? buildHolographicDistrict : null,
-      holographic ? buildHolographicExpansion : null,
-      amberEnabled ? buildAmberExpanse : null,
-      reclaimedEnabled ? buildReclaimedDistrict : null);
     group.batches.flood.visible = group.batches.flood.count > 0;
-    if (group.batches.flood.visible) foliage.ensureLeaves();
+    if (group.batches.scrub.count || site.name==='reclaimed') foliage.ensureLeaves();
     for (const mesh of batches) {
       if (!mesh.count) continue;
       // A culled batch can be recycled again before it reaches the GPU.
@@ -149,24 +153,64 @@
       mesh.computeBoundingSphere();
     }
   }
-  const initialDistance = locked?.distance ?? (entry === 'amber' ? AmberExpanse.preview : 0);
+  const initialDistance = locked?.distance ?? 0;
   const world = AfterlightWorld.create(seed, allocate, rebuild, initialDistance);
   let elapsed = 0;
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
   let paused = playing || (!manual && preference.matches);
+  const pilotCockpit = playing ? createAfterlightCockpit(T,weather) : null;
+  const pilotEffects = playing ? createLabEffects(T,quality) : null;
+  const pilotTune = playing ? labDefaults() : null;
+  const pilotHead = {x:0,y:0};
+  const pilotView = playing ? {...pilotTune.views[6],far:1,lag:0,lead:0,roll:0} : null;
+  const pilotInstruments = {speed:0,throttle:0,bank:0,pitch:0,boundary:0,hoverStatus:'ALT HOLD'};
+  const viewButton = document.querySelector('#pilot-camera');
+  const fade = document.querySelector('#pilot-camera-fade');
+  const cameraKey = 'afterlight-camera';
+  let cockpitSelected = false;
+  try { cockpitSelected = playing && localStorage.getItem(cameraKey)==='cockpit'; }
+  catch { /* Camera switching also works when storage is unavailable. */ }
+  let cockpitActive = cockpitSelected;
+  let cameraFade = 1;
+  function applyPilotCamera() {
+    cockpitActive=cockpitSelected;
+    document.body.classList.toggle('pilot-cockpit',cockpitActive);
+    viewButton.textContent=cockpitActive?'Distant Chase':'Cockpit';
+    pilotTune.preset=cockpitActive?6:7;
+  }
+  function switchPilotCamera() {
+    cockpitSelected=!cockpitSelected;
+    try { localStorage.setItem(cameraKey,cockpitSelected?'cockpit':'chase'); }
+    catch { /* The active page retains the selection. */ }
+    if(preference.matches){
+      cameraFade=1;
+      fade.style.opacity=0;
+      applyPilotCamera();
+    }else{
+      // Reversing mid-transition keeps the fade at its current opacity.
+      cameraFade=Math.min(cameraFade,1-cameraFade);
+    }
+  }
   const pilot = playing ? createAfterlightPlay(createAfterlightVehicle(T,weather),()=>{
     elapsed=0;
-    cameraLift=bank=followSpeed=drift=priorLift=climb=0;
+    bank=followSpeed=drift=priorLift=climb=0;
+    cameraFade=1;
+    fade.style.opacity=0;
+    applyPilotCamera();
     pilot.craft.resetThrust();
     world.seek(0);
-  }, hold=>{paused=hold;pause.hidden=hold;updatePlayback();},draw) : null;
-  if(pilot)scene.add(pilot.craft);
-  const lab = manual ? createFlightLab(createAfterlightVehicle(T,weather),camera,world,canvas,pause,previewKey,()=>paused,quality) : null;
+  }, hold=>{paused=hold;pause.hidden=hold;updatePlayback();},draw,switchPilotCamera) : null;
+  if(pilot) {
+    scene.add(pilot.craft);
+    pilotCockpit.prepare(renderer);
+    applyPilotCamera();
+  }
+  const lab = manual ? createFlightLab(createAfterlightVehicle(T,weather),camera,world,canvas,pause,previewKey,()=>paused,weather) : null;
   if(lab){
     scene.add(lab.craft);
     lab.prepare(renderer);
   }
-  let cameraLift=0, bank=0, followSpeed=0, drift=0, priorLift=0, climb=0, baseFov=46;
+  let bank=0, followSpeed=0, drift=0, priorLift=0, climb=0, baseFov=46;
   let frame = 0;
   let previous;
   // The shared ground and high towers give the instance batches very
@@ -208,12 +252,10 @@
   function draw() {
     if (waitingForPreview) return;
     const air=weather.uniforms;
-    const front=Whiteout.first*AfterlightWorld.length;
-    const cold=locked?.whiteout?1:polar?T.MathUtils.smoothstep(world.distance,front-1440,front):0;
-    air.winter.value=cold;
-    air.frostFront.value=locked?.whiteout?5000:polar?T.MathUtils.clamp(world.distance-world.offset-front,-5000,5000):-5000;
+    const front=AfterlightRoute.climate(world,air,locked);
+    const cold=air.winter.value;
     air.squall.value=T.MathUtils.smoothstep(Math.sin((world.distance-front)*.0021-1.6)+.23*Math.cos(elapsed*.13),.32,1.2);
-    const reservoir=terrain?.(world,cold>0);
+    const reservoir=terrain?.(world,cold>0,!!locked);
     const opening=.5+.5*Math.sin((world.distance-front)*.00089+2.36+.32*Math.sin(world.distance*.00032));
     air.highCloud.value=cold*(1.-air.squall.value)*T.MathUtils.smoothstep(opening,.6,.95);
     const far=cold>0?9100:horizon+50;
@@ -230,11 +272,22 @@
       weather.uniforms.shipPosition.value.copy(pilot.craft.position);
       pilot.craft.rotation.set(Math.atan2(ahead.y-nose.y,10)*.82+.029*Math.sin(elapsed*.83)-surge*.24+climb*.049,
         -Math.atan2(ahead.x-nose.x,10),bank,'YXZ');
-      camera.position.y+=cameraLift;
-      camera.position.x+=drift;
-      camera.lookAt(gaze.x,gaze.y+cameraLift-6.3,-world.offset-100);
-      camera.fov=baseFov+4.6*drive;
-      camera.updateProjectionMatrix();
+      const flight=pilot.stats();
+      const speedBlend=Math.min(1,drive);
+      pilotInstruments.speed=speed;
+      pilotInstruments.throttle=flight.throttle;
+      pilotInstruments.bank=bank;
+      pilotInstruments.pitch=-surge*.24+climb*.049;
+      pilotInstruments.hoverStatus=flight.energy<25?'LIFT LOW':speed<.1?'HOVER':'ALT HOLD';
+      pilot.craft.visible=!cockpitActive;
+      if(cockpitActive){
+        pilotCockpit.pose(camera,pilot.craft,pilotTune,pilotInstruments,pilotHead,speedBlend);
+      }else{
+        pilotView.lag=-drift;
+        pilotView.roll=bank;
+        poseAfterlightChase(T,camera,pilot.craft,world,lead,pilotView,pilotTune,
+          pilot.craft.rotation.y,Math.atan2(ahead.y-nose.y,10),speedBlend,flight.throttle);
+      }
     }
     if(lab){
       lab.pose(elapsed);
@@ -243,27 +296,10 @@
       weather.uniforms.streak.value=lab.streak;
     }
     visibleSections();
-    const lockedClimate = locked?.climate(world.distance);
-    if (holographic || lockedClimate) {
-      const climate = lockedClimate ?? holographicClimate(world.distance);
-      weather.uniforms.district.value = climate.strength;
-      weather.uniforms.districtHue.value = climate.hue;
-    }
-    const { dustStart, dustEnd } = AmberExpanse;
-    weather.uniforms.dust.value = lockedClimate?.dust ? 1 : amberEnabled ? T.MathUtils.smoothstep(world.distance, dustStart, dustEnd) : 0;
-    weather.uniforms.dustFront.value = lockedClimate?.dust ? 5000 : amberEnabled
-      ? T.MathUtils.clamp(world.distance-world.offset-dustStart,-5000,5000)
-      : -5000;
-
-    const { frontStart, frontEnd } = ReclaimedDistrict;
-    air.reclaimed.value = locked?.whiteout || locked?.reclaimed ? 1 : reclaimedEnabled
-      ? T.MathUtils.smoothstep(world.distance, frontStart, frontEnd) : 0;
-    air.reclaimFront.value = locked?.whiteout || locked?.reclaimed ? 5000 : reclaimedEnabled
-      ? T.MathUtils.clamp(world.distance-world.offset-frontStart,-5000,5000) : -5000;
-    air.dust.value *= 1-air.reclaimed.value;
     weather.update(world, camera, elapsed);
+    if(wastes)wastes.update(world,camera,elapsed);
     installations.update(world, camera, elapsed, displaysEnabled);
-    const canal=cold<1 && air.reclaimed.value>0 && world.slots.some(({data})=>
+    const canal=cold<1 && (air.reclaimed.value>0 || air.salvage.value>0) && world.slots.some(({data})=>
       data.visible && data.batches.flood.visible && camera.position.z-data.position.z<920);
     if(canal || (cold===1 && reservoir))mirror(camera,cold===1 ? -111 : -59);
     else air.mirrorStrength.value=0;
@@ -271,6 +307,10 @@
     mirrorTriangles=air.mirrorStrength.value?renderer.info.render.triangles:0;
     renderer.render(scene, camera);
     lab?.interior(renderer,air);
+    if(pilot){
+      pilotEffects(renderer,air,camera,world,pilot.craft,pilotTune,pilotInstruments,cockpitActive?pilotCockpit.eye:null);
+      if(cockpitActive)pilotCockpit.render(renderer);
+    }
   }
   function resize() {
     renderer.setPixelRatio(Math.min(devicePixelRatio, weather.ratio));
@@ -278,14 +318,6 @@
     viewport.set(canvas.width, canvas.height, 1);
     camera.aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
     baseFov = setting('fov', camera.aspect < 1 ? 70 : 46, 32, 85);
-    // On short landscape windows the fixed-height typing strip would
-    // obscure the nacelles. Shift the projection, keeping the same tangent.
-    if (playing) {
-      const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight);
-      const shift = T.MathUtils.clamp(130 - h*.21, 0, h*.2);
-      if (shift) camera.setViewOffset(w, h, 0, shift, w, h);
-      else if (camera.view?.enabled) camera.clearViewOffset();
-    }
     camera.fov=baseFov;
     camera.updateProjectionMatrix();
     draw();
@@ -305,7 +337,11 @@
         climb+=((rise-priorLift)/Math.max(.001,dt)*.29-climb)*(1-Math.exp(-dt*4));
         priorLift=rise;
         pilot.craft.setThrust(velocity,(velocity-followSpeed)/60,climb,instability,dt);
-        cameraLift+=(rise*.98-cameraLift)*(1-Math.exp(-dt*2.0));
+        if(cameraFade<1){
+          cameraFade=Math.min(1,cameraFade+dt/.27);
+          if(cameraFade>=.5 && cockpitActive!==cockpitSelected)applyPilotCamera();
+          fade.style.opacity=.99*Math.sin(Math.PI*cameraFade)**2;
+        }
         const curvature=world.point(32).x-2*world.point(16).x+world.point(0).x;
         const target=T.MathUtils.clamp(-curvature*(.16+followSpeed*.006),-.27,.27)+instability*.041*Math.sin(elapsed*3.3);
         drift+=(bank*6.3-drift)*(1-Math.exp(-dt*1.75));
@@ -334,7 +370,7 @@
       },
       stats() {
         const { memory, render, programs } = renderer.info;
-        return { lab:lab?.stats(), particles:weather.particleCounts(), pilot: pilot?.stats(), whiteout:weather.uniforms.winter.value, reclaimed: weather.uniforms.reclaimed.value, dust: weather.uniforms.dust.value, district: weather.uniforms.district.value, seed, speed, quality, elapsed, fov: camera.fov, distance: world.distance, sections: world.slots.length,
+        return { region:locked?previewKey:AfterlightRoute.site(Math.floor(world.distance/480)).name, salvage:weather.uniforms.salvage.value, camera:pilot?(cockpitActive?'cockpit':'chase'):undefined, lab:lab?.stats(), particles:weather.particleCounts(), pilot: pilot?.stats(), whiteout:weather.uniforms.winter.value, reclaimed: weather.uniforms.reclaimed.value, dust: weather.uniforms.dust.value, district: weather.uniforms.district.value, seed, speed, quality, elapsed, fov: camera.fov, distance: world.distance, sections: world.slots.length,
           visibleSections: world.slots.filter(({data})=>data.visible).length, builds: world.builds, sources: weather.uniforms.signCount.value, ...memory, programs: programs.length, calls: render.calls+mirrorCalls, triangles: render.triangles+mirrorTriangles, mirrorCalls };
       }
     };

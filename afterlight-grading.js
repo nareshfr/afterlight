@@ -18,6 +18,12 @@ const AfterlightGrading = (() => {
       lights: [.91, .96, .92, 1.06],
       anchors: [.07, .36, .67]
     },
+    salvage: {
+      shadows: [.78,.86,.87,.79],
+      mids: [1.02,1.055,1.02,.86],
+      lights: [1.10,1.08,1.01,.83],
+      anchors: [.06,.37,.81]
+    },
     amber: {
       shadows: [.86, .84, .82, .91],
       mids: [1.04, 1.07, 1.06, .92],
@@ -46,17 +52,19 @@ const AfterlightGrading = (() => {
       lights: new Float32Array(4), anchors: new Float32Array(3)
     };
     const bands = Object.keys(buffers);
-    function update({district, dust, reclaimed, winter}) {
+    function update({district, dust, reclaimed, winter, salvage}) {
       const cold = winter.value;
-      const green = reclaimed.value * (1 - cold);
-      const desert = dust.value * (1 - cold);
-      const city = Math.max(0, 1 - desert - green - cold);
-      const holo = city * district.value;
+      const green = Math.max(0,reclaimed.value - cold);
+      const desert = dust.value;
+      const yard = salvage?.value ?? 0;
+      const city = Math.max(0, 1 - desert - green - cold - yard);
+      const holo = Math.min(city,district.value);
       for (const band of bands) {
         const dst = buffers[band];
         for (let i = 0; i < dst.length; i++) {
           dst[i] = profiles.midnight[band][i] * (city - holo)
                  + profiles.holographic[band][i] * holo
+                 + profiles.salvage[band][i] * yard
                  + profiles.amber[band][i] * desert
                  + profiles.reclaimed[band][i] * green
                  + profiles.whiteout[band][i] * cold;
