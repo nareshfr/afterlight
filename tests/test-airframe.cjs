@@ -76,3 +76,33 @@ assert.equal(hull.material.uniforms.thrust.value,.055);
 location.search+='&vehicle=legacy';
 assert.notEqual(make().children[0].name,'Airframe');
 console.log('Airframe, finish ranges, exhaust anchors, reset and fallback passed');
+
+// Only the lab installs the auxiliary light circuit. Its clock and brake
+// inputs must operate independently of the steady rear lighting.
+assert.ok(!craft.children.some(x=>x.name==='navigation'));
+craft.installSignals();
+const nav=craft.children.find(x=>x.name==='navigation');
+const lamps=nav.material.uniforms.signals.value;
+Object.assign(manual,{cinematic:true,beacons:true,brake:25,length:1});
+const clock=nav.material.uniforms.clock;
+clock.value=0;
+assert.ok(sample(18)>accelerating);
+const peak=lamps[0];
+assert.equal(lamps[1],0);
+clock.value=1;
+sample(-25);
+assert.ok(lamps[0]<peak*.2);
+assert.equal(lamps[1],1);
+clock.value=2;
+sample(0);
+assert.equal(lamps[0],peak);
+assert.equal(lamps[1],0);
+manual.beacons=false;
+sample(0);
+const steadySignal=lamps[0];
+clock.value=3;
+sample(-10);
+assert.equal(lamps[0],steadySignal);
+craft.resetThrust();
+assert.equal(lamps[1],0);
+console.log('Lab beacon period, independent stop signal and acceleration boost passed');

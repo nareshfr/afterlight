@@ -47,6 +47,29 @@ function createAfterlightVehicle(T, weather) {
   lens.position.set(0,imported?0:-.37,imported?3.37:3.533);
   lens.scale.set(imported?3.42:5.13,imported?.86:1.33,1);
   craft.add(lens);
+  // Lab-only corner lamps and a separate stop strip. The original
+  // taillights have no connection to the pulse or brake circuit.
+  let signals;
+  craft.installSignals=()=>{
+    const lamp=luminous(`
+      vec2 p=abs(q-.5);
+      float corner=length(vec2((p.x-.378)*6.,(q.y-.61)));
+      float bulb=1.-smoothstep(.035,.065,corner);
+      float brakeLine=length(vec2(max(p.x-.198,0.)*6.,q.y-.295));
+      float stop=1.-smoothstep(.025,.052,brakeLine);
+      float strength=signals.x*(bulb+.46*exp(-corner*10.))
+        +signals.y*(stop+.45*exp(-brakeLine*13.));
+      gl_FragColor=vec4(1.,.055+.19*bulb,.022, strength);
+    `);
+    lamp.fragmentShader='uniform vec2 signals;\n'+lamp.fragmentShader;
+    lamp.uniforms.signals={value:new Float32Array(2)};
+    signals=new T.Mesh(quad,lamp);
+    signals.name='navigation';
+    signals.position.set(0,imported?0:-.37,imported?3.39:3.56);
+    signals.scale.set(imported?3.96:4.86,.78,1);
+    lamp.uniforms.signals.value[0]=.38;
+    craft.add(signals);
+  };
   const plume=(axial)=>luminous(`
     float t=1.-q.y, power=${axial?'thrust':'lift'};
     vec2 st=vec2(q.x,t-${axial?'flow':'hoverFlow'});
@@ -127,6 +150,7 @@ function createAfterlightVehicle(T, weather) {
     if(!imported)return;
     spread.value=body.configure(T.MathUtils.clamp(width,0,35)/100,T.MathUtils.clamp(retraction,0,100)/100);
     lens.scale.x=3.42*(1+spread.value/1.72);
+    if(signals)signals.scale.x=3.96+spread.value/.378;
     for(const jet of plumes){
       const port=jet.name==='drive'?drivePort:liftPort;
       jet.position.x=Math.sign(jet.position.x)*(port[0]+spread.value);
@@ -140,12 +164,19 @@ function createAfterlightVehicle(T, weather) {
     const correction=instability*Math.sin(weather.uniforms.clock.value*9);
     const acceleration=input ? input.acceleration/input.power : surge*4;
     const throttle=input ? input.throttle : Math.max(0,Math.min(1,run+surge*2));
-    const demand=.055+.25*run+.22*throttle+.60*acceleration+correction*.08;
+    if(signals && input){
+      const lamps=signals.material.uniforms.signals.value;
+      const phase=.5+.5*Math.cos(Math.PI*weather.uniforms.clock.value);
+      lamps[0]=input.beacons && input.cinematic ? .16+1.24*phase**8 : .38;
+      lamps[1]=Math.min(1,Math.max(0,-input.acceleration/input.brake)*1.3);
+    }
+    const surgeBoost=input?.cinematic?Math.max(0,acceleration)*throttle:0;
+    const demand=.055+.25*run+.22*throttle+.60*acceleration+.18*surgeBoost+correction*.08;
     const hover=.57+.36*climb+instability*.16+.13*Math.abs(input?.bank||0);
     const damp=1-Math.exp(-dt*(demand<thrust.value?3.2:6));
     thrust.value+=(T.MathUtils.clamp(demand,.025,1)*(input?.rear??1)-thrust.value)*damp;
     lift.value+=(T.MathUtils.clamp(hover,.22,.94)*(input?.vertical??1)-lift.value)*damp;
-    trail.value=input?.length??1;
+    trail.value=(input?.length??1)*(1+.39*surgeBoost+.16*(input?.cinematic?run:0));
     bankForce.value=correction*.093+(input?.bank||0)*.38;
     hoverFlow.value+=dt*(.65+.46*lift.value);
     flow.value+=dt*(.48+.77*thrust.value);
@@ -161,6 +192,7 @@ function createAfterlightVehicle(T, weather) {
     }
   };
   craft.resetThrust=()=>{
+    if(signals)signals.material.uniforms.signals.value[1]=0;
     thrust.value=.055;
     lift.value=.57;
     flow.value=hoverFlow.value=0;

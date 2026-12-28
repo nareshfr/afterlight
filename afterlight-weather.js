@@ -43,7 +43,7 @@ const Midnight = (() => {
       fallCount:{value:0},
       winter:{value:0}, frostFront:{value:-5000}, squall:{value:0}, highCloud:{value:0},
       reclaimed: { value: 0 }, reclaimFront: { value: -5000 },
-      velocity: { value: 0 },
+      velocity: { value: 0 }, streak: { value: 0 },
       // xy is integrated drift in metres, z is the current gust, w is liquid precipitation.
       wind: { value: new Float32Array(4) },
       shipPosition: { value: new T.Vector3() },
@@ -77,7 +77,7 @@ const Midnight = (() => {
       uniform vec3 shipPosition;
       uniform vec3 pools[3], viewport, beam, apron, strengths;
       uniform float clock, origin, beamPower, district, districtHue, dust, dustFront, chaseView;
-      uniform float velocity, spans[2];
+      uniform float velocity, streak, spans[2];
       uniform vec4 wind;
       uniform float reclaimed, reclaimFront, winter, frostFront, squall, highCloud;
       uniform vec4 falls[12];
@@ -615,7 +615,7 @@ const Midnight = (() => {
         float l=(closeDrop ? 1.04 : 2.43)*(.54+seed.y*.76);
         // The upper end is older than the lower end. Project the
         // exposure along the camera tangent to streak past the shoulders.
-        float sweep=velocity*(closeDrop?.024:.012);
+        float sweep=velocity*(closeDrop?.024:.012)*(1.+.62*streak);
         pos+=vec3(-tilt,1.,drag*.09)*l*corner.y;
         pos-=vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z)*sweep*corner.y;
         vec4 view=viewMatrix*vec4(pos,1.);
@@ -676,6 +676,7 @@ const Midnight = (() => {
         vec4 eye=viewMatrix*vec4(cameraPosition+p,1.);
         float size=max(.021+seed*.112,-eye.z*(2.4+3.*seed)/(projectionMatrix[1][1]*viewport.y));
         float stretch=closeSnow ? .81+1.34*squall+.25*wind.z : .41+.58*squall;
+        eye.z-=corner.y*streak*velocity*(closeSnow?.012:.004);
         eye.xy+=size*vec2(corner.x-stretch*corner.y,corner.y*(1.+.39*squall));
         flake=2.*corner;
         opacity=fade*winter*band*(.29+.56*squall)*(1.-.68*highCloud)*(.49+seed*.51)*(closeSnow?1.14:.78);

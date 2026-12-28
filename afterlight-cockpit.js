@@ -7,7 +7,7 @@ function createLabCockpit(T,district){
   const cabin=new T.Group();
   scene.add(cabin);
   const tint={midnight:0x7195b2,holographic:0x8ab3ec,amber:0xeeb581,
-    reclaimed:0xacccce,whiteout:0xc0d8f2}[district];
+    reclaimed:0xacccce,whiteout:0xc0d8f2}[district]??0x8ab3ec;
   scene.add(new T.HemisphereLight(tint,0x374759,1.55));
   const key=new T.DirectionalLight(tint,1.9);
   key.position.set(-3,4,-2);
@@ -35,28 +35,21 @@ function createLabCockpit(T,district){
   function strip(x,y,w,h,z,material){
     panel([[x-w/2,y-h/2],[x+w/2,y-h/2],[x+w/2,y+h/2],[x-w/2,y+h/2]],z,.015,material);
   }
-  // Sloped side rails, recessed seals, cowl and demister slots.
+  // Only a low sill and a thin recessed display interrupt the canopy.
+  strip(0,-1.55,9,1.9,-.95,rubber);
   for(const s of [-1,1]){
     const side=(pts,z,d,m)=>panel(pts.map(([x,y])=>[s*x,y]),z,d,m);
-    side([[.73,.78],[.83,.78],[1.22,-.61],[1.08,-.61]],-.98,.075,rubber);
-    side([[.76,.76],[.8,.76],[1.18,-.6],[1.12,-.6]],-.97,.03,graphite);
-    side([[.758,.74],[.768,.74],[1.131,-.61],[1.12,-.61]],-.965,.014,lip);
-    side([[.45,.8],[.9,.47],[4,.48],[4,2.5],[.45,1.1]],-1.02,.16,rubber);
-    side([[.66,.82],[.88,.53],[4,.55],[4,2.5],[.66,1.1]],-1,.08,graphite);
-    side([[.18,-.57],[.98,-.49],[1.84,-.29],[5,-.28],[5,-3],[.18,-1.6]],-.98,.14,graphite);
-    side([[.27,-.54],[.95,-.463],[1.46,-.36],[1.52,-.42],[.28,-.59]],-.965,.055,lip);
-    side([[.27,-.56],[.94,-.488],[1.46,-.384],[1.52,-.48],[.28,-.65]],-.95,.035,rubber);
-    side([[.32,-.57],[1.26,-.46],[4.5,-.5],[4.5,-3],[.32,-1.5]],-.91,.08,graphite);
-    side([[.385,-.584],[.76,-.537],[.8,-.574],[.43,-.63]],-.90,.02,rubber);
-    for(let j=0;j<9;j++)strip(s*(.436+j*.038),-.598+j*.0048,.008,.027,-.895,lip);
-    strip(s*.838,-.52,.057,.005,-.89,amber);
+    side([[.16,-.615],[.97,-.55],[1.32,-.48],[4,-.48],[4,-2],[.16,-2]],-.94,.075,graphite);
+    side([[.3,-.609],[.97,-.55],[1.33,-.48],[1.33,-.49],[.97,-.56],[.3,-.62]],-.936,.018,lip);
+    side([[.35,-.625],[1.05,-.564],[1.08,-.59],[.35,-.65]],-.93,.01,rubber);
+    strip(s*.752,-.6,.045,.004,-.924,amber);
+    strip(s*.293,-.541,.004,.034,-.88,glow);
   }
-  strip(0,1.84,3,2.32,-1,rubber);
-  strip(0,-1.76,2.5,2.48,-.93,rubber);
-  panel([[-.48,-.88],[-.48,-.475],[-.36,-.388],[.36,-.388],[.48,-.475],[.48,-.88]],-.90,.08,lip);
-  panel([[-.47,-.88],[-.47,-.48],[-.35,-.392],[.35,-.392],[.47,-.48],[.47,-.88]],-.89,.07,graphite);
-  panel([[-.41,-.83],[-.41,-.475],[-.333,-.408],[.333,-.408],[.41,-.475],[.41,-.83]],-.875,.06,rubber);
-  for(const s of [-1,1])strip(s*.36,-.485,.012,.05,-.87,glow);
+  const consoleFace=(w,top,z,m)=>panel([[-w,-.85],[-w,top-.048],[-w+.055,top],
+    [w-.055,top],[w,top-.048],[w,-.85]],z,.038,m);
+  consoleFace(.337,-.466,-.914,lip);
+  consoleFace(.333,-.47,-.909,graphite);
+  consoleFace(.312,-.481,-.899,rubber);
 
   for(const [material,points] of surfaces){
     const g=new T.BufferGeometry();
@@ -74,16 +67,16 @@ function createLabCockpit(T,district){
   texture.colorSpace=T.SRGBColorSpace;
   texture.flipY=true;
   texture.minFilter=texture.magFilter=T.LinearFilter;
-  const screen=new T.Mesh(new T.PlaneGeometry(.665,.125),new T.MeshBasicMaterial({map:texture}));
-  screen.position.set(0,-.48,-.867);
+  const screen=new T.Mesh(new T.PlaneGeometry(.51,.096),new T.MeshBasicMaterial({map:texture}));
+  screen.position.set(0,-.54,-.89);
   cabin.add(screen);
   // A faint inverted reflection in the lower glass follows the actual
   // instrument readout. Keep the centre of the windscreen clear.
-  const ghost=new T.Mesh(new T.PlaneGeometry(.79,.105),new T.MeshBasicMaterial({
-    map:texture,transparent:true,opacity:.052,blending:2,depthWrite:false,side:T.DoubleSide
+  const ghost=new T.Mesh(new T.PlaneGeometry(.60,.092),new T.MeshBasicMaterial({
+    map:texture,transparent:true,opacity:.033,blending:2,depthWrite:false,side:T.DoubleSide
   }));
   ghost.scale.y=-1;
-  ghost.position.set(0,-.37,-1.09);
+  ghost.position.set(0,-.46,-1.09);
   cabin.add(ghost);
   let last='';
   function instruments(state){
@@ -114,7 +107,7 @@ function createLabCockpit(T,district){
     camera.position.copy(offset.applyQuaternion(craft.quaternion)).add(craft.position);
     const roll=state.bank*(1-t.stabilize);
     camera.rotation.set(craft.rotation.x+head.y-nod,craft.rotation.y+head.x,roll,'YXZ');
-    camera.fov=t.cockpitFov+t.speedFov*speed*.5;
+    camera.fov=t.cockpitFov+(t.cinematic?t.speedFov*speed*.5:0);
     camera.updateProjectionMatrix();
     eye.aspect=camera.aspect;
     eye.fov=camera.fov;
@@ -124,14 +117,22 @@ function createLabCockpit(T,district){
     // Keep instruments in the lower windshield across field-of-view changes.
     const aperture=Math.tan(camera.fov*Math.PI/360);
     cabin.scale.y=aperture/Math.tan(35*Math.PI/180);
-    cabin.scale.x=Math.min(1,aperture*eye.aspect/.9);
-    const clearance=(.867+eye.position.z)*aperture*.94;
-    cabin.position.y=Math.max(0,eye.position.y+.545*cabin.scale.y-clearance);
+    cabin.scale.x=Math.min(1,aperture*eye.aspect/.55);
+    screen.scale.y=Math.min(1,cabin.scale.x/cabin.scale.y);
+    ghost.scale.y=-screen.scale.y;
+    const clearance=(.89+eye.position.z)*aperture*.94;
+    cabin.position.y=Math.max(0,eye.position.y+.603*cabin.scale.y-clearance);
+    eye.updateMatrixWorld();
     instruments(state);
   }
-  const base=new T.Color(tint);
+  const base=new T.Color(tint), sand=new T.Color(0xeeb581), green=new T.Color(0xacccce), ice=new T.Color(0xc0d8f2);
   function render(renderer,air){
     // Sample the same nearby advertisement sources as the exterior.
+    if(district==='route'){
+      base.setHex(0x7195b2).lerp(sand,air.dust.value)
+        .lerp(green,air.reclaimed.value).lerp(ice,air.winter.value);
+      key.color.copy(base);
+    }
     rim.color.copy(base);
     for(let i=0;i<air.signCount.value;i++){
       const distance=air.shipPosition.value.distanceTo(air.signLocations.value[i]);
@@ -151,5 +152,8 @@ function createLabCockpit(T,district){
     renderer.autoClear=clear;
     renderer.info.autoReset=reset;
   }
-  return {pose,render};
+  // Link the cabin programs while loading the district, not on the first
+  // high-speed switch. Allocate the instrument texture only on first use.
+  function prepare(renderer){renderer.compile(scene,eye);}
+  return {pose,render,eye,prepare};
 }

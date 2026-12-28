@@ -13,7 +13,7 @@
   const manual = flightLabEnabled && params.get('mode') === 'lab';
   const entry = playing ? null : params.get('district');
   const requested = params.get('test-district');
-  const previewKey = manual && !Object.hasOwn(afterlightDistricts, requested) ? 'holographic' : requested;
+  const previewKey = manual && requested!=='route' && !Object.hasOwn(afterlightDistricts, requested) ? 'holographic' : requested;
   const locked = !playing && Object.hasOwn(afterlightDistricts, previewKey)
     ? afterlightDistricts[previewKey] : null;
   const amberEnabled = locked ? Boolean(locked.amber) : entry !== 'midnight';
@@ -48,7 +48,7 @@
   const mirror=reclaimedMirror(T,renderer,scene,weather,quality);
   let mirrorCalls=0, mirrorTriangles=0;
   const displaysEnabled = params.get('displays') !== '0';
-  let waitingForPreview = Boolean(locked);
+  let waitingForPreview = Boolean(locked||manual);
   const installations = afterlightInstallations(T, weather, draw, holographic);
 
   // Beyond the main valley, reveal distant silhouettes over the mountain
@@ -161,8 +161,11 @@
     world.seek(0);
   }, hold=>{paused=hold;pause.hidden=hold;updatePlayback();},draw) : null;
   if(pilot)scene.add(pilot.craft);
-  const lab = manual ? createFlightLab(createAfterlightVehicle(T,weather),camera,world,canvas,pause,previewKey,()=>paused) : null;
-  if(lab)scene.add(lab.craft);
+  const lab = manual ? createFlightLab(createAfterlightVehicle(T,weather),camera,world,canvas,pause,previewKey,()=>paused,quality) : null;
+  if(lab){
+    scene.add(lab.craft);
+    lab.prepare(renderer);
+  }
   let cameraLift=0, bank=0, followSpeed=0, drift=0, priorLift=0, climb=0, baseFov=46;
   let frame = 0;
   let previous;
@@ -237,6 +240,7 @@
       lab.pose(elapsed);
       weather.uniforms.shipPosition.value.copy(lab.craft.position);
       weather.uniforms.velocity.value=lab.speed;
+      weather.uniforms.streak.value=lab.streak;
     }
     visibleSections();
     const lockedClimate = locked?.climate(world.distance);
@@ -349,7 +353,7 @@
   document.addEventListener('visibilitychange', updatePlayback);
   window.addEventListener('resize', resize);
   if (playing) addAfterlightDistrictLinks();
-  if (locked) {
+  if (locked||manual) {
     document.querySelector('.preview-controls a').href = 'afterlight.html?mode=play';
     window.addEventListener('pagehide', event => {
       if (event.persisted) return;

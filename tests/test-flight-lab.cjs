@@ -9,11 +9,13 @@ function fly(rate){
   const world=World.create(658,()=>({position:{}}),()=>{});
   const tune=defaults();
   const {held,state,advance,reset}=create(world,tune);
+  let peakBank=0;
   function run(seconds,...keys){
     held.clear();
     keys.forEach(key=>held.add(key));
     for(let i=0;i<seconds*rate;i++){
       advance(1/rate);
+      peakBank=Math.max(peakBank,Math.abs(state.bank));
       assert.ok(state.speed>=0 && state.speed<=tune.maxSpeed);
       assert.ok(Math.abs(state.lateral)<=tune.range);
     }
@@ -27,7 +29,10 @@ function fly(rate){
   assert.ok(state.speed>110 && state.speed<120 && state.acceleration<1);
   run(20,'w');
   assert.ok(state.speed>119.8 && state.speed<120);
-  assert.ok(Math.abs(state.bank)>.005 && world.builds>world.slots.length);
+  // A free heading can be level at the sample instant. Measure bends
+  // across the uninterrupted run instead of demanding bank at t = 40.
+  assert.ok(peakBank>.15 && peakBank<=tune.banking*Math.PI/180);
+  assert.ok(world.builds>world.slots.length);
   run(1,'w','a');
   assert.ok(state.bank>0 && state.lateral<-10);
   run(5,'w','a');
@@ -54,3 +59,35 @@ function fly(rate){
 const routes=[24,30,60,90,120,144].map(fly);
 assert.ok(Math.max(...routes)-Math.min(...routes)<.5);
 console.log('Flight Lab, 24–144 Hz travel in metres',routes.map(x=>x.toFixed(3)));
+
+// Small changes in the generator path must not steer the car. An offset
+// chosen on a straight must survive crossing a gently wandering centreline.
+const path={
+  distance:0,
+  seek(d){this.distance=d;},
+  point(d){return {x:1.5*Math.cos((this.distance+d-14)*.01),y:0};}
+};
+const settings=defaults();
+assert.equal(settings.preset,7);
+assert.equal(settings.width,0);
+assert.equal(settings.retraction,100);
+const flight=create(path,settings);
+flight.held.add('d');
+flight.advance(.85);
+flight.held.clear();
+flight.advance(3);
+const x=()=>flight.state.lateral+path.point(14).x;
+const line=x();
+assert.ok(line>8);
+flight.held.add('w');
+for(let i=0;i<180;i++){
+  flight.advance(.1);
+  assert.ok(Math.abs(x()-line)<.01);
+  assert.ok(flight.state.lateral>7);
+}
+settings.range=8;
+flight.advance(3);
+assert.ok(Math.abs(flight.state.lateral)<=8);
+flight.held.add('a');
+flight.advance(1);
+assert.ok(flight.state.lateral<0);
