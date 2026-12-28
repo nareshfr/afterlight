@@ -10,47 +10,77 @@ const labPresets = [
   {name:'Inspection orbit',distance:12,height:1.2,yaw:62,pitch:0,fov:42}
 ];
 function labDefaults(){
-  return {width:20,retraction:80,preset:1,damping:5,maxSpeed:90,power:18,brake:32,
-    steering:1,banking:23,vertical:1,rear:1,length:1,views:labPresets.map(p=>({...p}))};
+  return {width:0,retraction:100,preset:1,damping:5,maxSpeed:120,power:13,brake:25,
+    rise:1.35,fall:2.6,coast:.038,steering:1,sideLimit:16,sidePower:32,sideDamping:3.3,
+    range:22,routeBank:1,banking:36,recovery:4.5,rollFollow:.16,speedFov:4,
+    cockpitFov:70,eyeHeight:.56,eyeZ:-1.35,stabilize:.72,
+    vertical:1,rear:1,length:1,views:labPresets.map(p=>({...p}))};
 }
 
-// Integrate in route metres. The preview pace varies with openness, so use
-// seek directly and compensate for path slope to keep the instruments honest.
+// Buildings clear the path envelope by 30 m. Reserve 8 m for the widest
+// hull, its yaw sweep and the change of centreline over half its length.
+const maxLabOffset=22;
 function manualFlight(world,config){
-  const held=new Set();
-  const clampSteer=value=>Math.max(-1,Math.min(1,value));
-  const state={};
+  const held=new Set(), state={};
+  const unit=x=>Math.max(-1,Math.min(1,x));
   function reset(){
     held.clear();
-    Object.assign(state,{speed:0,throttle:0,acceleration:0,lateral:0,sideSpeed:0,bank:0,pitch:0,hover:0});
+    Object.assign(state,{speed:0,throttle:0,braking:0,acceleration:0,lateral:0,sideSpeed:0,
+      bank:0,pitch:0,yaw:0,routeTurn:0,hover:0});
   }
   reset();
   function advance(dt){
-    const steps=Math.max(1,Math.ceil(dt*120));
-    const h=dt/steps;
+    if(dt<=0)return;
+    const steps=Math.ceil(dt*120), h=dt/steps;
     const brake=held.has('s'), gas=held.has('w')&&!brake;
     const steer=Number(held.has('d'))-Number(held.has('a'));
+    const damp=(x,target,rate)=>x+(target-x)*(1-Math.exp(-rate*h));
+    const limit=Math.min(maxLabOffset,config.range);
     for(let i=0;i<steps;i++){
-      const damp=(x,target,rate)=>x+(target-x)*(1-Math.exp(-rate*h));
-      state.throttle=damp(state.throttle,Number(gas),brake?10:4.6);
+      state.throttle=damp(state.throttle,Number(gas),gas?config.rise:brake?8:config.fall);
+      state.braking=damp(state.braking,Number(brake),7);
       const previous=state.speed;
-      const drag=Math.min(previous*2,1.4+previous*.055);
-      const target=brake || previous>config.maxSpeed ? -config.brake :
-        state.throttle*config.power-(1-state.throttle)*drag;
-      const limit=Math.max(config.maxSpeed,previous-config.brake*h);
-      state.speed=Math.min(limit,Math.max(0,previous+target*h));
+      const edge=Math.max(0,Math.min(1,(Math.abs(state.lateral)/limit-.64)/.36));
+      const fog=edge*edge*(3-2*edge);
+      // Drag balances the motor at terminal speed. A released motor
+      // freewheels with a smaller resistance and no residual speed target.
+      const ratio=previous/(config.maxSpeed*(1-.23*fog));
+      const drive=state.throttle*config.power*(1-ratio*ratio);
+      const drag=config.coast*previous*(1-state.throttle)+.034*fog*previous;
+      const force=drive-drag-state.braking*config.brake;
+      state.speed=Math.max(0,Math.min(140,previous+h*Math.max(-config.brake,force)));
       if(state.speed<.01&&!gas)state.speed=0;
       state.acceleration=(state.speed-previous)/h;
-      const sideLimit=10;
-      const edge=Math.max(0,steer*state.lateral-sideLimit+3)/3;
-      state.sideSpeed=damp(state.sideSpeed,steer*config.steering*8*(1-edge),steer?5:6);
-      state.lateral=Math.max(-sideLimit,Math.min(sideLimit,state.lateral+state.sideSpeed*h));
-      if(Math.abs(state.lateral)===sideLimit)state.sideSpeed=0;
-      state.bank=damp(state.bank,-clampSteer(state.sideSpeed/8)*config.banking*Math.PI/180,5.4);
-      state.pitch=damp(state.pitch,-.075*state.acceleration/(state.acceleration<0?config.brake:config.power),4);
-      const a=world.point(14), b=world.point(15);
-      const slope=Math.hypot(1,b.x-a.x,b.y-a.y);
-      if(state.speed || previous)world.seek(world.distance+(previous+state.speed)*.5*h/slope);
+      const run=Math.min(1,state.speed/config.maxSpeed);
+
+      const before=state.sideSpeed;
+      const outward=state.lateral*steer>0;
+      const desired=steer*config.sideLimit*(.63+.37*run)*(outward?1-fog:1);
+      const response=steer?5*config.steering:config.sideDamping;
+      const maxDelta=h*config.sidePower*config.steering;
+      let lateralSpeed=before+maxDelta*unit((damp(before,desired,response)-before)/maxDelta);
+      // Bleed outward inertia near the wall. Always allow an inward turn.
+      if(lateralSpeed*state.lateral>0)lateralSpeed*=Math.exp(-h*9*fog);
+      if(Math.abs(state.lateral)>limit)lateralSpeed=damp(lateralSpeed,-Math.sign(state.lateral)*4,6);
+      state.lateral=maxLabOffset*unit((state.lateral+lateralSpeed*h)/maxLabOffset);
+      state.sideSpeed=lateralSpeed;
+      const a=world.point(4), b=world.point(14), c=world.point(24);
+      const dx=(c.x-a.x)/20, dy=(c.y-a.y)/20;
+      const slope=Math.hypot(1,dx,dy);
+      const curvature=(c.x-2*b.x+a.x)/(100*Math.pow(1+dx*dx,1.5));
+      state.routeTurn=config.routeBank*curvature*state.speed**2/18;
+      const sideAccel=(lateralSpeed-before)/h;
+      const manual=.55*lateralSpeed/config.sideLimit+.28*unit(sideAccel/config.sidePower)
+        +.36*steer*(outward?1-fog:1);
+      // Let countersteering override a bend even at high speed.
+      const curve=.85*Math.tanh(state.routeTurn/.85);
+      const lean=unit(curve*(1-.65*Math.abs(manual))+manual);
+      state.bank=damp(state.bank,-lean*config.banking*Math.PI/180,config.recovery);
+      state.pitch=damp(state.pitch,-.065*unit(state.acceleration/(state.acceleration<0?config.brake:config.power)),4);
+      const forward=state.speed/slope;
+      const heading=Math.atan2(forward*dx+lateralSpeed,Math.max(1,forward))-Math.atan2(forward*dx,Math.max(1,forward));
+      state.yaw=damp(state.yaw,-.36*Math.tanh(heading/.36),5);
+      if(previous||state.speed)world.seek(world.distance+(previous+state.speed)*.5*h/slope);
     }
   }
   return {state,held,reset,advance};
@@ -59,8 +89,11 @@ function manualFlight(world,config){
 function createFlightLab(craft,camera,world,canvas,pause,district,isPaused){
   const config=labDefaults();
   const flight=manualFlight(world,config), {state,held}=flight;
-  const view=()=>config.views[config.preset-1];
-  const current={...view(),speed:0};
+  const view=()=>config.views[config.preset===6?0:config.preset-1];
+  let cockpit;
+  let lookX=0,lookY=0;
+  const head={x:0,y:0};
+  const current={...view(),speed:0,lag:0,roll:0,lead:0};
   const rad=Math.PI/180, clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
   let frozen=false, drag=null, frames=0, period=0;
   const panel=document.createElement('aside');
@@ -72,7 +105,7 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused){
       <label>Camera<select id="lab-camera"></select></label>
       <div id="lab-sliders"></div>
       <footer><button id="lab-freeze">Freeze</button><button id="lab-default">Defaults</button><button id="lab-copy">Copy JSON</button></footer>
-      <p>W drive · S brake · A/D steer · R reset<br>1–5 or C camera · Esc pause<br>Orbit with drag and scroll in view 5</p>
+      <p>W drive · S brake · A/D steer · R reset<br>1–6 or C camera · Esc pause<br>5 orbit and zoom · 6 cockpit, drag to look</p>
     </div>`;
   document.body.append(panel);
   const meter=document.createElement('div');
@@ -88,17 +121,45 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused){
     location.assign(url);
   };
   labPresets.forEach((p,i)=>presets.add(new Option((i+1)+' · '+p.name,i+1)));
+  presets.add(new Option('6 · Cockpit',6));
   const fields=[
-    ['width','Width +%',0,35,1],['retraction','Gear in %',0,100,1],
-    ['distance','Distance m',8,23,.1],['height','Height m',-7,10,.05],
+    'Vehicle',['width','Width +%',0,35,1],['retraction','Gear in %',0,100,1],
+    'Physics',['maxSpeed','Terminal m/s',45,135,1],['power','Accel m/s²',5,30,1],
+    ['rise','Rise /s',.4,5,.05],['fall','Fall /s',.5,6,.1],['coast','Drag /s',.01,.1,.002],
+    ['brake','Brake m/s²',8,60,1],['steering','Steering',.4,1.6,.05],
+    ['sideLimit','Side m/s',6,23,1],['sidePower','Side m/s²',12,55,1],
+    ['sideDamping','Side damp /s',1,8,.1],['range','Range ±m',8,maxLabOffset,1],
+    ['routeBank','Route bank',0,2,.05],['banking','Max bank °',0,42,1],['recovery','Roll rate /s',1,9,.1],
+    'Camera',['distance','Distance m',8,23,.1],['height','Height m',-7,10,.05],
     ['yaw','Yaw °',-180,180,1],['pitch','Pitch °',-10,12,.5],
     ['fov','FOV °',34,70,1],['damping','Damping',2,12,.5],
-    ['maxSpeed','Max m/s',20,120,1],['power','Accel m/s²',5,40,1],
-    ['brake','Brake m/s²',8,60,1],['steering','Steering',.4,1.6,.05],
-    ['banking','Bank °',0,32,1],['vertical','Lift',0,1.6,.05],
-    ['rear','Drive',0,1.6,.05],['length','Trail',.25,1.8,.05]
+    ['rollFollow','Roll follow',0,.65,.01],['speedFov','Speed FOV °',0,9,.5],
+    ['cockpitFov','Cabin FOV °',60,83,1],['eyeHeight','Eye Y m',.49,.63,.01],
+    ['eyeZ','Eye Z m',-1.43,-1.27,.01],['stabilize','Stabilization',0,1,.01],
+    'Propulsion',['vertical','Lift',0,1.6,.05],['rear','Drive',0,1.6,.05],['length','Trail',.25,1.8,.05]
   ];
-  const sliders=fields.map(([key,label,min,max,step])=>{
+  let section;
+  const sliders=[];
+  for(const field of fields){
+    if(typeof field==='string'){
+      section=document.createElement('details');
+      section.innerHTML='<summary>'+field+'</summary>';
+      get('sliders').append(section);
+      if(field==='Vehicle'){
+        section.open=true;
+        const old=document.createElement('button');
+        old.textContent='Load 7B settings';
+        old.onclick=()=>{
+          Object.assign(config,labDefaults(),{width:20,retraction:80,maxSpeed:90,power:18,
+            brake:32,banking:23,sideLimit:8,range:10,routeBank:0,rollFollow:0,speedFov:3,rise:4.6,fall:4.6});
+          craft.configure(config.width,config.retraction);
+          refresh();
+        };
+        section.append(old);
+      }
+      continue;
+    }
+    const [key,label,min,max,step]=field;
     const row=document.createElement('label');
     row.textContent=label;
     const input=document.createElement('input'), output=document.createElement('output');
@@ -111,15 +172,26 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused){
     };
     input.onpointerup=()=>input.blur();
     row.append(input,output);
-    get('sliders').append(row);
-    return ()=>{ input.value=group()[key]; output.value=input.value; };
-  });
+    section.append(row);
+    sliders.push(()=>{
+      row.hidden=config.preset===6 && Object.hasOwn(view(),key);
+      input.value=group()[key];
+      output.value=input.value;
+    });
+  }
   function refresh(){
     presets.value=config.preset;
     sliders.forEach(sync=>sync());
-    canvas.style.cursor=config.preset===5?'grab':'';
+    canvas.style.cursor=config.preset>=5?'grab':'';
   }
-  function select(n){config.preset=n;refresh();}
+  function select(n){
+    drag=null;
+    lookX=lookY=0;
+    // Cut at the windshield instead of moving a camera through the shell.
+    if(config.preset===6 && n!==6)Object.assign(current,config.views[n-1]);
+    config.preset=n;
+    refresh();
+  }
   presets.onchange=()=>{select(Number(presets.value));presets.blur();};
   get('toggle').onclick=()=>{
     const hide=!get('controls').hidden;
@@ -154,6 +226,7 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused){
   get('freeze').onclick=()=>freeze(!frozen);
   function reset(){
     flight.reset();
+    current.lag=current.lead=current.roll=current.speed=head.x=head.y=0;
     craft.resetThrust();
     freeze(false);
   }
@@ -172,8 +245,8 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused){
     else if(k==='h')get('toggle').click();
     else if(isPaused())return;
     else if(k==='r')reset();
-    else if(k==='c')select(config.preset%5+1);
-    else if(/^[1-5]$/.test(k))select(Number(k));
+    else if(k==='c')select(config.preset%6+1);
+    else if(/^[1-6]$/.test(k))select(Number(k));
     else if(!frozen&&['a','d','w','s'].includes(k))held.add(k);
     else return;
     e.preventDefault();
@@ -181,13 +254,18 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused){
   window.addEventListener('keyup',e=>held.delete(e.key.toLowerCase()));
   canvas.addEventListener('pointerdown',e=>{
     document.activeElement?.blur();
-    if(config.preset!==5)return;
+    if(config.preset<5)return;
     drag={x:e.clientX,y:e.clientY};
     canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener('lostpointercapture',()=>{drag=null;});
   canvas.addEventListener('pointermove',e=>{
-    if(!drag||config.preset!==5)return;
+    if(!drag)return;
+    if(config.preset===6){
+      lookX=clamp((drag.x-e.clientX)*.002,-.48,.48);
+      lookY=clamp((e.clientY-drag.y)*.0015,-.13,.2);
+      return;
+    }
     const v=view();
     v.yaw=((v.yaw+(e.clientX-drag.x)*.36+540)%360)-180;
     v.height=clamp(v.height+(e.clientY-drag.y)*.043,-7,10);
@@ -217,6 +295,11 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused){
       if(key==='yaw')delta=((delta+540)%360+360)%360-180;
       current[key]+=delta*weight;
     }
+    current.lag+=(state.sideSpeed*.17-current.lag)*weight;
+    current.lead+=(state.yaw*.32-current.lead)*weight;
+    current.roll+=(state.bank-current.roll)*weight;
+    head.x+=((drag?lookX:0)-head.x)*weight;
+    head.y+=((drag?lookY:0)-head.y)*weight;
     frames++;
     period+=dt;
     if(period>.16){
@@ -231,18 +314,25 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused){
     const slope=Math.atan2(ahead.y-here.y,Math.hypot(10,ahead.x-here.x));
     const speed=current.speed;
     craft.position.set(here.x+state.lateral,here.y-2.35+.09*Math.sin(time*1.8),-world.offset-14);
-    craft.rotation.set(slope+state.pitch+.007*Math.sin(time*1.8),heading-state.sideSpeed*.016,state.bank,'YXZ');
-    const angle=current.yaw*rad+heading;
-    const radius=current.distance+.8*speed;
-    const dx=Math.sin(angle)*radius,dz=Math.cos(angle)*radius;
+    craft.rotation.set(slope+state.pitch+.007*Math.sin(time*1.8),heading+state.yaw,state.bank,'YXZ');
+    craft.visible=config.preset!==6;
+    if(!craft.visible){
+      cockpit??=createLabCockpit(THREE,district);
+      cockpit.pose(camera,craft,config,state,head,speed);
+      return;
+    }
+    const angle=current.yaw*rad+heading+current.lead;
+    const radius=current.distance+1.35*speed;
+    const dx=Math.sin(angle)*radius-current.lag,dz=Math.cos(angle)*radius;
     // Keep the camera inside the generator's reserved route envelope.
     const corridor=world.point(14-dz);
     const height=current.height-Math.sin(slope)*Math.cos(current.yaw*rad)*radius;
-    camera.position.set(clamp(craft.position.x+dx,corridor.x-25,corridor.x+25),
+    camera.position.set(clamp(craft.position.x+dx,corridor.x-27.5,corridor.x+27.5),
       clamp(craft.position.y+height,corridor.y-20,corridor.y+20),craft.position.z+dz);
     camera.lookAt(craft.position.x,craft.position.y+Math.tan(current.pitch*rad)*radius,craft.position.z);
-    camera.fov=current.fov+3*speed;
+    camera.rotateZ(current.roll*config.rollFollow);
+    camera.fov=current.fov+config.speedFov*speed;
     camera.updateProjectionMatrix();
   }
-  return {craft,step,pose,get speed(){return state.speed;},get frozen(){return frozen;},stats:()=>({...state,preset:config.preset,frozen})};
+  return {craft,step,pose,interior:(renderer,air)=>config.preset===6 && cockpit.render(renderer,air),get speed(){return state.speed;},get frozen(){return frozen;},stats:()=>({...state,preset:config.preset,frozen})};
 }

@@ -34,8 +34,8 @@ craft.configure(0,0);
 assert.deepEqual(position.array,attributes.rest.array);
 const extended=wheelBottom();
 const width=hull.geometry.boundingBox.max.x;
-assert.ok(Math.abs(retracted-extended-.82*.8)<.001);
-for(const [beam,gear] of [[35,100],[0,0],[20,80]]){
+assert.ok(Math.abs(retracted-extended-.82)<.001);
+for(const [beam,gear] of [[35,100],[0,0],[20,80],[0,100]]){
   craft.configure(beam,gear);
   assert.ok(Math.abs(hull.geometry.boundingBox.max.x-width*(1+beam/100))<.002);
   assert.ok(Math.abs(wheelBottom()-extended-.82*gear/100)<.001);

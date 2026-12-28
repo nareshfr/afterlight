@@ -123,7 +123,7 @@ function createAfterlightVehicle(T, weather) {
   }));
   vapor.frustumCulled=false;
   craft.add(vapor);
-  craft.configure=(width=20,retraction=80)=>{
+  craft.configure=(width=0,retraction=100)=>{
     if(!imported)return;
     spread.value=body.configure(T.MathUtils.clamp(width,0,35)/100,T.MathUtils.clamp(retraction,0,100)/100);
     lens.scale.x=3.42*(1+spread.value/1.72);

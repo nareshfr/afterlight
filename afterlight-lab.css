@@ -17,3 +17,10 @@
 #flight-lab p {margin:9px 0 0;color:#b9c9d9;line-height:1.55}
 #lab-meter {left:18px;bottom:14px;padding:9px 13px;white-space:pre-wrap;pointer-events:none}
 @media(max-width:510px){#flight-lab{top:68px;max-height:calc(100vh - 136px)}}
+#lab-sliders summary {cursor:pointer;padding:7px 0;color:#c2eeea}
+#lab-sliders details+details {border-top:1px solid #aedbf02b}
+#lab-sliders details[open] {padding-bottom:6px}
+#lab-sliders input {width:94px}
+#lab-controls footer {position:sticky;bottom:0;background:#0c1928;padding:4px 0}
+#lab-meter {font-size:11px}
+#lab-sliders label[hidden] {display:none}

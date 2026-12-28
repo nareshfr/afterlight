@@ -15,18 +15,33 @@ function fly(rate){
     for(let i=0;i<seconds*rate;i++){
       advance(1/rate);
       assert.ok(state.speed>=0 && state.speed<=tune.maxSpeed);
-      assert.ok(Math.abs(state.lateral)<=10);
+      assert.ok(Math.abs(state.lateral)<=tune.range);
     }
   }
-  run(2,'w','a');
-  assert.ok(state.bank>0 && state.lateral<0);
-  const start=state.speed;
+  run(1,'w');
+  assert.ok(state.throttle>.65 && state.throttle<.85 && state.speed<7);
+  run(4,'w');
+  const cruise=state.speed;
+  assert.ok(cruise>40 && cruise<60);
+  run(15,'w');
+  assert.ok(state.speed>110 && state.speed<120 && state.acceleration<1);
+  run(20,'w');
+  assert.ok(state.speed>119.8 && state.speed<120);
+  assert.ok(Math.abs(state.bank)>.005 && world.builds>world.slots.length);
+  run(1,'w','a');
+  assert.ok(state.bank>0 && state.lateral<-10);
+  run(5,'w','a');
+  assert.ok(state.lateral<-20 && state.speed<110);
+  run(1,'w','d');
+  assert.ok(state.sideSpeed>0 && state.lateral>-18);
+  run(5,'w','d');
+  assert.ok(state.lateral>20);
+  run(1);
+  const start=state.speed, offset=state.lateral;
   run(2);
-  assert.ok(state.speed<start && state.speed>start*.6 && Math.abs(state.bank)<.01);
-  run(15,'w','d');
-  assert.equal(state.speed,tune.maxSpeed);
-  assert.ok(state.lateral>9 && world.builds>world.slots.length);
-  run(4,'s');
+  assert.ok(Math.abs(offset-state.lateral)<.05);
+  assert.ok(state.speed<start && state.speed>start*.6);
+  run(6,'s');
   assert.equal(state.speed,0);
   const distance=world.distance;
   run(1,'s');

@@ -266,6 +266,7 @@
     mirrorCalls=air.mirrorStrength.value?renderer.info.render.calls:0;
     mirrorTriangles=air.mirrorStrength.value?renderer.info.render.triangles:0;
     renderer.render(scene, camera);
+    lab?.interior(renderer,air);
   }
   function resize() {
     renderer.setPixelRatio(Math.min(devicePixelRatio, weather.ratio));
