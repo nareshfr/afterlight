@@ -9,11 +9,12 @@
     const value = Number(params.get(name));
     return params.get(name) && Number.isFinite(value) ? T.MathUtils.clamp(value, min, max) : fallback;
   }
-  const playing = params.get('mode') === 'play';
-  const manual = flightLabEnabled && params.get('mode') === 'lab';
+  const checkpoints = params.get('mode') === 'play';
+  const playing = params.get('mode') === 'typing';
+  const manual = checkpoints || flightLabEnabled && params.get('mode') === 'lab';
   const entry = playing ? null : params.get('district');
   const requested = params.get('test-district') ?? entry;
-  const previewKey = manual && requested!=='route' && !Object.hasOwn(afterlightDistricts, requested) ? 'holographic' : requested;
+  const previewKey = checkpoints ? 'route' : manual && requested!=='route' && !Object.hasOwn(afterlightDistricts, requested) ? 'holographic' : requested;
   const locked = !playing && Object.hasOwn(afterlightDistricts, previewKey)
     ? afterlightDistricts[previewKey] : null;
   const holographic = !locked || locked.holographic;
@@ -32,7 +33,8 @@
   const horizon = AfterlightWorld.horizon;
   const camera = new T.PerspectiveCamera(46, 1, 2, horizon + 50);
   const viewport = new T.Vector3();
-  const quality = Object.hasOwn(Midnight.presets, params.get('quality')) ? params.get('quality') : 'high';
+  const quality = Object.hasOwn(Midnight.presets, FlightInterface.quality) ? FlightInterface.quality : 'high';
+  document.body.dataset.quality=quality;
   const shapes = afterlightShapes(T,quality);
   const weather = Midnight.create(T, renderer, scene, viewport, quality, seed);
   weather.uniforms.chaseView.value=playing||manual?1:0;
@@ -153,18 +155,17 @@
       mesh.computeBoundingSphere();
     }
   }
-  const initialDistance = locked?.distance ?? 0;
+  const initialDistance = locked?.distance ?? (checkpoints ? 63360 : 0);
   const world = AfterlightWorld.create(seed, allocate, rebuild, initialDistance);
   let elapsed = 0;
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
-  let paused = playing || (!manual && preference.matches);
+  let paused = (checkpoints && preference.matches) || playing || (!manual && preference.matches);
   const pilotCockpit = playing ? createAfterlightCockpit(T,weather) : null;
   const pilotEffects = playing ? createLabEffects(T,quality) : null;
   const pilotTune = playing ? labDefaults() : null;
   const pilotHead = {x:0,y:0};
   const pilotView = playing ? {...pilotTune.views[6],far:1,lag:0,lead:0,roll:0} : null;
   const pilotInstruments = {speed:0,throttle:0,bank:0,pitch:0,boundary:0,hoverStatus:'ALT HOLD'};
-  const viewButton = document.querySelector('#pilot-camera');
   const fade = document.querySelector('#pilot-camera-fade');
   const cameraKey = 'afterlight-camera';
   let cockpitSelected = false;
@@ -175,11 +176,11 @@
   function applyPilotCamera() {
     cockpitActive=cockpitSelected;
     document.body.classList.toggle('pilot-cockpit',cockpitActive);
-    viewButton.textContent=cockpitActive?'Distant Chase':'Cockpit';
     pilotTune.preset=cockpitActive?6:7;
   }
   function switchPilotCamera() {
     cockpitSelected=!cockpitSelected;
+    FlightInterface.notice(cockpitSelected?"Cockpit":"Distant Chase");
     try { localStorage.setItem(cameraKey,cockpitSelected?'cockpit':'chase'); }
     catch { /* The active page retains the selection. */ }
     if(preference.matches){
@@ -205,8 +206,10 @@
     pilotCockpit.prepare(renderer);
     applyPilotCamera();
   }
-  const lab = manual ? createFlightLab(createAfterlightVehicle(T,weather),camera,world,canvas,pause,previewKey,()=>paused,weather) : null;
+  const relay = checkpoints ? createCategoryRelay(T,scene,world,params.has('debug'),()=>paused) : null;
+  const lab = manual ? createFlightLab(createAfterlightVehicle(T,weather),camera,world,canvas,pause,previewKey,()=>paused,weather,relay) : null;
   if(lab){
+    lab.craft.visible=true;
     scene.add(lab.craft);
     lab.prepare(renderer);
   }
@@ -263,6 +266,13 @@
     const here = world.point(0), gaze = world.point(100);
     camera.position.set(here.x, here.y, -world.offset);
     camera.lookAt(gaze.x, gaze.y - 6, -world.offset - 100);
+    const glassLight = air.winter.value>.3 || air.dust.value>.3 ? 'bright' : air.district.value>.3 ? 'projection' : 'normal';
+    if(document.body.dataset.glass!==glassLight)document.body.dataset.glass=glassLight;
+    if(relay && !relay.started){
+      const deck=world.point(23);
+      lab.craft.position.set(deck.x,deck.y-6.6+.12*Math.sin(elapsed),-world.offset-23);
+      lab.craft.rotation.y=-Math.atan2(gaze.x-here.x,100);
+    }
     if(pilot){
       const speed=pilot.speed(), drive=followSpeed/60;
       const lead=14+drive*.8, nose=world.point(lead), ahead=world.point(lead+10);
@@ -289,7 +299,7 @@
           pilot.craft.rotation.y,Math.atan2(ahead.y-nose.y,10),speedBlend,flight.throttle);
       }
     }
-    if(lab){
+    if(lab && (!relay || relay.started)){
       lab.pose(elapsed);
       weather.uniforms.shipPosition.value.copy(lab.craft.position);
       weather.uniforms.velocity.value=lab.speed;
@@ -306,7 +316,7 @@
     mirrorCalls=air.mirrorStrength.value?renderer.info.render.calls:0;
     mirrorTriangles=air.mirrorStrength.value?renderer.info.render.triangles:0;
     renderer.render(scene, camera);
-    lab?.interior(renderer,air);
+    if(lab && (!relay || relay.started))lab.interior(renderer,air);
     if(pilot){
       pilotEffects(renderer,air,camera,world,pilot.craft,pilotTune,pilotInstruments,cockpitActive?pilotCockpit.eye:null);
       if(cockpitActive)pilotCockpit.render(renderer);
@@ -326,7 +336,14 @@
     if (previous !== undefined) {
       const dt = Math.min((now - previous) / 1000, .1);
       if(!lab?.frozen)elapsed += dt;
-      if(lab)lab.step(dt,elapsed);
+      if(relay && !relay.started)world.advance(dt,1.25*Math.exp(-elapsed/85));
+      else if(lab){
+        lab.step(dt,elapsed);
+        if(relay && Math.floor(elapsed*8)!==Math.floor((elapsed-dt)*8)){
+          const state=lab.stats();
+          FlightInterface.instruments(AfterlightRoute.site(Math.floor(world.distance/480)).name,world.distance,state.speed,state.throttle,state.preset===6,relay.boostLabel);
+        }
+      }
       const velocity=pilot ? pilot.update(dt,world.distance) : speed;
       if(!paused&&!lab)world.advance(dt,velocity);
       if(pilot){
@@ -356,6 +373,7 @@
     cancelAnimationFrame(frame);
     previous = undefined;
     pause.textContent = paused ? 'Resume' : 'Pause';
+    pause.setAttribute('aria-label',pause.textContent);
     if (!waitingForPreview && !paused && !document.hidden) frame = requestAnimationFrame(tick);
   }
 
@@ -375,10 +393,12 @@
       }
     };
   }
-  pause.hidden = playing;
+  pause.hidden = playing || checkpoints;
   pause.addEventListener('click', () => {
     if(pilot){pilot.toggle();return;}
     paused = !paused;
+    relay?.pause(paused);
+    if(paused)FlightInterface.paused();
     updatePlayback();
   });
   preference.addEventListener('change', event => {
@@ -388,9 +408,24 @@
   });
   document.addEventListener('visibilitychange', updatePlayback);
   window.addEventListener('resize', resize);
-  if (playing) addAfterlightDistrictLinks();
+  addAfterlightDistrictLinks();
+  if(checkpoints){
+    const panel=document.querySelector('#pilot-panel');
+    panel.hidden=false;
+
+    document.querySelector('#pilot-action').focus();
+    document.querySelector('#pilot-restart').hidden=true;
+    document.querySelector('#pilot-action').onclick=()=>{
+      panel.hidden=true;
+      pause.hidden=false;
+      world.seek(0);lab.reset();elapsed=0;lab.craft.visible=true;
+      relay.start();
+      FlightInterface.notice('W / S   Speed     A / D   Steer     C   View');
+      paused=false;
+      updatePlayback();
+    };
+  }
   if (locked||manual) {
-    document.querySelector('.preview-controls a').href = 'afterlight.html?mode=play';
     window.addEventListener('pagehide', event => {
       if (event.persisted) return;
       cancelAnimationFrame(frame);

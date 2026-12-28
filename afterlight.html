@@ -4,8 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Afterlight · Type2Fly</title>
-<link rel="stylesheet" href="experiences.css?v=cabin">
+
 <link rel="stylesheet" href="afterlight-lab.css?v=7d">
+<link rel="stylesheet" href="afterlight-interface.css">
+<script src="afterlight-interface.js" defer></script>
 <script src="experience-names.js" defer></script>
 <script src="assets/three.js" defer></script>
 <script src="afterlight-world.js?v=canal" defer></script>
@@ -33,11 +35,12 @@
 <script src="afterlight-play.js?v=cabin" defer></script>
 <script src="afterlight-cockpit.js?v=salvage" defer></script>
 <script src="afterlight-cinematic.js?v=salvage" defer></script>
-<script src="afterlight-lab.js?v=cabin" defer></script>
+<script src="afterlight-relay.js" defer></script>
+<script src="afterlight-lab.js?v=relay" defer></script>
 <script src="afterlight-route.js" defer></script>
 <script src="afterlight-salvage.js" defer></script>
 <script src="afterlight-preview.js?v=salvage" defer></script>
-<script src="afterlight.js?v=salvage" defer></script>
+<script src="afterlight.js?v=relay" defer></script>
 </head>
 <body class="preview" data-afterlight-page>
 <main class="scene" aria-label="Afterlight environment preview">
@@ -45,27 +48,77 @@
   <div id="pilot-camera-fade" aria-hidden="true"></div>
   <p id="renderer-error" class="renderer-error" role="status" hidden>WebGL 2 is required to open this preview.</p>
 </main>
-<nav class="preview-controls" aria-label="Preview controls">
-  <a href="index.html"><span aria-hidden="true">←</span> Home</a>
-  <button id="pilot-camera" type="button" title="Switch view with C or Shift+C" hidden>Cockpit</button>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="dawn" viewBox="0 0 56 44">
+    <path fill="currentColor" d="M7 24a21 21 0 0 1 42 0H33L28 9l-5 15zM2 27h20l-2 4H2zm32 0h20v4H36zM9 34h38v3H9zm8 6h22v2H17z"/>
+  </symbol>
+  <symbol id="fly" viewBox="0 0 24 24"><path d="M12 2 2 20l10-5 10 5zM12 9v6"/></symbol>
+  <symbol id="keys" viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M5 9h2m2 0h2m2 0h2m2 0h2M5 12h2m2 0h2m2 0h2m2 0h2M8 15h8"/></symbol>
+  <symbol id="horizon" viewBox="0 0 24 24"><path d="M5 13a7 7 0 0 1 14 0M1 13h22M4 16.5h16M8 20h8"/></symbol>
+  <symbol id="tune" viewBox="0 0 24 24"><path d="M2 7h5m4 0h11M2 17h11m4 0h5"/><circle cx="9" cy="7" r="2.3"/><circle cx="15" cy="17" r="2.3"/></symbol>
+  <symbol id="signal" viewBox="0 0 24 20"><path d="M2 8v4m5-8v12m5-15v18m5-14v10m5-8v6"/></symbol>
+</svg>
+<nav class="preview-controls" aria-label="Flight controls">
   <button id="preview-pause" type="button" hidden>Pause</button>
 </nav>
-<section class="pilot-panel" id="pilot-panel" hidden aria-labelledby="pilot-title">
-  <h1 id="pilot-title">Afterlight</h1>
-  <p id="pilot-instructions">Type the transmissions to power the drive. Backspace clears a mistake. Escape pauses. C switches views. Use Shift+C when the transmission expects C.</p>
-  <button id="pilot-action" type="button">Start run</button>
-  <button id="pilot-restart" type="button">Restart</button>
-  <a href="afterlight.html">Ambient preview</a>
-  <section id="district-testing" aria-labelledby="district-testing-title" hidden>
-    <h2 id="district-testing-title">District Testing</h2>
-    <nav aria-label="District Testing"></nav>
-  </section>
+<section id="pilot-panel" hidden aria-labelledby="pilot-title">
+  <svg class="insignia" viewBox="0 0 56 44" aria-hidden="true"><use href="#dawn"/></svg>
+  <h1 id="pilot-title" aria-label="Afterlight">
+    <svg class="wordmark" viewBox="0 0 608 54" fill="none" stroke="currentColor" stroke-width="5.5" aria-hidden="true">
+      <path d="M3 52 26 3h5l23 49M16 34h25M72 52V4h45M72 26h35M130 4h49m-24.5 0v48M241 4h-43v46h43M198 26h34M263 52V4h31q13 0 13 12t-13 12h-31m24 0 22 23M331 2v48h41M392 2v50M461 15q0-11-13-11h-17q-14 0-14 14v18q0 14 14 14h17q14 0 14-13V27h-23M486 2v50m0-26h44M530 2v50M550 4h55m-27.5 0v48"/>
+    </svg>
+  </h1>
+  <p id="pilot-instructions">Type the transmission to drive. Use Backspace to correct a missed character.</p>
+  <dl id="results" hidden>
+    <div><dt>Distance</dt><dd id="result-distance"></dd></div>
+    <div><dt>Accuracy</dt><dd id="result-accuracy"></dd></div>
+    <div><dt>Avg. WPM</dt><dd id="result-wpm"></dd></div>
+  </dl>
+  <nav class="menu-list" aria-label="Flight menu">
+    <button id="pilot-action"><svg class="icon"><use href="#fly"/></svg>Start Flight</button>
+    <button id="pilot-restart" hidden>Restart flight</button>
+    <a class="main-only" href="?mode=typing"><svg class="icon"><use href="#keys"/></svg>Typing Flight</a>
+    <a class="main-only" href="afterlight.html"><svg class="icon"><use href="#horizon"/></svg>Ambient Flight</a>
+    <button data-settings><svg class="icon"><use href="#tune"/></svg>Settings</button>
+    <a class="typing-only" href="?mode=play">Home</a>
+  </nav>
 </section>
-<section class="pilot-hud" id="pilot-hud" hidden aria-label="Drive instruments">
-  <label id="pilot-source" for="pilot-entry"></label>
+<dialog id="system-menu" aria-label="Afterlight">
+  <svg class="insignia" aria-hidden="true"><use href="#dawn"/></svg>
+  <section id="pause-page" hidden>
+    <h2>Flight paused</h2>
+    <nav class="menu-list">
+      <button id="resume-flight">Resume flight</button><button id="restart-flight">Restart flight</button>
+      <button data-settings>Settings</button><a href="?mode=play">Home</a>
+    </nav>
+    <p id="flight-keys"><kbd>W</kbd> <kbd>S</kbd> Speed &nbsp; <kbd>A</kbd> <kbd>D</kbd> Steer &nbsp; <kbd>C</kbd> View</p>
+  </section>
+  <section id="settings-page" hidden>
+    <h2>Settings</h2>
+    <fieldset><legend>Graphics quality</legend>
+      <div class="quality-options">
+        <label><input type="radio" name="quality" value="low"><span>Low</span></label>
+        <label><input type="radio" name="quality" value="medium"><span>Medium</span></label>
+        <label><input type="radio" name="quality" value="high"><span>High</span></label>
+      </div>
+      <small id="quality-note">Applied when the scene next opens.</small>
+    </fieldset>
+    <label class="motion">Reduce interface motion<input type="checkbox" id="ui-motion" role="switch"></label>
+    <button data-back>← &nbsp; Back</button>
+  </section>
+  <section id="dev-page" hidden><h2>Development</h2>
+    <div id="district-testing"><h3>District testing</h3><nav class="menu-list" aria-label="District testing"></nav></div>
+    <button data-back>← &nbsp; Back</button>
+  </section>
+</dialog>
+<div id="flight-location" hidden><svg aria-hidden="true"><use href="#dawn"/></svg><div><span id="district-name"></span><small id="flight-distance"></small><small id="boost-time" hidden></small></div></div>
+<div id="flight-speed" hidden><span id="speed-value"></span> <small>km/h</small><div class="thrust"><i></i></div><small id="drive-value"></small></div>
+<output id="view-notice" role="status"></output>
+<section class="receiver" id="pilot-hud" hidden aria-label="Transmissions">
+  <header><svg class="signal" aria-hidden="true"><use href="#signal"/></svg><label id="pilot-source" for="pilot-entry"></label></header>
   <input id="pilot-entry" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
   <div id="pilot-passage" aria-hidden="true"></div>
-  <output id="pilot-readout"></output>
+  <footer><output id="pilot-readout"></output><span id="pilot-energy"></span></footer>
 </section>
 </body>
 </html>

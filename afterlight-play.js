@@ -23,8 +23,11 @@ function createAfterlightPlay(craft, resetWorld, playback, redraw, switchCamera)
   const readout=document.querySelector('#pilot-readout');
   const entry=document.querySelector('#pilot-entry');
   const restart=document.querySelector('#pilot-restart');
-  const testing=document.querySelector('#district-testing');
-  const cameraButton=document.querySelector('#pilot-camera');
+  const title=document.querySelector('#pilot-title');
+  const results=document.querySelector('#results');
+  const stability=document.querySelector('#pilot-energy');
+  title.textContent='Typing flight';
+  title.removeAttribute('aria-label');
   restart.hidden=true;
   let status='ready', signal=0, cursor=0, correct=0, errors=0, streak=0;
   let time=0, recent=[], mistake=false, lastGood=0, energy=74, speed=0, lift=0, wpm=0;
@@ -33,22 +36,18 @@ function createAfterlightPlay(craft, resetWorld, playback, redraw, switchCamera)
   const damp=(value,target,dt,tau)=>value+(target-value)*(1-Math.exp(-dt/tau));
   function text() {
     const [station,message]=afterlightSignals[signal];
-    let a=cursor,b=cursor;
-    while(a>0 && cursor-a<21)a--;
-    while(b<message.length && b-cursor<66)b++;
     source.textContent=station+(mistake?'  /  BACKSPACE TO CORRECT':streak>=32?'  /  FLOW':'');
     const typed=document.createElement('span');
-    typed.textContent=message.slice(a,cursor);
+    typed.textContent=message.slice(0,cursor);
     typed.className='pilot-typed';
     const caret=document.createElement('mark');
-    caret.textContent=message[cursor]===' '?'␣':message[cursor];
+    caret.textContent=message[cursor];
     caret.className=mistake?'pilot-error':'';
-    passage.replaceChildren(typed,caret,document.createTextNode(message.slice(cursor+1,b)));
+    passage.replaceChildren(typed,caret,document.createTextNode(message.slice(cursor+1)));
     entry.setAttribute('aria-label','Type transmission. '+message);
   }
   function visibility() {
-    hud.hidden=cameraButton.hidden=status!=='running';
-    testing.hidden=status!=='ready';
+    hud.hidden=status!=='running';
     restart.hidden=status!=='paused';
     panel.hidden=status==='running';
     playback(status!=='running');
@@ -57,6 +56,7 @@ function createAfterlightPlay(craft, resetWorld, playback, redraw, switchCamera)
   }
   function start() {
     if(status!=='paused'){
+      FlightInterface.notice('Type the transmission · Backspace corrects');
       resetWorld();
       signal=cursor=correct=errors=streak=time=speed=lift=wpm=distance=throttle=0;
       startDistance=0;
@@ -65,6 +65,7 @@ function createAfterlightPlay(craft, resetWorld, playback, redraw, switchCamera)
       mistake=false;
       lastGood=0;
     }
+    results.hidden=true;
     status='running';
     text();
     visibility();
@@ -76,8 +77,9 @@ function createAfterlightPlay(craft, resetWorld, playback, redraw, switchCamera)
     if(status==='paused'){ start();return; }
     if(status!=='running')return;
     status='paused';
+    title.textContent='Flight paused';
     action.textContent='Resume';
-    instructions.textContent='Your run is paused.';
+    instructions.textContent='Typing flight';
     visibility();
   }
   function type(key) {
@@ -102,10 +104,6 @@ function createAfterlightPlay(craft, resetWorld, playback, redraw, switchCamera)
     }
     text();
   }
-  cameraButton.onclick=()=>{
-    switchCamera();
-    entry.focus({preventScroll:true});
-  };
   window.addEventListener('keydown',ev=>{
     if(ev.key==='Escape' && (status==='running'||status==='paused')){
       ev.preventDefault();if(!ev.repeat)toggle();return;
@@ -147,13 +145,18 @@ function createAfterlightPlay(craft, resetWorld, playback, redraw, switchCamera)
     speed=damp(speed,9+demand,dt,1.05);
     lift=damp(lift,clamp((energy-55)*.115,-7,5),dt,1.25);
     const accuracy=Math.round(100*correct/Math.max(1,correct+errors));
-    readout.textContent=Math.round(wpm)+' WPM  ·  '+(correct+errors?accuracy:100)+'% accuracy  ·  '+
-      Math.round(speed*3.6)+' km/h  ·  '+Math.round(energy)+'% stability  ·  '+(distance/1000).toFixed(2)+' km';
+    readout.textContent=Math.round(wpm)+' WPM  ·  '+(correct+errors?accuracy:100)+'% accuracy';
+    stability.textContent=Math.round(energy)+'% stability';
     if(energy<=0){
       throttle=0;
       status='ended';
-      action.textContent='Restart run';
-      instructions.textContent='Drive offline. '+(distance/1000).toFixed(2)+' km · '+accuracy+'% accuracy · '+Math.round(correct*12/time)+' average WPM.';
+      title.textContent='Flight complete';
+      action.textContent='Fly again';
+      instructions.textContent='Typing flight';
+      results.hidden=false;
+      document.querySelector('#result-distance').textContent=(distance/1000).toFixed(2)+' km';
+      document.querySelector('#result-accuracy').textContent=accuracy+'%';
+      document.querySelector('#result-wpm').textContent=Math.round(correct*12/time);
       visibility();
       return 0;
     }
@@ -161,5 +164,6 @@ function createAfterlightPlay(craft, resetWorld, playback, redraw, switchCamera)
   }
   text();
   panel.hidden=false;
+  action.focus();
   return { craft, update, toggle, lift:()=>lift, speed:()=>speed, stats:()=>({status,wpm,energy,speed,lift,throttle,correct,errors,distance}) };
 }
