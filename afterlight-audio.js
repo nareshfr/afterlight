@@ -174,14 +174,19 @@ const AfterlightAudio = (() => {
       if (enable) enable.hidden = true;
       return;
     }
-    if (opening) return;
-    opening = graph.context.resume().then(() => {
+    if (opening && event?.type !== 'click') return;
+    const resuming = graph.context.resume().then(() => {
       if (enable) enable.hidden = graph.context.state === 'running';
       playback(sceneActive);
-    }).catch(() => {}).finally(() => { opening = null; });
+    }).catch(() => {}).finally(() => { if (opening === resuming) opening = null; });
+    opening = resuming;
   }
   if (Context) {
     document.addEventListener('pointerdown', unlock, true);
+    // A tap may only grant activation on click, after pointerdown.
+    document.addEventListener('click', event => {
+      if (event.isTrusted && graph?.context.state !== 'running') unlock(event);
+    }, true);
     document.addEventListener('keydown', unlock, true);
     if (enable) {
       enable.hidden = ['play','typing','lab'].includes(new URLSearchParams(location.search).get('mode'));
@@ -193,9 +198,9 @@ const AfterlightAudio = (() => {
   // Each cue is a filtered mechanical transient with an optional resonant
   // decay. The two stronger signals briefly clear room in the ambience.
   const cues = {
-    'ui-tap': [.064, 1340, 710, .060, 207, 146],
-    'ui-open': [.116, 920, 1780, .090, 188, 287],
-    'ui-back': [.096, 1080, 510, .075, 237, 145],
+    'ui-tap': [.077, 1850, 1050, .125, 496, 352],
+    'ui-open': [.126, 1330, 2350, .155, 391, 621],
+    'ui-back': [.106, 1650, 780, .14, 523, 330],
     switch: [.064, 1800, 850, .050, 0, 0],
     select: [.13, 890, 380, .080, 190, 115],
     error: [.135, 630, 310, .135, 141, 86],
@@ -338,7 +343,7 @@ const AfterlightAudio = (() => {
     } else if (opening) {
       const activatedAt = performance.now();
       opening.then(() => {
-        if (graph.context.state === 'running' && performance.now()-activatedAt < 180) cue(name);
+        if (graph.context.state === 'running' && performance.now()-activatedAt < 450) cue(name);
       });
     }
   }

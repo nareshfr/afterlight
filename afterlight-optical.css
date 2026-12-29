@@ -529,39 +529,39 @@ body:is(.manual-cockpit,.pilot-cockpit) #music-panel {
   #music-panel { max-height: 75svh; overflow-y: auto; }
 }
 
-/* A quiet readout beneath the vehicle in chase view. */
+/* Shared district readout and chase speed instruments. */
 #city:focus-visible { outline: none; }
-body[data-mode="play"]:not(.manual-cockpit) #flight-location {
+#flight-location {
   gap: 11px;
   color: var(--optical-white);
   isolation: isolate;
 }
-body[data-mode="play"]:not(.manual-cockpit) #flight-location svg {
+#flight-location svg {
   width: 32px;
   height: 26px;
   color: var(--optical-light);
 }
-body[data-mode="play"]:not(.manual-cockpit) #district-name {
+#district-name {
   display: block;
   font: 400 clamp(.66rem,1.28vw,1.14rem)/1.4 var(--optical-display);
   letter-spacing: .01em;
 }
-body[data-mode="play"]:not(.manual-cockpit) #flight-distance,
-body[data-mode="play"]:not(.manual-cockpit) #boost-time,
+#flight-distance,
+#boost-time,
 #flight-speed #drive-value {
   color: var(--optical-steel);
   font: 500 clamp(.69rem,1vw,.91rem)/1.45 Geist,Helvetica,Arial,sans-serif;
   font-variant-numeric: tabular-nums;
   letter-spacing: .055em;
 }
-body[data-mode="play"]:not(.manual-cockpit) #boost-time { color: var(--mint); }
+#boost-time { color: var(--mint); }
 #flight-speed {
   color: var(--optical-white);
   width: max-content;
   min-width: min(166px,36vw);
   isolation: isolate;
 }
-:is(#flight-speed,body[data-mode="play"]:not(.manual-cockpit) #flight-location)::before {
+:is(#flight-speed,#flight-location)::before {
   content: "";
   position: absolute;
   z-index: -1;
