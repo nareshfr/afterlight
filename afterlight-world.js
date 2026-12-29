@@ -4,6 +4,8 @@
 // section ever goes into the camera transform, even after a long journey.
 const AfterlightWorld = (() => {
   const length = 480;
+  // Manual flight covers two scene metres per indicated metre.
+  const manualTravelScale = 2;
   const behind = 4;
   const ahead = 5;
   const count = behind + 1 + ahead;
@@ -60,7 +62,7 @@ const AfterlightWorld = (() => {
     return { sample, envelope };
   }
 
-  function create(seed, allocate, rebuild) {
+  function create(seed, allocate, rebuild, initialDistance = 0) {
     const slots = Array.from({ length: count }, () => ({ data: allocate() }));
     const at = id => slots[((id % count) + count) % count];
     let current, offset, builds = 0;
@@ -91,7 +93,7 @@ const AfterlightWorld = (() => {
       const pace = .86 + .28 * here.openness;
       seek(current * length + offset + seconds * speed * pace / slope);
     }
-    seek(0);
+    seek(initialDistance);
     return {
       slots, point, advance, seek,
       get distance() { return current * length + offset; },
@@ -99,5 +101,5 @@ const AfterlightWorld = (() => {
       get builds() { return builds; }
     };
   }
-  return { length, horizon, curve, create };
+  return { length, manualTravelScale, horizon, curve, create, randomStream };
 })();

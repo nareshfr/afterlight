@@ -86,13 +86,19 @@ function afterlightProjections(T, weather, plate) {
           vec3 halo=texture2D(art,q,4.7).rgb;
           rgb=max(vec3(0.),rgb-.012)*.65+.15*halo;
           rgb*=smoothstep(.01,.23,q.y);
+          // Atmospheric scatter within the curved sheet. Keep labels
+          // steady and restrict the soft halo to bright artwork.
+          float drift=texture2D(grain,q*vec2(.018,.034)-clock*vec2(.0019,.003)).g;
+          float flutter=.5+.5*sin(clock*3.7+q.y*4.);
+          pulse*=.96+.05*flutter+.071*(drift-.5);
+          rgb+=halo*smoothstep(.06,.42,max(halo.r,halo.b))*.096;
         }
       }
       vec2 edge=min(q,1.-q);
       float mask=smoothstep(0.,.018,min(edge.x,edge.y));
       if(mode==3.) mask=smoothstep(0.,.004,edge.x)*smoothstep(0.,.08,edge.y);
       float power=f*mask*pulse*weave*(1.+scan*.13);
-      float opacity=mode==1. || mode==2. ? .52*sqrt(max(rgb.r,rgb.b)) : 0.;
+      float opacity=mode==1. || mode==2. ? .44*sqrt(max(rgb.r,rgb.b)) : 0.;
       gl_FragColor=vec4(rgb*power,opacity*power);
     }`;
   function campaign(name, color, copy) {

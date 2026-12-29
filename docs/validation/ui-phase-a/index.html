@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Afterlight — Phase A design studies</title>
+  <link rel="stylesheet" href="study.css">
+  <script src="study.js" defer></script>
+</head>
+<body>
+  <main class="review">
+    <header class="review-header">
+      <div>
+        <p class="overline">Afterlight · Phase A</p>
+        <h1>Interface studies</h1>
+      </div>
+      <div class="review-ratio" role="group" aria-label="Aspect ratio">
+        <button type="button" data-ratio="wide" aria-pressed="true">16:9</button>
+        <button type="button" data-ratio="classic" aria-pressed="false">4:3</button>
+      </div>
+    </header>
+    <div class="review-controls">
+      <div class="review-options" role="group" aria-label="Design direction">
+        <button type="button" data-study="a" aria-pressed="true">A · Optical</button>
+        <button type="button" data-study="b" aria-pressed="false">B · Night Signal</button>
+      </div>
+      <div class="review-options" role="group" aria-label="Screen">
+        <button type="button" data-screen="home" aria-pressed="true">Main menu</button>
+        <button type="button" data-screen="districts" aria-pressed="false">Districts</button>
+        <button type="button" data-screen="hud" aria-pressed="false">First person</button>
+      </div>
+    </div>
+    <div id="frame" class="scene-frame" role="region"></div>
+    <footer class="review-footer">
+      <p id="direction"></p>
+      <label id="hud-location" hidden>HUD scene <select id="hud-district"></select></label>
+      <p class="review-caption">Interactive layouts on captured game frames. Launch previews the manual-flight HUD.</p>
+      <a href="comparison.html">Side-by-side comparison →</a>
+    </footer>
+  </main>
+</body>
+</html>
