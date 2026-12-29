@@ -258,8 +258,11 @@
   let nextAudioFrame = 0;
   function updateSound(air) {
     const now = performance.now();
-    if (!AfterlightAudio.ready || now < nextAudioFrame) return;
+    if (now < nextAudioFrame) return;
     nextAudioFrame = now + 48;
+    const region = locked ? previewKey : AfterlightRoute.site(Math.floor(world.distance/AfterlightWorld.length)).name;
+    AfterlightMusic.observeRegion(region);
+    if (!AfterlightAudio.ready) return;
 
     const driver = lab && (!relay || relay.started) ? lab.stats() : null;
     const typist = pilot?.stats();
@@ -293,7 +296,6 @@
       winter: air.winter.value, dust: air.dust.value, reclaimed: air.reclaimed.value,
       salvage: air.salvage.value, projection: air.district.value,
       rain: air.wind.value[3]*Math.min(1.4,air.strengths.value.x),
-      region: locked ? previewKey : AfterlightRoute.site(Math.floor(world.distance/AfterlightWorld.length)).name,
       autopilot: !!relay?.locked,
       gust: air.wind.value[2], squall: air.squall.value, falls, carrier, distance:world.distance
     });

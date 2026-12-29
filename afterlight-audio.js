@@ -277,12 +277,12 @@ const AfterlightAudio = (() => {
   }
 
   function update({drive, cockpit, speed, throttle, acceleration, bank, braking,
-    winter, dust, reclaimed, salvage, projection, rain, gust, squall, falls, carrier, distance, region, autopilot}) {
+    winter, dust, reclaimed, salvage, projection, rain, gust, squall, falls, carrier, distance, autopilot}) {
     if (!graph || document.hidden || graph.context.state === 'closed') return;
     const t = graph.context.currentTime;
     if (t-lastUpdate < .045) return;
     lastUpdate = t;
-    AfterlightMusic.observe({region,speed,throttle,winter,projection,dust,autopilot});
+    AfterlightMusic.observe({speed,throttle,winter,projection,dust,autopilot});
     const fast = clamp(speed/105);
     const load = clamp(throttle);
     const surge = clamp(acceleration/13);

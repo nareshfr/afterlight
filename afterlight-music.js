@@ -31,6 +31,7 @@ const AfterlightMusic = (() => {
   let district = 'midnight', pendingDistrict, districtSince = 0, climateColor = 0;
   let concentration = false, intensity = 0, observedAt = 0, previousFocus;
   let current, incoming, fade, requested = false, blocked = false;
+  let autoOpeningPlayed = false;
   let activeList, nextAttempt = 0, pauseGain = 1, concentrationGain = 1, status = '';
   const lastTrack = new Map();
   const unavailable = new Set();
@@ -65,7 +66,7 @@ const AfterlightMusic = (() => {
     if (panel.hidden) return;
     const held = heldSince !== null;
     const list = mode === 'radio' ? playlist() : null;
-    const track = activeList === list ? current?.track : null;
+    const track = mode === 'radio' ? current?.track : null;
     stationInput.disabled = mode !== 'radio';
     skip.disabled = !list || held || !!incoming || !!fade || list.tracks.filter(configured).length < 2;
     transport.disabled = mode === 'off' || !canPlay || (!!list && !list.tracks.some(configured));
@@ -74,10 +75,10 @@ const AfterlightMusic = (() => {
     transport.setAttribute('aria-label',showPlay ? 'Play music' : 'Pause music');
     transport.title = showPlay ? 'Play music' : 'Pause music';
 
-    const name = list?.name ?? scoreDistricts[district];
+    const name = track ? activeList?.name ?? list?.name : list?.name ?? scoreDistricts[district];
     const label = status || (mode === 'off' ? 'Music off' : mode === 'score' ? 'Cinematic score' :
       track ? [track.title,track.version].filter(Boolean).join(' · ') :
-      list.tracks.some(configured) ? name : 'No local tracks');
+      !list ? 'Tuning radio' : list.tracks.some(configured) ? name : 'No local tracks');
     setText(readout,label);
     const subheading = list ? [track?.artist,label === name ? '' : name].filter(Boolean).join(' · ') :
       mode === 'score' ? name : '';
@@ -99,7 +100,7 @@ const AfterlightMusic = (() => {
   function save() {
     try { localStorage.setItem(key, JSON.stringify({mode,station})); } catch {}
   }
-  const playlist = () => library.stations[station === 'auto' ? library.byDistrict[district] : station];
+  const playlist = () => library.stations[station === 'auto' ? pendingDistrict && library.byDistrict[district] : station];
 
   function openPanel() {
     const focus = document.activeElement;
@@ -188,6 +189,7 @@ const AfterlightMusic = (() => {
       const previous = current;
       current = deck;
       activeList = list;
+      if (station === 'auto') autoOpeningPlayed = true;
       if (list) lastTrack.set(list,track);
       fade = {out:previous,start:seconds(), duration:previous && !previous.media.ended ? fadeSeconds : 1.3};
       display();
@@ -275,7 +277,13 @@ const AfterlightMusic = (() => {
     pauseGain += ((paused ? .52 : 1)-pauseGain)*(1-Math.exp(-dt*4));
     concentrationGain += ((concentration ? .71 : 1)-concentrationGain)*(1-Math.exp(-dt*(concentration ? 3 : 1.6)));
 
-    const list = mode === 'radio' ? playlist() : null;
+    const districtList = mode === 'radio' ? playlist() : null;
+    // Start Auto with a local M83 recording, then follow the district on the next track.
+    const openingList = library.stations['after-hours'];
+    const openingTrack = districtList && station === 'auto' && !autoOpeningPlayed && !current
+      ? openingList.tracks.find(track => track.artist === 'M83' && configured(track))
+      : null;
+    const list = openingTrack ? openingList : districtList;
     if (incoming && now-incoming.start > 12) {
       unavailable.add(incoming.track.src);
       clear(incoming.deck);
@@ -292,16 +300,19 @@ const AfterlightMusic = (() => {
       if (fade.out) fade.out.weight = (fade.from ?? 1)*Math.cos(t*Math.PI/2);
       if (t === 1) { clear(fade.out); fade = null; }
     }
-    if (!wanted && (current || incoming)) {
+    const remaining = current ? current.media.duration-current.media.currentTime : 0;
+    // Auto tuning selects the next station. Only explicit controls can cut a track short.
+    const waitForTrackEnd = mode === 'radio' && station === 'auto' && !requested &&
+      current && activeList !== list && !current.media.ended && (!wanted || !(remaining < fadeSeconds));
+    if (!waitForTrackEnd && !wanted && (current || incoming)) {
       if (incoming) { clear(incoming.deck); incoming = null; }
       clear(fade?.out);
       fade = current ? {out:current,from:current.weight,start:now,duration:1.4} : null;
       current = null;
       activeList = null;
-    } else if (wanted && !incoming && !fade && !blocked && now >= nextAttempt) {
-      const remaining = current ? current.media.duration-current.media.currentTime : 0;
+    } else if (!waitForTrackEnd && wanted && !incoming && !fade && !blocked && now >= nextAttempt) {
       if (requested || !current || activeList !== list || current.media.ended || remaining < fadeSeconds) {
-        const next = choose(list,current?.track);
+        const next = openingTrack ?? choose(list,current?.track);
         if (next && (next !== current?.track || activeList !== list || current.media.ended || remaining < fadeSeconds)) {
           begin(next,list);
         }
@@ -334,17 +345,21 @@ const AfterlightMusic = (() => {
       volume = musicLevel;
     },
     playback(active) { paused = !active; },
+    observeRegion(region) {
+      if (!Object.hasOwn(scoreDistricts,region)) return;
+      const now = seconds();
+      if (!pendingDistrict) district = region;
+      if (pendingDistrict !== region) {
+        pendingDistrict = region;
+        districtSince = now;
+      } else if (now-districtSince >= (mode === 'radio' ? 6 : 2)) {
+        district = pendingDistrict;
+      }
+    },
     observe(input) {
       const now = seconds();
       if (now-observedAt < .16) return;
       observedAt = now;
-      if (!pendingDistrict && Object.hasOwn(scoreDistricts,input.region)) district = input.region;
-      if (pendingDistrict !== input.region) {
-        pendingDistrict = input.region;
-        districtSince = now;
-      } else if (now-districtSince >= (mode === 'radio' ? 6 : 2) && Object.hasOwn(scoreDistricts,pendingDistrict)) {
-        district = pendingDistrict;
-      }
       intensity = Math.min(1,input.speed/110)*.55+input.throttle*.45;
       climateColor = input.winter*.7+input.projection*.45-input.dust*.4;
       concentration = input.autopilot;

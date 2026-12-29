@@ -792,3 +792,5 @@ Chrome checks used 1440 × 810, 1024 × 768 and 390 × 844. A real typing run re
 The corner district readout now shares the Optical type, ice-blue icon and local contrast treatment in chase and cockpit views. Button cues use a clearer transient and retry audio activation on the click when the browser has not granted it on pointerdown. Chrome verified the Reclaimed cockpit readout, the Settings and music button cues, and silence from the Interface bus at zero volume. All ten Node suites passed. [Reclaimed cockpit](docs/validation/hud-cues/reclaimed-cockpit.jpg)
 
 Button cue gain increased sixfold (+15.6 dB before the existing mixer) in response to the audibility review. Settings and Music clicks measured 0.025–0.029 digital peak on the Interface bus at the default level in Chrome. Interface mute and all ten Node suites passed.
+
+Auto radio opens with a configured M83 recording from After Hours. If the file is unavailable, it starts with the rendered district’s station. After a district change, it uses the new station at the next track boundary. An explicit station choice or Next still takes effect immediately.
