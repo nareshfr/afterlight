@@ -632,7 +632,9 @@ const Midnight = (() => {
         float l=(closeDrop ? 1.04 : 2.43)*(.54+seed.y*.76);
         // The upper end is older than the lower end. Project the
         // exposure along the camera tangent to streak past the shoulders.
-        float sweep=velocity*(closeDrop?.024:.012)*(1.+.62*streak);
+        float side=smoothstep(.18,.95,length(r.xy)/max(1.,-r.z));
+        float sweep=velocity*(closeDrop?.024:.012)*(1.+streak*(.42+.9*side));
+        sweep=min(sweep,-r.z*.46);
         pos+=vec3(-tilt,1.,drag*.09)*l*corner.y;
         pos-=vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z)*sweep*corner.y;
         vec4 view=viewMatrix*vec4(pos,1.);
@@ -656,7 +658,7 @@ const Midnight = (() => {
           light+=(2.25+1.33*district)*signColors[i]*signFalloff(delta,signRadii[i]);
         }
         light+=nearHull*(vec3(.85,.09,.04)+vec3(.21,.62,.92)*velocity*.032);
-        float glint=.62+.48*seed.z+.14*gust;
+        float glint=(.62+.48*seed.z+.14*gust)*(1.+.32*streak*side);
         radiance=light*fade*strengths.x*wind.w*(1.-.39*district)*
           (closeDrop ? .171 : .129)*glint;
       }`, `
@@ -693,7 +695,9 @@ const Midnight = (() => {
         vec4 eye=viewMatrix*vec4(cameraPosition+p,1.);
         float size=max(.021+seed*.112,-eye.z*(2.4+3.*seed)/(projectionMatrix[1][1]*viewport.y));
         float stretch=closeSnow ? .81+1.34*squall+.25*wind.z : .41+.58*squall;
-        eye.z-=corner.y*streak*velocity*(closeSnow?.012:.004);
+        float side=smoothstep(.17,.86,length(eye.xy)/max(1.,-eye.z));
+        float travel=velocity*streak*(closeSnow?.016:.004)*(.47+.92*side);
+        eye.z-=corner.y*min(travel,max(0.,-eye.z*.17));
         eye.xy+=size*vec2(corner.x-stretch*corner.y,corner.y*(1.+.39*squall));
         flake=2.*corner;
         opacity=fade*winter*band*(.29+.56*squall)*(1.-.68*highCloud)*(.49+seed*.51)*(closeSnow?1.14:.78);
@@ -725,10 +729,17 @@ const Midnight = (() => {
         r.y+=gust*3.;
         vec4 view=viewMatrix*vec4(cameraPosition+r,1.);
         float width=max(.028,-view.z*2.9/(viewport.y*projectionMatrix[1][1]));
-        view.xy+=corner*vec2(width*(1.7+position.z*2.0),width*.73);
+        // Existing airborne grains stay world-anchored. Project their
+        // short path through the shutter perpendicular to the quad width.
+        vec2 radial=view.xy/max(.001,length(view.xy));
+        float side=smoothstep(.19,.9,length(view.xy)/max(1.,-view.z));
+        float sweep=streak*velocity*side*(closeGrain?.006:.0014);
+        vec2 base=corner*vec2(width*(1.7+position.z*2.0),width*.73);
+        vec2 axis=normalize(vec2(1.,0.)+vec2(abs(radial.x),radial.y*sign(radial.x))*sweep*28.);
+        view.xy+=axis*(base.x+corner.x*min(sweep,width*14.))+vec2(-axis.y,axis.x)*base.y;
         gl_Position=projectionMatrix*view;
         coord=corner*2.;
-        opacity=fade*(dust+.62*salvage)*gust*(closeGrain?.12:.075);
+        opacity=fade*(dust+.62*salvage)*gust*(closeGrain?.12:.075)*(1.+1.25*side*streak);
       }`, `
       varying vec2 coord;
       varying float opacity;

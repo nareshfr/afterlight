@@ -21,12 +21,12 @@ function fly(rate){
     }
   }
   run(1,'w');
-  assert.ok(state.throttle>.65 && state.throttle<.85 && state.speed<7);
+  assert.ok(state.throttle>.8 && state.throttle<.84 && state.speed>7 && state.speed<8.5);
   run(4,'w');
   const cruise=state.speed;
-  assert.ok(cruise>40 && cruise<60);
+  assert.ok(cruise>70 && cruise<74);
   run(15,'w');
-  assert.ok(state.speed>110 && state.speed<120 && state.acceleration<1);
+  assert.ok(state.speed>119 && state.speed<120 && state.acceleration<1);
   run(20,'w');
   assert.ok(state.speed>119.8 && state.speed<120);
   // A free heading can be level at the sample instant. Measure bends
@@ -44,7 +44,7 @@ function fly(rate){
   run(1);
   const start=state.speed, offset=state.lateral;
   run(2);
-  assert.ok(Math.abs(offset-state.lateral)<.05);
+  assert.ok(Math.abs(offset-state.lateral)<.25);
   assert.ok(state.speed<start && state.speed>start*.6);
   run(6,'s');
   assert.equal(state.speed,0);
@@ -59,6 +59,16 @@ function fly(rate){
 const routes=[24,30,60,90,120,144].map(fly);
 assert.ok(Math.max(...routes)-Math.min(...routes)<.5);
 console.log('Flight Lab, 24–144 Hz travel in metres',routes.map(x=>x.toFixed(3)));
+
+// A cruising flight must cover two scene units per indicated metre.
+const straight={distance:0,seek(d){this.distance=d;},point(){return {x:0,y:0};}};
+const cruise=create(straight,defaults());
+cruise.state.speed=120;
+cruise.state.throttle=1;
+cruise.held.add('w');
+cruise.advance(1/60);
+assert.ok(Math.abs(straight.distance*60-240)<.001);
+assert.ok(Math.abs(cruise.state.travelSpeed-120)<.001);
 
 // Small changes in the generator path must not steer the car. An offset
 // chosen on a straight must survive crossing a gently wandering centreline.
@@ -91,3 +101,41 @@ assert.ok(Math.abs(flight.state.lateral)<=8);
 flight.held.add('a');
 flight.advance(1);
 assert.ok(flight.state.lateral<0);
+
+// Exercise the whole six-district cycle at the strongest permitted bonus.
+// Sample actual XYZ displacement independently of the controller's meter.
+const route=World.create(658,()=>({position:{}}),()=>{});
+const fast=create(route,{...defaults(),maxSpeed:156});
+const high=fast.state;
+const position=()=>{const p=route.point(14);return [p.x+high.lateral,p.y,route.distance];};
+let prior=position(),distance=0,peak=0,fastest=0;
+fast.held.add('w');
+for(let i=0;route.distance<160*World.length;i++){
+  assert.ok(i<24000,'uninterrupted streaming');
+  if(i>720){
+    const phase=i%300;
+    if(phase===1)fast.held.add('a');
+    if(phase===50)fast.held.delete('a');
+    if(phase===151)fast.held.add('d');
+    if(phase===200)fast.held.delete('d');
+  }
+  const speed=high.speed;
+  fast.advance(1/30);
+  const p=position(),step=Math.hypot(p[0]-prior[0],p[1]-prior[1],p[2]-prior[2]);
+  distance+=step;
+  peak=Math.max(peak,Math.abs(high.lateral));
+  fastest=Math.max(fastest,high.travelSpeed);
+  assert.ok(Math.abs(step*30/World.manualTravelScale-high.travelSpeed)<.05);
+  assert.ok(high.speed<=156 && Math.abs(high.lateral)<=22);
+  assert.ok(Math.abs(high.bank)<=38*Math.PI/180);
+  assert.ok(Math.abs(high.speed-speed)<=33/30+.001);
+  assert.ok(route.distance-prior[2]<=156*World.manualTravelScale/30+.001);
+  if(i===719)assert.ok(high.speed>155);
+  prior=p;
+}
+assert.equal(route.slots.length,10);
+assert.equal(route.builds,170);
+assert.ok(Math.abs(high.trip*World.manualTravelScale-distance)<1);
+assert.ok(peak>18);
+assert.ok(fastest>=155.9 && fastest<156.1);
+console.log('Boosted 160 sections', {distance,peak,indicatedMps:fastest});

@@ -6,15 +6,16 @@
 <title>Afterlight · Type2Fly</title>
 
 <link rel="stylesheet" href="afterlight-lab.css?v=7d">
-<link rel="stylesheet" href="afterlight-interface.css">
+<link rel="stylesheet" href="afterlight-interface.css?v=phase-c">
+<link rel="stylesheet" href="afterlight-optical.css?v=phase-d">
 <script src="afterlight-radio-library.js" defer></script>
 <script src="afterlight-score.js" defer></script>
-<script src="afterlight-music.js" defer></script>
-<script src="afterlight-audio.js" defer></script>
-<script src="afterlight-interface.js" defer></script>
+<script src="afterlight-music.js?v=phase-c" defer></script>
+<script src="afterlight-audio.js?v=phase-d" defer></script>
+<script src="afterlight-interface.js?v=phase-d" defer></script>
 <script src="experience-names.js" defer></script>
 <script src="assets/three.js" defer></script>
-<script src="afterlight-world.js?v=canal" defer></script>
+<script src="afterlight-world.js?v=arcade" defer></script>
 <script src="afterlight-infrastructure.js" defer></script>
 <script src="afterlight-city.js?v=ice" defer></script>
 <script src="afterlight-water.js?v=salvage" defer></script>
@@ -23,7 +24,7 @@
 <script src="afterlight-whiteout.js?v=ice" defer></script>
 <script src="afterlight-alpine.js?v=salvage" defer></script>
 <script src="afterlight-grading.js?v=salvage" defer></script>
-<script src="afterlight-weather.js?v=salvage" defer></script>
+<script src="afterlight-weather.js?v=velocity" defer></script>
 <script src="assets/afterlight-campaigns.js" defer></script>
 <script src="afterlight-district.js" defer></script>
 <script src="afterlight-expansion.js" defer></script>
@@ -35,21 +36,21 @@
 <script src="afterlight-installations.js?v=reclaimed" defer></script>
 <script src="assets/afterlight-car.js?v=7a" defer></script>
 <script src="afterlight-airframe.js?v=7c" defer></script>
-<script src="afterlight-vehicle.js?v=7d" defer></script>
-<script src="afterlight-play.js?v=cabin" defer></script>
-<script src="afterlight-cockpit.js?v=salvage" defer></script>
-<script src="afterlight-cinematic.js?v=salvage" defer></script>
+<script src="afterlight-vehicle.js?v=velocity" defer></script>
+<script src="afterlight-play.js?v=phase-d" defer></script>
+<script src="afterlight-cockpit.js?v=arcade" defer></script>
+<script src="afterlight-cinematic.js?v=arcade" defer></script>
 <script src="afterlight-checkpoint-bank.js" defer></script>
-<script src="afterlight-relay.js" defer></script>
-<script src="afterlight-lab.js?v=relay" defer></script>
-<script src="afterlight-route.js" defer></script>
+<script src="afterlight-relay.js?v=phase-d" defer></script>
+<script src="afterlight-lab.js?v=phase-c" defer></script>
+<script src="afterlight-route.js?v=optical" defer></script>
 <script src="afterlight-salvage.js" defer></script>
 <script src="afterlight-preview.js?v=salvage" defer></script>
-<script src="afterlight.js?v=relay" defer></script>
+<script src="afterlight.js?v=phase-c" defer></script>
 </head>
 <body class="preview" data-afterlight-page>
 <main class="scene" aria-label="Afterlight environment preview">
-  <canvas id="city" aria-label="3D view of a deserted futuristic city"></canvas>
+  <canvas id="city" tabindex="-1" aria-label="3D view of a deserted futuristic city"></canvas>
   <div id="pilot-camera-fade" aria-hidden="true"></div>
   <p id="renderer-error" class="renderer-error" role="status" hidden>WebGL 2 is required to open this preview.</p>
 </main>
@@ -69,54 +70,90 @@
 </nav>
 <section id="pilot-panel" hidden aria-labelledby="pilot-title">
   <svg class="insignia" viewBox="0 0 56 44" aria-hidden="true"><use href="#dawn"/></svg>
-  <h1 id="pilot-title" aria-label="Afterlight">
-    <svg class="wordmark" viewBox="0 0 608 54" fill="none" stroke="currentColor" stroke-width="5.5" aria-hidden="true">
-      <path d="M3 52 26 3h5l23 49M16 34h25M72 52V4h45M72 26h35M130 4h49m-24.5 0v48M241 4h-43v46h43M198 26h34M263 52V4h31q13 0 13 12t-13 12h-31m24 0 22 23M331 2v48h41M392 2v50M461 15q0-11-13-11h-17q-14 0-14 14v18q0 14 14 14h17q14 0 14-13V27h-23M486 2v50m0-26h44M530 2v50M550 4h55m-27.5 0v48"/>
-    </svg>
-  </h1>
+  <h1 id="pilot-title">Afterlight</h1>
   <p id="pilot-instructions">Type the transmission to drive. Use Backspace to correct a missed character.</p>
-  <dl id="results" hidden>
-    <div><dt>Distance</dt><dd id="result-distance"></dd></div>
+  <dl id="results" hidden aria-label="Typing flight results">
+    <div class="result-primary">
+      <dt>Distance flown</dt>
+      <dd><span id="result-distance"></span> <span class="result-unit">km</span></dd>
+    </div>
     <div><dt>Accuracy</dt><dd id="result-accuracy"></dd></div>
-    <div><dt>Avg. WPM</dt><dd id="result-wpm"></dd></div>
+    <div><dt>Average WPM</dt><dd id="result-wpm"></dd></div>
   </dl>
   <nav class="menu-list" aria-label="Flight menu">
-    <button id="pilot-action"><svg class="icon"><use href="#fly"/></svg>Start Flight</button>
+    <button id="pilot-action" type="button">Start Flight</button>
     <button id="pilot-restart" hidden>Restart flight</button>
-    <a class="main-only" href="?mode=typing"><svg class="icon"><use href="#keys"/></svg>Typing Flight</a>
-    <a class="main-only" href="afterlight.html"><svg class="icon"><use href="#horizon"/></svg>Ambient Flight</a>
-    <button data-settings><svg class="icon"><use href="#tune"/></svg>Settings</button>
+    <button class="main-only" data-flight-mode="typing" type="button">Typing Flight</button>
+    <button class="main-only" data-flight-mode="ambient" type="button">Ambient Flight</button>
+    <button data-settings type="button">Settings</button>
     <a class="typing-only" href="?mode=play">Home</a>
   </nav>
 </section>
+<dialog id="district-browser" aria-labelledby="district-browser-title">
+  <div id="district-image" aria-hidden="true"></div>
+  <header class="district-top">
+    <button id="district-back" type="button"><span aria-hidden="true">←</span> Back</button>
+    <h2 id="district-browser-title">Choose district</h2>
+    <span id="district-mode"></span>
+  </header>
+  <div class="district-hero">
+    <div class="district-hero-footer">
+      <div class="district-caption" aria-live="polite">
+        <h3 id="district-title"></h3>
+        <p id="district-description"></p>
+      </div>
+    </div>
+  </div>
+  <fieldset id="district-choices" aria-label="Starting district"></fieldset>
+  <div class="district-launch">
+    <button id="district-launch" class="optical-action" type="button">Launch Flight <span aria-hidden="true">→</span></button>
+    <p>Flight continues through the route.</p>
+  </div>
+</dialog>
 <dialog id="system-menu" aria-label="Afterlight">
   <svg class="insignia" aria-hidden="true"><use href="#dawn"/></svg>
   <section id="pause-page" hidden>
-    <h2>Flight paused</h2>
-    <nav class="menu-list">
-      <button id="resume-flight">Resume flight</button><button id="restart-flight">Restart flight</button>
-      <button data-settings>Settings</button><a href="?mode=play">Home</a>
+    <header class="pause-heading">
+      <h2>Flight paused</h2>
+      <p id="paused-location" hidden></p>
+    </header>
+    <nav class="menu-list" aria-label="Paused flight">
+      <button id="resume-flight" type="button">Resume flight <kbd>Esc</kbd></button>
+      <button id="restart-flight" type="button">Restart flight</button>
+      <button data-settings type="button">Settings</button>
+      <a href="?mode=play">Home</a>
     </nav>
     <p id="flight-keys"><kbd>W</kbd> <kbd>S</kbd> Speed &nbsp; <kbd>A</kbd> <kbd>D</kbd> Steer &nbsp; <kbd>C</kbd> View</p>
   </section>
   <section id="settings-page" hidden>
     <h2>Settings</h2>
-    <fieldset><legend>Graphics quality</legend>
-      <div class="quality-options">
-        <label><input type="radio" name="quality" value="low"><span>Low</span></label>
-        <label><input type="radio" name="quality" value="medium"><span>Medium</span></label>
-        <label><input type="radio" name="quality" value="high"><span>High</span></label>
-      </div>
-      <small id="quality-note">Applied when the scene next opens.</small>
-    </fieldset>
-    <label class="motion">Reduce interface motion<input type="checkbox" id="ui-motion" role="switch"></label>
-    <fieldset class="audio-mix"><legend>Sound</legend>
-      <label><span>Master</span><input type="range" min="0" max="100" step="1" data-audio-volume="master"><output aria-hidden="true"></output></label>
-      <label><span>Vehicle</span><input type="range" min="0" max="100" step="1" data-audio-volume="vehicle"><output aria-hidden="true"></output></label>
-      <label><span>Environment</span><input type="range" min="0" max="100" step="1" data-audio-volume="environment"><output aria-hidden="true"></output></label>
-      <label><span>Interface</span><input type="range" min="0" max="100" step="1" data-audio-volume="interface"><output aria-hidden="true"></output></label>
-    </fieldset>
-    <button data-back>← &nbsp; Back</button>
+    <div class="settings-sections">
+      <fieldset class="display-settings">
+        <legend>Display</legend>
+        <div class="setting-name" id="quality-label">Graphics quality</div>
+        <div class="quality-options" role="radiogroup" aria-labelledby="quality-label" aria-describedby="quality-note">
+          <label><input type="radio" name="quality" value="low"><span>Low</span></label>
+          <label><input type="radio" name="quality" value="medium"><span>Medium</span></label>
+          <label><input type="radio" name="quality" value="high"><span>High</span></label>
+        </div>
+        <small id="quality-note" role="status">Applied when the scene next opens.</small>
+        <div class="audio-mix">
+          <label><span>Flight motion</span><input type="range" id="flight-motion" min="0" max="100" step="5"><output id="motion-level" for="flight-motion" aria-hidden="true"></output></label>
+        </div>
+        <label class="motion">Reduce interface motion<input type="checkbox" id="ui-motion" role="switch"></label>
+      </fieldset>
+      <fieldset class="audio-settings audio-mix">
+        <legend>Audio</legend>
+        <label><span>Master</span><input type="range" min="0" max="100" step="1" data-audio-volume="master"><output aria-hidden="true"></output></label>
+        <label><span>Music</span><input type="range" min="0" max="100" step="1" data-audio-volume="music"><output aria-hidden="true"></output></label>
+        <label><span>Vehicle</span><input type="range" min="0" max="100" step="1" data-audio-volume="vehicle"><output aria-hidden="true"></output></label>
+        <label><span>Environment</span><input type="range" min="0" max="100" step="1" data-audio-volume="environment"><output aria-hidden="true"></output></label>
+        <label><span>Interface</span><input type="range" min="0" max="100" step="1" data-audio-volume="interface"><output aria-hidden="true"></output></label>
+      </fieldset>
+    </div>
+    <footer class="settings-footer">
+      <button data-back type="button">← &nbsp; Back</button>
+    </footer>
   </section>
   <section id="dev-page" hidden><h2>Development</h2>
     <div id="district-testing"><h3>District testing</h3><nav class="menu-list" aria-label="District testing"></nav></div>
@@ -124,20 +161,43 @@
   </section>
 </dialog>
 <div id="flight-location" hidden><svg aria-hidden="true"><use href="#dawn"/></svg><div><span id="district-name"></span><small id="flight-distance"></small><small id="boost-time" hidden></small></div></div>
-<div id="flight-speed" hidden><span id="speed-value"></span> <small>km/h</small><div class="thrust"><i></i></div><small id="drive-value"></small></div>
+<div id="flight-speed" hidden>
+  <div class="speed-reading"><span id="speed-value"></span><small>km/h</small></div>
+  <small id="drive-value"></small>
+  <div class="thrust" aria-hidden="true"><i></i></div>
+</div>
 <output id="view-notice" role="status"></output>
 <div class="music-controls">
   <button id="music-button" type="button" aria-expanded="false" aria-controls="music-panel">
     <svg class="signal" aria-hidden="true"><use href="#signal"/></svg> Music
   </button>
   <section id="music-panel" hidden aria-label="Music controls">
-    <label><span>Listening mode</span>
-      <select id="music-mode"><option value="score">Cinematic score</option><option value="radio">Radio</option><option value="off">Music off</option></select>
-    </label>
-    <label><span>Station</span><select id="radio-station"><option value="auto">Auto · by district</option></select></label>
-    <label class="music-level"><span>Volume</span><input type="range" min="0" max="100" step="1" data-audio-volume="music"><output aria-hidden="true"></output></label>
-    <p id="music-status" role="status"></p>
-    <div class="music-actions"><button id="radio-skip" type="button">Skip track</button><button type="button" data-radio-close>Close</button></div>
+    <header class="music-cover">
+      <img id="music-art" alt="" src="assets/districts/midnight.jpg">
+      <button class="music-close" type="button" data-radio-close aria-label="Close music">×</button>
+      <div class="music-status">
+        <h2 id="music-status" role="status">Music</h2>
+        <p id="music-detail"></p>
+      </div>
+    </header>
+    <div class="music-player">
+      <div id="music-timeline" hidden>
+        <progress id="music-progress" max="1" value="0" aria-label="Track progress"></progress>
+        <time id="music-elapsed"></time><time id="music-duration"></time>
+      </div>
+      <div class="music-actions">
+        <button id="music-play" type="button" aria-label="Pause music"></button>
+        <button id="radio-skip" type="button" aria-label="Next track" title="Next track"></button>
+      </div>
+    </div>
+    <details class="music-settings">
+      <summary>Audio settings</summary>
+      <label><span>Listening mode</span>
+        <select id="music-mode"><option value="score">Cinematic score</option><option value="radio">Radio</option><option value="off">Music off</option></select>
+      </label>
+      <label><span>Station</span><select id="radio-station"><option value="auto">Auto · by district</option></select></label>
+      <label class="music-level"><span>Volume</span><input type="range" min="0" max="100" step="1" data-audio-volume="music"><output aria-hidden="true"></output></label>
+    </details>
   </section>
 </div>
 <section class="receiver" id="pilot-hud" hidden aria-label="Transmissions">

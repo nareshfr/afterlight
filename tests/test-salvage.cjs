@@ -11,6 +11,10 @@ const [world,route,yard,limits,registry]=vm.runInNewContext(src+
 const L=world.length, seen=new Set();
 const order=['midnight','holographic','salvage','reclaimed','whiteout','amber'];
 assert.deepEqual(Object.keys(registry).sort(),[...order].sort());
+assert.deepEqual(Object.keys(route.starts),order);
+for(const [district,distance] of Object.entries(route.starts)){
+  assert.equal(route.site(Math.floor(distance/L)).name,district);
+}
 const weights=['district','dust','salvage','reclaimed','winter'];
 function airAt(d,lock){
   const air=Object.fromEntries([...weights,'thaw','districtHue','dustFront','dustExit','reclaimFront','frostFront'].map(k=>[k,{}]));

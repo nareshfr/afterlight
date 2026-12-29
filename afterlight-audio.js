@@ -27,25 +27,28 @@ const AfterlightAudio = (() => {
     param.setTargetAtTime(value, graph.context.currentTime, seconds);
   }
 
+  function refreshVolumeControl(input) {
+    input.value = Math.round(volume[input.dataset.audioVolume]*100);
+    input.parentElement.querySelector('output').value = input.value + '%';
+  }
+
   function setVolume(key, value) {
     volume[key] = value;
     if (graph) smooth(graph.buses[key].gain, trim[key]*value*value, .025);
     AfterlightMusic.levels(volume.master,volume.music);
+    for (const input of controls) {
+      if (input.dataset.audioVolume === key) refreshVolumeControl(input);
+    }
     try { localStorage.setItem(storageKey, JSON.stringify(volume)); } catch {}
   }
 
   for (const input of controls) {
-    const key = input.dataset.audioVolume;
-    const readout = input.parentElement.querySelector('output');
-    const label = () => { readout.value = input.value + '%'; };
-    input.value = Math.round(volume[key]*100);
     input.disabled = !Context;
-    label();
-    input.addEventListener('input', () => {
-      setVolume(key, Number(input.value)/100);
-      label();
+    refreshVolumeControl(input);
+    input.addEventListener('input', () => setVolume(input.dataset.audioVolume, Number(input.value)/100));
+    input.addEventListener('change', event => {
+      if (event.isTrusted) controlCue('ui-tap');
     });
-    input.addEventListener('change', () => cue('switch'));
   }
 
   function generateNoise(context, texture) {
@@ -190,6 +193,9 @@ const AfterlightAudio = (() => {
   // Each cue is a filtered mechanical transient with an optional resonant
   // decay. The two stronger signals briefly clear room in the ambience.
   const cues = {
+    'ui-tap': [.064, 1340, 710, .060, 207, 146],
+    'ui-open': [.116, 920, 1780, .090, 188, 287],
+    'ui-back': [.096, 1080, 510, .075, 237, 145],
     switch: [.064, 1800, 850, .050, 0, 0],
     select: [.13, 890, 380, .080, 190, 115],
     error: [.135, 630, 310, .135, 141, 86],
@@ -276,6 +282,7 @@ const AfterlightAudio = (() => {
     const load = clamp(throttle);
     const surge = clamp(acceleration/13);
     const lean = clamp(bank*1.5,-.7,.7);
+    const rush = drive && !autopilot ? clamp((speed-68)/88) : 0;
     const draft = fast**1.65;
     const bustle = .64+.22*Math.sin(t*.57)+.14*Math.sin(t*.93+.4);
     const openAir = .68+.32*Math.sin(t*.26+distance*.013)**2;
@@ -288,13 +295,13 @@ const AfterlightAudio = (() => {
     const brakeAudible = drive && braking > .35 && fast > .12;
     if (brakeAudible && !wasBraking) cue('brake','vehicle');
     wasBraking = brakeAudible;
-    smooth(motor.osc.frequency, 42+20*load+29*fast+4*surge, .17);
+    smooth(motor.osc.frequency, 42+20*load+29*fast+4*surge+15*rush, .17);
     smooth(motor.low.frequency, (cockpit ? 185 : 330)+160*load, .16);
     strength(motor, drive ? .014+.021*load+.008*surge+(cockpit?.009:0) : 0, .17);
-    smooth(thrust.filter.frequency, 210+370*load+240*surge+195*braking, .16);
+    smooth(thrust.filter.frequency, 210+370*load+240*surge+195*braking+310*rush, .16);
     strength(thrust, drive ? (.044+.17*load+.13*surge+.10*braking)*(cockpit?.57:1) : 0, .16);
     strength(slip, (drive ? .28*draft : .018*fast)*(cockpit?.28:1), .17);
-    smooth(slip.filter.frequency, 490+860*draft+120*Math.abs(lean), .18);
+    smooth(slip.filter.frequency, 490+860*draft+120*Math.abs(lean)+850*rush*rush, .18);
     if (slip.pan) smooth(slip.pan.pan, lean, .18);
     if (thrust.pan) smooth(thrust.pan.pan, -.34*lean, .18);
 
@@ -324,11 +331,39 @@ const AfterlightAudio = (() => {
     }
   }
 
-  // Navigation and physical controls use a light detent; gameplay events
-  // call cue() themselves, so controls like Transmit never double up.
+  function controlCue(name) {
+    if (!graph) return;
+    if (graph.context.state === 'running') {
+      cue(name);
+    } else if (opening) {
+      const activatedAt = performance.now();
+      opening.then(() => {
+        if (graph.context.state === 'running' && performance.now()-activatedAt < 180) cue(name);
+      });
+    }
+  }
+
   document.addEventListener('click', event => {
-    const item = event.target.closest?.('#pilot-panel :is(button,a), #system-menu :is(button,a)');
-    if (item && !item.closest('#dev-page') && item.id !== 'resume-flight') cue('select');
+    if (!event.isTrusted) return;
+    const item = event.target.closest?.('button,a[href],summary');
+    if (!item || item.matches(':disabled,[aria-disabled="true"]')) return;
+
+    // Flight actions and graded responses already have their own sound.
+    const typingAction = document.body.dataset.mode === 'typing' &&
+      item.matches('#pilot-action,#pilot-restart');
+    const menu = item.closest('#pilot-panel,#system-menu,#district-browser,.music-controls');
+    if (typingAction || item.matches('#resume-flight,#test-checkpoint')) return;
+    if (!menu && !item.matches('#relay [data-undo],#relay [data-leave]')) return;
+
+    const closes = item.matches('#district-back,[data-back],[data-radio-close],#relay [data-leave]') ||
+      item.matches('#music-button[aria-expanded="true"], details[open] > summary');
+    const opens = item.matches('#pilot-action,[data-flight-mode],[data-settings],#district-launch,#music-button,summary');
+    controlCue(closes ? 'ui-back' : opens ? 'ui-open' : 'ui-tap');
+  },true);
+  document.addEventListener('change', event => {
+    if (event.isTrusted && event.target.matches(
+      '#district-choices input,#settings-page input:is([type="radio"],[type="checkbox"]),#flight-motion,#music-panel select'
+    )) controlCue('ui-tap');
   });
   return {cue, playback, update, get ready(){return !!graph;}};
 })();

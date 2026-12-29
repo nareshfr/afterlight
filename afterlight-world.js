@@ -4,6 +4,8 @@
 // section ever goes into the camera transform, even after a long journey.
 const AfterlightWorld = (() => {
   const length = 480;
+  // Manual flight covers two scene metres per indicated metre.
+  const manualTravelScale = 2;
   const behind = 4;
   const ahead = 5;
   const count = behind + 1 + ahead;
@@ -99,5 +101,5 @@ const AfterlightWorld = (() => {
       get builds() { return builds; }
     };
   }
-  return { length, horizon, curve, create, randomStream };
+  return { length, manualTravelScale, horizon, curve, create, randomStream };
 })();

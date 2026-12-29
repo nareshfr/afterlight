@@ -10,6 +10,13 @@ const AfterlightMusic = (() => {
   const stationInput = document.querySelector('#radio-station');
   const skip = document.querySelector('#radio-skip');
   const readout = document.querySelector('#music-status');
+  const detail = document.querySelector('#music-detail');
+  const artwork = document.querySelector('#music-art');
+  const transport = document.querySelector('#music-play');
+  const timeline = document.querySelector('#music-timeline');
+  const progress = document.querySelector('#music-progress');
+  const elapsed = document.querySelector('#music-elapsed');
+  const duration = document.querySelector('#music-duration');
   const scoreDistricts = {
     midnight:'Midnight', holographic:'Holographic', salvage:'The Salvage Wastes',
     reclaimed:'Reclaimed', whiteout:'Whiteout', amber:'Amber'
@@ -28,7 +35,7 @@ const AfterlightMusic = (() => {
   const lastTrack = new Map();
   const unavailable = new Set();
   const decks = [];
-  let time = performance.now();
+  let time = performance.now(), heldSince = null;
   const seconds = () => performance.now()/1000;
   const fadeSeconds = 4;
   const local = location.protocol === 'file:';
@@ -47,21 +54,47 @@ const AfterlightMusic = (() => {
   }
   modeInput.value = mode;
   stationInput.value = station;
+  const timeLabel = time => {
+    const whole = Math.floor(time);
+    return Math.floor(whole/60)+':'+String(whole%60).padStart(2,'0');
+  };
+  const setText = (element,text) => {
+    if (element.textContent !== text) element.textContent = text;
+  };
   function display() {
+    if (panel.hidden) return;
+    const held = heldSince !== null;
+    const list = mode === 'radio' ? playlist() : null;
+    const track = activeList === list ? current?.track : null;
     stationInput.disabled = mode !== 'radio';
-    skip.disabled = mode !== 'radio' || !!incoming || !!fade || playlist().tracks.filter(configured).length < 2;
-    const title = current?.track;
-    let line = status;
-    if (!line) {
-      if (mode === 'off') line = 'Music off';
-      else if (mode === 'score') line = 'Cinematic score · '+scoreDistricts[district];
-      else {
-        const name = playlist().name;
-        line = !playlist().tracks.some(configured) ? name+' · No local tracks' :
-          title && activeList === playlist() ? [title.title,title.artist,title.version].filter(Boolean).join(' · ') : name;
-      }
+    skip.disabled = !list || held || !!incoming || !!fade || list.tracks.filter(configured).length < 2;
+    transport.disabled = mode === 'off' || !canPlay || (!!list && !list.tracks.some(configured));
+    const showPlay = held || mode === 'off';
+    transport.dataset.paused = String(showPlay);
+    transport.setAttribute('aria-label',showPlay ? 'Play music' : 'Pause music');
+    transport.title = showPlay ? 'Play music' : 'Pause music';
+
+    const name = list?.name ?? scoreDistricts[district];
+    const label = status || (mode === 'off' ? 'Music off' : mode === 'score' ? 'Cinematic score' :
+      track ? [track.title,track.version].filter(Boolean).join(' · ') :
+      list.tracks.some(configured) ? name : 'No local tracks');
+    setText(readout,label);
+    const subheading = list ? [track?.artist,label === name ? '' : name].filter(Boolean).join(' · ') :
+      mode === 'score' ? name : '';
+    setText(detail,[held && mode !== 'off' ? 'Paused' : '',subheading].filter(Boolean).join(' · '));
+    if (artwork.dataset.district !== district) {
+      artwork.dataset.district = district;
+      artwork.src = 'assets/districts/'+district+'.jpg';
     }
-    if (readout.textContent !== line) readout.textContent = line;
+
+    const length = track ? current.media.duration : 0;
+    timeline.hidden = !Number.isFinite(length) || length <= 0;
+    if (!timeline.hidden) {
+      progress.max = length;
+      progress.value = current.media.currentTime;
+      setText(elapsed,timeLabel(current.media.currentTime));
+      setText(duration,timeLabel(length));
+    }
   }
   function save() {
     try { localStorage.setItem(key, JSON.stringify({mode,station})); } catch {}
@@ -73,7 +106,8 @@ const AfterlightMusic = (() => {
     previousFocus = focus === button ? null : focus;
     panel.hidden = false;
     button.setAttribute('aria-expanded','true');
-    modeInput.focus();
+    display();
+    (transport.disabled ? panel.querySelector('summary') : transport).focus();
   }
   function closePanel(restore = true) {
     panel.hidden = true;
@@ -81,7 +115,8 @@ const AfterlightMusic = (() => {
     if (!restore) return;
     if (previousFocus?.isConnected && !previousFocus.closest('[hidden]')) previousFocus.focus();
     else if (!document.querySelector('#pilot-entry').closest('[hidden]')) document.querySelector('#pilot-entry').focus();
-    else document.activeElement?.blur();
+    else if (!document.querySelector('#pilot-panel').hidden) button.focus();
+    else document.querySelector('#city').focus({preventScroll:true});
   }
   button.onclick = () => panel.hidden ? openPanel() : closePanel();
   panel.querySelector('[data-radio-close]').onclick = () => closePanel();
@@ -184,7 +219,34 @@ const AfterlightMusic = (() => {
     step();
     display();
   }
-  modeInput.onchange = () => { mode = modeInput.value; save(); request(); };
+  function resumeTransport() {
+    if (heldSince === null) return;
+    if (fade) fade.start += seconds() - heldSince;
+    heldSince = null;
+    if (mode === 'radio') {
+      for (const deck of [current,fade?.out]) {
+        if (deck?.track && !deck.media.ended) {
+          attemptPlay(deck).catch(() => { blocked = true; });
+        }
+      }
+    }
+  }
+  transport.onclick = () => {
+    if (heldSince !== null) {
+      resumeTransport();
+    } else {
+      heldSince = seconds();
+      if (incoming) {
+        const {deck} = incoming;
+        incoming = null;
+        clear(deck);
+      }
+      for (const deck of decks) deck.media.pause();
+    }
+    step();
+    display();
+  };
+  modeInput.onchange = () => { mode = modeInput.value; resumeTransport(); save(); request(); };
   stationInput.onchange = () => { station = stationInput.value; save(); request(); };
   skip.onclick = () => { if (!incoming && !fade) request(); };
   document.addEventListener('pointerdown', () => { if (blocked) request(); },true);
@@ -192,7 +254,7 @@ const AfterlightMusic = (() => {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       for (const deck of decks) deck.media.pause();
-    } else {
+    } else if (heldSince === null) {
       for (const deck of [current,fade?.out]) if (deck && !deck.media.ended) {
         attemptPlay(deck).catch(() => {blocked = true;});
       }
@@ -206,6 +268,10 @@ const AfterlightMusic = (() => {
     const dt = Math.min(.25,(performance.now()-time)/1000);
     time = performance.now();
     if (!canPlay || document.hidden) return;
+    if (heldSince !== null) {
+      shapeScore?.({district,gain:0,intensity,climate:climateColor});
+      return;
+    }
     pauseGain += ((paused ? .52 : 1)-pauseGain)*(1-Math.exp(-dt*4));
     concentrationGain += ((concentration ? .71 : 1)-concentrationGain)*(1-Math.exp(-dt*(concentration ? 3 : 1.6)));
 

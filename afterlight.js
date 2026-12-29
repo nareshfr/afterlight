@@ -12,6 +12,8 @@
   const checkpoints = params.get('mode') === 'play';
   const playing = params.get('mode') === 'typing';
   const manual = checkpoints || flightLabEnabled && params.get('mode') === 'lab';
+  const startId = params.get('start-district');
+  const routeStart = Object.hasOwn(AfterlightRoute.starts, startId) ? AfterlightRoute.starts[startId] : 0;
   const entry = playing ? null : params.get('district');
   const requested = params.get('test-district') ?? entry;
   const previewKey = checkpoints ? 'route' : manual && requested!=='route' && !Object.hasOwn(afterlightDistricts, requested) ? 'holographic' : requested;
@@ -155,17 +157,17 @@
       mesh.computeBoundingSphere();
     }
   }
-  const initialDistance = locked?.distance ?? (checkpoints ? 63360 : 0);
+  const initialDistance = locked?.distance ?? (checkpoints ? 8750 : routeStart);
   const world = AfterlightWorld.create(seed, allocate, rebuild, initialDistance);
   let elapsed = 0;
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
   let paused = (checkpoints && preference.matches) || playing || (!manual && preference.matches);
   const pilotCockpit = playing ? createAfterlightCockpit(T,weather) : null;
   const pilotEffects = playing ? createLabEffects(T,quality) : null;
-  const pilotTune = playing ? labDefaults() : null;
+  const pilotTune = playing ? {...labDefaults(),pullback:3.5,speedFov:4} : null;
   const pilotHead = {x:0,y:0};
   const pilotView = playing ? {...pilotTune.views[6],far:1,lag:0,lead:0,roll:0} : null;
-  const pilotInstruments = {speed:0,throttle:0,bank:0,pitch:0,boundary:0,hoverStatus:'ALT HOLD'};
+  const pilotInstruments = {speed:0,throttle:0,bank:0,pitch:0,boundary:0,flightWarning:''};
   const fade = document.querySelector('#pilot-camera-fade');
   const cameraKey = 'afterlight-camera';
   let cockpitSelected = false;
@@ -199,7 +201,8 @@
     fade.style.opacity=0;
     applyPilotCamera();
     pilot.craft.resetThrust();
-    world.seek(0);
+    world.seek(routeStart);
+    return routeStart;
   }, hold=>{paused=hold;pause.hidden=hold;updatePlayback();},draw,switchPilotCamera) : null;
   if(pilot) {
     scene.add(pilot.craft);
@@ -313,7 +316,7 @@
     if(document.body.dataset.glass!==glassLight)document.body.dataset.glass=glassLight;
     if(relay && !relay.started){
       const deck=world.point(23);
-      lab.craft.position.set(deck.x,deck.y-6.6+.12*Math.sin(elapsed),-world.offset-23);
+      lab.craft.position.set(deck.x,deck.y-5.15+.12*Math.sin(elapsed),-world.offset-23);
       lab.craft.rotation.y=-Math.atan2(gaze.x-here.x,100);
     }
     if(pilot){
@@ -331,7 +334,7 @@
       pilotInstruments.throttle=flight.throttle;
       pilotInstruments.bank=bank;
       pilotInstruments.pitch=-surge*.24+climb*.049;
-      pilotInstruments.hoverStatus=flight.energy<25?'LIFT LOW':speed<.1?'HOVER':'ALT HOLD';
+      pilotInstruments.flightWarning=flight.energy<25?'LIFT LOW':'';
       pilot.craft.visible=!cockpitActive;
       if(cockpitActive){
         pilotCockpit.pose(camera,pilot.craft,pilotTune,pilotInstruments,pilotHead,speedBlend);
@@ -363,7 +366,7 @@
     if(lab && (!relay || relay.started))lab.interior(renderer,air);
     if(pilot){
       pilotEffects(renderer,air,camera,world,pilot.craft,pilotTune,pilotInstruments,cockpitActive?pilotCockpit.eye:null);
-      if(cockpitActive)pilotCockpit.render(renderer);
+      if(cockpitActive && !paused)pilotCockpit.render(renderer);
     }
   }
   function resize() {
@@ -385,7 +388,7 @@
         lab.step(dt,elapsed);
         if(relay && Math.floor(elapsed*8)!==Math.floor((elapsed-dt)*8)){
           const state=lab.stats();
-          FlightInterface.instruments(AfterlightRoute.site(Math.floor(world.distance/480)).name,world.distance,state.speed,state.throttle,state.preset===6,relay.boostLabel);
+          FlightInterface.instruments(AfterlightRoute.site(Math.floor(world.distance/480)).name,state.trip,state.travelSpeed,state.throttle,state.preset===6,relay.boostLabel);
         }
       }
       const velocity=pilot ? pilot.update(dt,world.distance) : speed;
@@ -444,7 +447,10 @@
     paused = !paused;
     AfterlightAudio.cue('select');
     relay?.pause(paused);
-    if(paused)FlightInterface.paused();
+    if(paused){
+      FlightInterface.paused();
+      draw();
+    }
     updatePlayback();
   });
   preference.addEventListener('change', event => {
@@ -459,17 +465,30 @@
     const panel=document.querySelector('#pilot-panel');
     panel.hidden=false;
 
-    document.querySelector('#pilot-action').focus();
+    const action=document.querySelector('#pilot-action');
+    let flightStart=routeStart;
+    action.focus();
     document.querySelector('#pilot-restart').hidden=true;
-    document.querySelector('#pilot-action').onclick=()=>{
+    function startFlight(){
       panel.hidden=true;
+      document.activeElement?.blur();
       pause.hidden=false;
-      world.seek(0);lab.reset();elapsed=0;lab.craft.visible=true;
+      world.seek(flightStart);
+      lab.reset();
+      elapsed=0;
+      lab.craft.visible=true;
       relay.start();
+      const region=AfterlightRoute.site(Math.floor(flightStart/AfterlightWorld.length)).name;
+      FlightInterface.instruments(region,0,0,0,lab.stats().preset===6,'');
       FlightInterface.notice('W / S   Speed     A / D   Steer     C   View');
       paused=false;
       updatePlayback();
-    };
+    }
+    action.onclick=()=>FlightInterface.browse('play',district=>{
+      flightStart=AfterlightRoute.starts[district];
+      startFlight();
+    });
+    FlightInterface.setRestart(startFlight);
   }
   if (locked||manual) {
     window.addEventListener('pagehide', event => {

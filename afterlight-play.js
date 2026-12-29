@@ -58,13 +58,14 @@ function createAfterlightPlay(craft, resetWorld, playback, redraw, switchCamera)
     if(status!=='paused'){
       FlightInterface.notice('Type the transmission · Backspace corrects');
       AfterlightAudio.cue('radio');
-      resetWorld();
+      startDistance=resetWorld();
       signal=cursor=correct=errors=streak=time=speed=lift=wpm=distance=throttle=0;
-      startDistance=0;
       energy=74;
       recent=[];
       mistake=false;
       lastGood=0;
+    }else{
+      AfterlightAudio.cue('select');
     }
     results.hidden=true;
     status='running';
@@ -75,14 +76,15 @@ function createAfterlightPlay(craft, resetWorld, playback, redraw, switchCamera)
   action.onclick=start;
   document.querySelector('#pilot-restart').onclick=()=>{ status='ready';start(); };
   function toggle() {
-    if(status==='paused'){ AfterlightAudio.cue('select');start();return; }
+    if(status==='paused'){start();return;}
     if(status!=='running')return;
     AfterlightAudio.cue('select');
     status='paused';
     title.textContent='Flight paused';
-    action.textContent='Resume';
+    action.textContent='Resume Flight';
     instructions.textContent='Typing flight';
     visibility();
+    redraw();
   }
   function type(key) {
     if(key==='Backspace'){mistake=false;text();return;}
@@ -160,7 +162,7 @@ function createAfterlightPlay(craft, resetWorld, playback, redraw, switchCamera)
       action.textContent='Fly again';
       instructions.textContent='Typing flight';
       results.hidden=false;
-      document.querySelector('#result-distance').textContent=(distance/1000).toFixed(2)+' km';
+      document.querySelector('#result-distance').textContent=(distance/1000).toFixed(2);
       document.querySelector('#result-accuracy').textContent=accuracy+'%';
       document.querySelector('#result-wpm').textContent=Math.round(correct*12/time);
       visibility();

@@ -11,6 +11,18 @@ const FlightInterface=(()=>{
   const write=(key,value)=>{try{localStorage.setItem('afterlight-ui-'+key,value);}catch{}};
   const quality=params.get('quality')||read('quality')||'high';
   const motion=$('ui-motion');
+  const flightMotion=$('flight-motion');
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  function readMotion(){
+    flightMotion.value=read('flight-motion') ?? (reduce.matches?'0':'100');
+    $('motion-level').value=flightMotion.value+'%';
+  }
+  readMotion();
+  reduce.addEventListener('change',readMotion);
+  flightMotion.oninput=()=>{
+    write('flight-motion',flightMotion.value);
+    $('motion-level').value=flightMotion.value+'%';
+  };
   const qualities=document.querySelectorAll('input[name="quality"]');
   for(const option of qualities){
     option.checked=option.value===quality;
@@ -23,12 +35,91 @@ const FlightInterface=(()=>{
   function applyMotion(){body.classList.toggle('still-ui',motion.checked);}
   applyMotion();
   motion.onchange=()=>{write('still',motion.checked);applyMotion();};
+  const gallery=$('district-browser');
+  const districtChoices=$('district-choices');
+  const districtDrafts=new Map();
+  const districtDescriptions={
+    midnight:'Rain and warm industrial lights between concrete towers.',
+    holographic:'Illuminated advertisements above a rain-soaked city.',
+    salvage:'Scrap fields and salvage carriers under a heavy sky.',
+    reclaimed:'Flooded megastructures and overgrown terraces.',
+    whiteout:'An alpine valley between frozen industrial outposts.',
+    amber:'Windblown dunes and isolated stone monuments.'
+  };
+  const modeLabels={play:'Manual Flight',typing:'Typing Flight',ambient:'Ambient Flight'};
+  let browseMode, launchDistrict;
+  function showDistrict(id){
+    districtDrafts.set(browseMode,id);
+    const image=new Image();
+    image.alt='';
+    image.src='assets/districts/'+id+'.jpg';
+    $('district-image').replaceChildren(image);
+    $('district-title').textContent=afterlightDistricts[id].label;
+    $('district-description').textContent=districtDescriptions[id];
+  }
+  function browse(mode,onLaunch){
+    browseMode=mode;
+    launchDistrict=onLaunch;
+    $('district-mode').textContent=modeLabels[mode];
+    if(!districtChoices.childElementCount){
+      for(const id of Object.keys(AfterlightRoute.starts)){
+        const label=document.createElement('label');
+        label.className='district-tile';
+        const input=document.createElement('input');
+        input.type='radio';
+        input.name='starting-district';
+        input.value=id;
+        const image=new Image();
+        image.alt='';
+        image.src='assets/districts/'+id+'.jpg';
+        const caption=document.createElement('span');
+        caption.textContent=afterlightDistricts[id].label;
+        label.append(input,image,caption);
+        districtChoices.append(label);
+      }
+    }
+    const draft=districtDrafts.get(mode) ?? read('district-'+mode);
+    const selected=[...districtChoices.querySelectorAll('input')].find(input=>input.value===draft)
+      ?? districtChoices.querySelector('input');
+    selected.checked=true;
+    showDistrict(selected.value);
+    gallery.showModal();
+    selected.focus({preventScroll:true});
+    selected.closest('label').scrollIntoView({block:'nearest',inline:'nearest'});
+  }
+  districtChoices.onchange=event=>{
+    const input=event.target;
+    if(!input.checked)return;
+    showDistrict(input.value);
+    input.closest('label').scrollIntoView({block:'nearest',inline:'nearest'});
+  };
+  $('district-back').onclick=()=>gallery.close();
+  $('district-launch').onclick=()=>{
+    const district=districtChoices.querySelector('input:checked').value;
+    write('district-'+browseMode,district);
+    gallery.close();
+    launchDistrict(district);
+  };
+  function goToMode(mode,district){
+    const url=new URL(location.href);
+    url.searchParams.delete('district');
+    url.searchParams.delete('test-district');
+    url.searchParams.set('mode',mode);
+    url.searchParams.set('start-district',district);
+    location.assign(url);
+  }
+  for(const button of panel.querySelectorAll('[data-flight-mode]')){
+    const mode=button.dataset.flightMode;
+    button.onclick=()=>browse(mode,district=>goToMode(mode,district));
+  }
+
   function open(name){
     if(!dialog.open){
       restore=document.activeElement;
       dialog.showModal();
     }
     page=name;
+    dialog.dataset.page=name;
     for(const key of pages)$(key+'-page').hidden=key!==name;
     const root=$(name+'-page');
     const first=root.querySelector('input:checked') || root.querySelector('button:not([hidden]),a');
@@ -36,6 +127,7 @@ const FlightInterface=(()=>{
   }
   function close(){
     dialog.close();page=back='';
+    delete dialog.dataset.page;
     if(restore?.isConnected)restore.focus();
   }
   function resume(){close();pause.click();}
@@ -50,6 +142,7 @@ const FlightInterface=(()=>{
   };
   for(const btn of document.querySelectorAll('[data-back]'))btn.onclick=goBack;
   window.addEventListener('keydown',e=>{
+    if(gallery.open){e.stopImmediatePropagation();return;}
     if(e.target.closest?.('#music-panel,#music-button'))return;
     if(e.key==='F2'){
       e.preventDefault();e.stopImmediatePropagation();
@@ -99,6 +192,13 @@ const FlightInterface=(()=>{
     $('flight-speed').style.setProperty('--power',power+'%');
     $('drive-value').textContent='Thrust  '+power+'%';
   }
-  return {quality,notice,instruments,paused(){open('pause');},
+  return {quality,notice,instruments,browse,setRestart(handler){
+    $('restart-flight').onclick=()=>{close();handler();};
+  },get motion(){return flightMotion.valueAsNumber/100;},paused(){
+    const location=$('paused-location');
+    location.hidden=$('flight-location').hidden;
+    if(!location.hidden)location.textContent=$('district-name').textContent+' · '+$('flight-distance').textContent.toLowerCase();
+    open('pause');
+  },
     returnToFlight(){if(dialog.open && back==='pause')resume();else if(dialog.open)close();}};
 })();

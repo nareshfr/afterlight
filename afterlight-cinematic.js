@@ -10,7 +10,7 @@ function createLabEffects(T,quality){
     image:{value:null}, grain:{value:null}, previousClip:{value:new T.Matrix4()},
     glassRay:{value:new T.Matrix4()}, size:{value:new Float32Array(2)},
     weather:{value:new Float32Array(3)}, time:{value:0}, flow:{value:0},
-    run:{value:0}, exposure:{value:0}, edge:{value:0}, pane:{value:0},
+    run:{value:0}, rush:{value:0}, exposure:{value:0}, edge:{value:0}, pane:{value:0},
     car:{value:new T.Vector3()}, glassOrigin:{value:new T.Vector3()}
   };
   const shader=new T.ShaderMaterial({
@@ -25,24 +25,25 @@ function createLabEffects(T,quality){
       uniform mat4 previousClip, glassRay, projectionMatrix;
       uniform vec2 size;
       uniform vec3 weather, car, glassOrigin;
-      uniform float exposure, edge, time, flow, run, pane;
+      uniform float exposure, edge, time, flow, run, pane, rush;
 
-      // A slow growing bead and a sliding runner share a cell. Adding
-      // their height fields before thresholding joins adjacent drops.
+      // One bead in a sparse subset of cells. Vary size and runoff
+      // independently so the remaining drops never form parallel rows.
       vec3 drops(vec2 p,float t,float density){
         vec2 id=floor(p);
         vec3 seed=texture2D(grain,(id+.5)/256.).rgb;
-        vec2 q=fract(p)-.5;
-        float age=fract(t*.24+seed.z);
-        float life=smoothstep(0.,.25,age)*(1.-smoothstep(.73,1.,age));
-        float radius=.055+.145*life*seed.x;
-        vec2 centre=(seed.xy-.5)*.50;
-        vec2 bead=(q-centre)/radius;
-        vec2 runner=q-vec2(centre.x+.046*sin(17.*age+seed.y*6.),.34-.68*age);
-        runner/=vec2(radius*.76,radius*(1.12+run*1.6));
-        float a=exp(-dot(bead,bead)*1.6), b=exp(-dot(runner,runner)*1.7);
-        float wet=life*smoothstep(.0,.25,density-seed.y*.76);
-        return vec3((bead*a+runner*b)*wet,(a+b)*wet);
+        float coverage=fract(dot(seed,vec3(17.7,81.3,29.1)));
+        float wet=1.-smoothstep(.20*density,.30*density,coverage);
+        if(wet<.001)return vec3(0.);
+        float age=fract(t*(.085+.09*seed.x)+seed.z);
+        float life=smoothstep(0.,.18,age)*(1.-smoothstep(.7,1.,age));
+        float radius=.038+.112*seed.z*seed.z;
+        vec2 centre=(seed.xy-.5)*.49;
+        centre.y+=(.5-age)*.15;
+        centre.x+=.022*sin(11.*age+seed.y*6.);
+        vec2 q=(fract(p)-.5-centre)/vec2(radius,radius*(.72+.56*run));
+        float lens=life*wet*(1.-smoothstep(.55,1.,dot(q,q)));
+        return vec3(q*lens,lens);
       }
       void main(){
         vec2 uv=screenUV, ndc=uv*2.-1.;
@@ -56,18 +57,27 @@ function createLabEffects(T,quality){
           vec2 p=glassOrigin.xy+ray.xy*(1.03+glassOrigin.z)/max(.12,-ray.z);
           p.y+=.095*dot(p,p);
           float rim=smoothstep(.2,1.04,length(p*vec2(.85,1.36)));
-          float strength=pane*(.08+.92*rim);
+          float strength=pane*rim;
+          // A faint reflection of passing light in the curved outer glass.
+          // Reuse the scene copy, with no extra world render.
+          #ifndef LOW
+          vec2 mirrored=vec2(1.-uv.x,.83-.62*uv.y)+.03*sin(p.yx*2.7);
+          vec3 reflected=texture2D(image,mirrored*.92+.04).rgb;
+          float incidence=smoothstep(.53,1.28,length(p*vec2(.86,1.12)));
+          tint+=reflected*reflected*incidence*pane*.095;
+          veil+=incidence*pane*.045;
+          #endif
           float wet=weather.x;
           if(wet>.01){
-            vec2 stream=vec2(p.x-.04*p.y,p.y+flow);
-            vec3 drop=drops(stream*vec2(15.,8.),time+flow*3.,wet);
+            vec2 stream=vec2(p.x-.09*p.y-.09*p.x*p.y,p.y+flow);
+            vec3 drop=drops(stream*vec2(15.,8.),time,wet);
             #ifndef LOW
-            drop+=drops(p*vec2(33.,27.)+vec2(.2,flow*.55),time*.69,wet)*.8;
+            drop+=drops(p*vec2(33.,27.)+vec2(.2,flow*4.),time*.69,wet)*.8;
             #endif
-            float lens=strength*smoothstep(.015,.24,drop.z);
-            uv+=drop.xy*vec2(.019,.029)*lens;
-            tint+=vec3(.75,.9,1.)*lens*max(0.,-drop.y+.46*drop.x)*1.14;
-            veil+=lens*max(0.,drop.y)*.9;
+            float lens=strength*smoothstep(.04,.85,drop.z);
+            uv+=drop.xy*vec2(.007,.009)*lens;
+            tint+=vec3(.75,.9,1.)*lens*max(0.,-drop.y+.46*drop.x)*.21;
+            veil+=lens*max(0.,drop.y)*.17;
           }
           if(weather.y+weather.z>.01){
             vec3 grit=texture2D(grain,p*vec2(.56,.16)).rgb;
@@ -82,15 +92,22 @@ function createLabEffects(T,quality){
         #ifndef LOW
         float focus=car.z>0.?smoothstep(.93,1.4,length((screenUV-car.xy)*size)/car.z):1.;
         if(exposure*side*focus>.001){
-          float distanceToSurface=22./max(.1,max(abs(ndc.x),abs(ndc.y)*.68));
+          // Preserve distant peaks and the horizon. In open country the
+          // lower field moves fastest, in the city the walls pass close by.
+          float basin=max(weather.y,weather.z);
+          float ground=max(0.,-ndc.y);
+          float flank=abs(ndc.x)*mix(1.,.49,basin);
+          float proximity=max(flank,max(ground*mix(.68,1.14,basin),ndc.y*.52*(1.-basin)));
+          float distanceToSurface=22./max(.1,proximity);
           vec3 viewPoint=vec3(ndc.x/projectionMatrix[0][0],ndc.y/projectionMatrix[1][1],-1.)*distanceToSurface;
           vec4 history=previousClip*vec4(viewPoint,1.);
           vec2 v=(history.xy/max(.1,history.w)-ndc)*.5*exposure*side*focus;
-          v*=min(1.,size.y*.014/max(.001,length(v*size)));
+          v*=1.+rush*(.45*ground+.26*pane);
+          v*=min(1.,size.y*(.014+.012*rush)/max(.001,length(v*size)));
           // Short trailing exposure, including nearby bright windows.
-          rgb=rgb*.32+texture2D(image,uv+.24*v).rgb*.26+
-              texture2D(image,uv+.5*v).rgb*.19+texture2D(image,uv+.75*v).rgb*.14+
-              texture2D(image,uv+v).rgb*.09;
+          rgb=rgb*.30+texture2D(image,uv+.18*v).rgb*.24+
+              texture2D(image,uv+.39*v).rgb*.18+texture2D(image,uv+.60*v).rgb*.13+
+              texture2D(image,uv+.81*v).rgb*.09+texture2D(image,uv+v).rgb*.06;
         }
         #endif
         rgb=rgb*(1.-min(.65,veil))+tint;
@@ -104,18 +121,22 @@ function createLabEffects(T,quality){
   quad.frustumCulled=false;
   scene.add(quad);
   let origin, lastTime, lastView;
-  return (renderer,air,camera,world,craft,config,state,eye)=>{
+  function apply(renderer,air,camera,world,craft,config,state,eye){
     const u=uniforms, now=air.clock.value, base=world.distance-world.offset;
     const dt=now-lastTime, run=Math.min(1,state.speed/120);
-    const continuous=dt>0 && dt<=.105 && lastView===config.preset;
+    const continuous=dt>0 && dt<=.105 && lastView===config.preset && Math.abs(origin-base)<=480;
+    const motion=state.motion??1;
+    u.rush.value=motion*T.MathUtils.smoothstep(state.speed,48,150);
     u.exposure.value=config.cinematic && continuous && quality!=='low'
-      ? config.blur*Math.min(.9,.013/dt)*T.MathUtils.smoothstep(run,.1,.85):0;
+      ? config.blur*motion*Math.min(1.45,(.012+.009*u.rush.value)/dt)
+        * (state.travelSpeed===undefined?1:.72)
+        *T.MathUtils.smoothstep(state.speed,32,111):0;
     if(u.exposure.value){
       shift.makeTranslation(0,0,origin-base);
       u.previousClip.value.copy(previous).multiply(shift).multiply(camera.matrixWorld);
     }
     previous.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
-    if(dt>0 && dt<=.105)u.flow.value+=dt*(.012-.092*run*run);
+    if(dt>0 && dt<=.105)u.flow.value+=dt*(.010-.066*run*run);
     lastTime=now;origin=base;lastView=config.preset;
     const glass=eye && config.cinematic?config.glass:0;
     if(!glass && !u.exposure.value && !state.boundary)return;
@@ -147,7 +168,7 @@ function createLabEffects(T,quality){
         const d=Math.hypot(p.x-falls[j],dy,p.z-falls[j+2])-falls[j+3]*.5;
         spray=Math.max(spray,1-T.MathUtils.smoothstep(d,8,72));
       }
-      climate[0]=Math.min(1,air.wind.value[3]*air.strengths.value.x+
+      climate[0]=Math.min(1,air.wind.value[3]*air.strengths.value.x*(1-climate[2])+
         air.reclaimed.value*(1-climate[2])*(.35+.65*spray)+.24*climate[2]);
     }else{
       const car=u.car.value.copy(craft.position).project(camera);
@@ -159,5 +180,7 @@ function createLabEffects(T,quality){
     renderer.autoClear=renderer.info.autoReset=false;
     try{renderer.render(scene,camera);}
     finally{renderer.autoClear=clear;renderer.info.autoReset=reset;}
-  };
+  }
+  apply.prepare=(renderer,camera)=>renderer.compile(scene,camera);
+  return apply;
 }

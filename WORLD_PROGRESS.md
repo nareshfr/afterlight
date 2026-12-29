@@ -2,7 +2,7 @@
 
 **Objective** — An endless typing-powered flight through a deserted futuristic world alongside the original aviation game. The creative reference is [futuristic world version.md](futuristic%20world%20version.md). See [WORLD_DESIGN.md](WORLD_DESIGN.md) for the reference inventory and technical plan.
 
-**Current priority** — The [playable plan](FUTURISTIC_PLAYABLE_PLAN.md) and [integrated rendering brief](FUTURISTIC_RENDERING_PLAN.md) guide development. Develop integrated playable versions on `futuristic-playable`. The user accepted `73ca83b` as the foundation. The user approved the Reclaimed architecture at `f71895c` as a foundation. The user considers the four earlier districts satisfactory as foundations. The user accepted the overall [Whiteout](#whiteout) direction at `0b3d6ff`. The user accepted all five architectural foundations for a [unified visual refinement](#unified-visual-refinement) starting from the [Whiteout geological pass](#whiteout-geological-refinement) at `8ea7eee`. That shared pass has been implemented and browser-tested. Final aesthetic approval remains with the user. The current review is [the expanded checkpoint rotation](#expanded-checkpoint-rotation). The environmental roadmap below is historical.
+**Current priority** — The [playable plan](FUTURISTIC_PLAYABLE_PLAN.md) and [integrated rendering brief](FUTURISTIC_RENDERING_PLAN.md) guide development. Develop integrated playable versions on `futuristic-playable`. The user accepted `73ca83b` as the foundation. The user approved the Reclaimed architecture at `f71895c` as a foundation. The user considers the four earlier districts satisfactory as foundations. The user accepted the overall [Whiteout](#whiteout) direction at `0b3d6ff`. The user accepted all five architectural foundations for a [unified visual refinement](#unified-visual-refinement) starting from the [Whiteout geological pass](#whiteout-geological-refinement) at `8ea7eee`. That shared pass has been implemented and browser-tested. Final aesthetic approval remains with the user. The current review is [Phase D settings, results and sound](#phase-d-settings-results-and-sound). The environmental roadmap below is historical.
 
 | Phase | Deliverable | Status |
 | --- | --- | --- |
@@ -670,3 +670,121 @@ The first offer now arrives after **35–50 seconds** of active flight. Later of
 [Signal Sequence](docs/validation/checkpoint-games/signal-sequence.jpg) · [Odd Signal](docs/validation/checkpoint-games/odd-signal.jpg) · [Route Order](docs/validation/checkpoint-games/route-order.jpg)
 
 **Verification.** All ten Node suites passed. Chrome exercised all six offers, completed a Signal Sequence bonus, used an Odd Signal hint, and earned partial credit in Route Order after an undo and a pause. A continuous chase-camera run offered Category Relay after 36.9 seconds, followed by Signal Sequence 63.4 seconds after the first offer was skipped. It reached 9.71 km and retained ten streamed sections.
+
+## Panoramic cockpit and projected instruments
+
+The cockpit now has a clear view down to the bottom of the screen. The dashboard, vents and raised speedometer have been removed. One WebGL draw projects a heading scale above the flight path, speed on the left and throttle with flight status on the right. The heading uses the craft's yaw, with 000° along the negative world Z axis. Looking around leaves that heading unchanged. The projections ease with bank, steering and pitch. Instrument artwork updates on changed readings at up to 24 Hz, with motion updated each frame. A fine dark edge keeps the same lettering visible against both ice and city lights. An early per-pixel inversion broke up digits over glacier crevasses and was removed.
+
+The layout draws on [FAA flight display guidance](https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_25-11B.pdf#page=112) for legibility, [BMW Panoramic Vision](https://newsroom.bmwgroup.com/emea/en-ae/new-bmw-panoramic-idrive-revolutionises-vehicle-operation-visionary-technology-package-for-the-neue-klasse-celebrates-world-premiere-at-ces-2025-en-ae) for glanceable information placement and [Territory Studio's screen graphics](https://territorystudio.com/project/prometheus/) for restrained linework.
+
+Windshield rain now uses one drop in roughly a quarter of cells at full rain, previously two per cell. This gives an estimated 87.5% reduction in generated drops before fading and central clearance. Beads vary in size, lifetime and refraction. Airflow takes over from gravity at speed. Existing district weather drives rain, spray, dust and edge frost. A faint curved reflection at the edges reuses the existing scene copy, so only on-screen surroundings contribute. Low quality skips that reflection and the second bead layer.
+
+**Flight review** — Chrome, 1280 × 720, High, with W held and debug seeks between districts. [Midnight](docs/validation/canopy/midnight.jpg) · [Holographic](docs/validation/canopy/holographic.jpg) · [Salvage Wastes](docs/validation/canopy/salvage.jpg) · [Reclaimed](docs/validation/canopy/reclaimed.jpg) · [Whiteout](docs/validation/canopy/whiteout.jpg) · [Amber](docs/validation/canopy/amber.jpg). Checked steering, braking, C to [Distant Chase](docs/validation/canopy/chase.jpg) and back, 390 × 844 emulation, [checkpoint autopilot](docs/validation/canopy/autopilot.jpg) and [Low quality typing](docs/validation/canopy/typing.jpg). No browser errors were reported. All ten Node test suites passed.
+
+**Timing and limits** — During a short High Holographic cockpit acceleration run, 300 animation frame intervals measured 16.7 ms median and 16.8 ms p95. These are desktop frame intervals only. Mobile GPU cost and long-session behaviour remain unmeasured. Personal flight review is pending.
+
+## Automotive windshield display
+
+The approved frameless view now carries two lower projections. Speed is in km/h and **drive %** is the current throttle demand. A bright point traces each curved wireframe from its upper end to its lower tip. Speed uses the full safety range of 0–504 km/h including boost. A small heading pointer, degrees and the existing flight status sit below the clear central view. The camera, weather, district rendering, radio and controllers are unchanged.
+
+**Design review** — Compared extended Space Grotesk, IBM Plex Mono and original drawn numerals during Midnight and Whiteout flight. Selected the wide custom figures with equal advances for stable changes in speed. Opened the curves below the unit labels, added soft local contrast behind the digits and enlarged the secondary readouts in portrait. The layout takes cues from [Audi's separation of status and distant AR information](https://www.audi-mediacenter.com/en/press-releases/a-new-dimension-of-e-mobilitythe-audi-q4-e-tron-sets-a-benchmark-for-interior-and-operation-13732/download#page=2), [Activesphere spatial design](https://territorystudio.com/project/audi-activesphere-concept/) and [NIO concept motion studies](https://territorystudio.com/project/sxsw-nio-concept-car-ui/). The geometry and lettering are original. Relative drift between the curves, digits and heading eases with vehicle motion. Reduced motion suppresses the bank and acceleration response while preserving current readings and manual look.
+
+**Flight captures** — [Midnight](docs/validation/drive-hud/midnight.jpg) · [Holographic](docs/validation/drive-hud/holographic.jpg) · [Salvage Wastes](docs/validation/drive-hud/salvage.jpg) · [Reclaimed](docs/validation/drive-hud/reclaimed.jpg) · [Whiteout](docs/validation/drive-hud/whiteout.jpg) · [Amber](docs/validation/drive-hud/amber.jpg). Previous captures remain under [canopy](docs/validation/canopy/).
+
+**Checks** — Used Chrome at 1280 × 720 High, with manual acceleration and route seeks to the six districts. Checked steering, [braking](docs/validation/drive-hud/braking.jpg), [Distant Chase](docs/validation/drive-hud/chase.jpg) and back, [autopilot](docs/validation/drive-hud/autopilot.jpg) and [Low quality typing](docs/validation/drive-hud/typing.jpg). One correct keystroke advanced the passage and increased throttle. Also reviewed [390 × 844](docs/validation/drive-hud/portrait.jpg), [2560 × 1080](docs/validation/drive-hud/ultrawide.jpg), 1080 × 2340 and 844 × 390 browser viewports. All ten Node suites passed and the browser reported no errors.
+
+**Cost and limits** — One HUD draw, pre-rendered wireframe and one 1000 × 360 instrument texture refreshed on changes at up to 24 Hz. During Holographic acceleration, 300 displayed frame intervals measured 16.7 ms median and 16.8 ms p95, matching the previous short desktop sample. No isolated GPU or physical phone benchmark. The brief existing typing instruction can overlap the transmission header in short landscape windows. The main passage and instruments remained legible. Personal review pending.
+
+## Flight dynamics and speed
+
+**Status** — Implemented and tested locally. Player review pending.
+
+**Audit** — One world unit is a metre. The route streams ten 480 m sections, with four behind and five ahead of the current section. Manual flight advances the route directly. The 0.86–1.14 scenery pacing factor belongs to automatic travel. Physics uses substeps of at most 1/120 s. The previous km/h conversion was correct, but the HUD read motor speed and the distance label showed the route coordinate. Steering could add speed on sloping bends. Normal play also used a lower terminal speed than Flight Lab, and lens response depended on the current reward limit.
+
+**Handling** — Manual play and Flight Lab now share a 120 m/s target. Throttle rises at 1.7/s and falls at 3.4/s. A 17 m/s² drive coefficient ramps through the midrange against quadratic resistance. Coasting drag is 0.03/s and braking is limited to 33 m/s². Lateral drive reaches 19 m/s with 39 m/s² response, 38° bank and the existing ±22 m margin. Above hover, the solver blends into sharing speed between lateral, climb and forward motion. Both instruments and trip distance follow measured 3D travel, excluding cosmetic bob and preview jumps. Checkpoints retain their timings and percentages, including 156 m/s at +30%. A 160 m/s motor guard stays above the strongest reward.
+
+**Speed cues** — Distant Chase keeps its 31 m base distance and 51° lens, opening to 57° at cruise with a damped pullback and small arm-height adjustment. The canopy opens from 70° to 80°, with up to 1.2° more at normal cruise over dunes and snow. Both respond to motor speed independently of reward limits. Reprojection favours passing walls in cities and nearby ground in open terrain, using an approximate surface distance. The centre, vehicle and overlaid text stay clear. Rain, dust, snow, propulsion and subtle high-speed vibration use the existing systems. Motor pitch and wind filtering rise under speed without raising mixer levels or changing the radio. The design draws on [Formula Fusion's camera and track cues](https://www.unrealengine.com/developer-interviews/how-formula-fusion-nailed-the-feeling-of-fast), [Underground's velocity blur](https://www.cgw.com/Publications/CGW/2004/Volume-27-Issue-9-September-2004-/Like-in-the-Movies.aspx) and [Motive's cockpit audio perspective](https://www.ea.com/ea-studios/motive/news/the-making-of-vr-part-1).
+
+[Settings → Flight motion](docs/validation/velocity/check-settings.jpg) scales the manual speed effects from 0–100%, defaulting to zero for reduced motion unless overridden. Autopilot eases the effect to 18%. Low disables shutter blur and reduces particle stretch. Flight Lab exposes separate lens gains, pullback, vibration, airflow and blur. The independent typing controller keeps its previous lens and pullback tuning.
+
+### Flight measurements
+
+[Full-throttle replay](docs/validation/velocity/acceleration.csv) at 60 Hz from rest, seed 658. Path length was measured independently from successive vehicle positions.
+
+| Measurement | Previous | Revised |
+|---|---:|---:|
+| Speed after 5 s | 182.55 km/h | 258.73 km/h |
+| Speed after 10 s | 308.63 km/h | 402.03 km/h |
+| Distance after 10 s | 469.46 m | 642.25 m |
+| Time to 95% of each terminal speed | 15.53 s | 10.88 s |
+| Unboosted terminal | 378 km/h | 432 km/h |
+
+**Browser** — Headless Chrome with Metal at 1280 × 720, DPR 1, High, seed 658. [Before](docs/validation/velocity/before.csv) and [after](docs/validation/velocity/after.csv) used the same W launch at 1.44 km, route seeks to 9.5, 65 and 51 km, camera switches, D/A banking, coasting and S braking to rest. Median frame intervals stayed at 16.7 ms, p95 at 16.7–16.8 ms. Ten slots remained active. CSV motor speeds are m/s. Route Z understates travel in bends. Draw counts are end-of-window samples. [Previous](docs/validation/velocity/before-city.jpg) and [revised](docs/validation/velocity/after-city.jpg) Midnight show equal input time, so the faster run reaches different scenery. Also reviewed [Whiteout banking](docs/validation/velocity/after-bank.jpg) and [Amber canopy](docs/validation/velocity/after-desert.jpg).
+
+[Checkpoint run](docs/validation/velocity/check.csv) used the test trigger, submitted both answers and resumed manual acceleration. The [bonus](docs/validation/velocity/check-reward.jpg) reached 155.78 m/s (561 km/h) before easing off. Sampled [Holographic](docs/validation/velocity/check-boost-city.jpg), [Reclaimed](docs/validation/velocity/check-boost-canal.jpg), [Salvage](docs/validation/velocity/check-boost-yard.jpg) and [Amber](docs/validation/velocity/check-boost-amber.jpg) by seeking during the same reward. Checked motion reduction, pause, Low quality flight and [Medium typing](docs/validation/velocity/check-typing.jpg) with a correct keystroke. No browser errors observed.
+
+**Regression and limits** — All ten Node test files passed. Identical driving inputs at 24–144 Hz differed by 0.249 m over 5.7 km. A separate 30 Hz controller stress test held maximum bonus through 160 sections with alternating turns. It covered 78,152.69 m of 3D travel, peaked at 156.008 m/s and 20.17 m lateral offset and used ten slots. This checks corridor clearance and recycling, without rendering or testing arbitrary mesh collisions. The existing 100 ms frame cap still trades elapsed time for stability during severe stalls. The main Whiteout bank sample had one 49.9 ms frame. [Straight replays](docs/validation/velocity/whiteout.csv) isolated a first-pass hitch near route 51.506 km in both builds (50.1 ms previous, 33.3 ms revised, both repeats ≤16.8 ms). Cause unconfirmed. These short refresh-limited samples do not measure GPU headroom, phone performance or subjective audio balance.
+
+## Arcade traversal speed
+
+Manual flight and Flight Lab now travel at 2× scene speed for the same indicated speed. At 432 km/h, the vehicle covers about 240 scene metres per second on a straight. Speed, trip distance and checkpoint range use the same arcade scale. Boost percentages and indicated top speeds remain the same. Checkpoint placement accounts for the longer distance covered each second. The radio offer can appear before its marker enters visual range.
+
+Physics samples the route at up to 240 Hz to keep the maximum distance per step close to the previous build. Lateral acceleration and the ±22 m clearance margin stay at their prior values. The chase composition is retained and the shorter motion blur exposure helps nearby features stay legible at the new pace. Forza was a reference for clear racing composition and optional motion cues. [Forza Horizon 5 camera and motion controls](https://support.forza.net/hc/en-us/articles/46523995129747-Forza-Horizon-5-Accessibility-Support)
+
+The cockpit labels the power readout **Thrust %**. Ordinary flight shows a centred heading. Braking, autopilot and the typing flight's low-lift warning appear when active.
+
+All ten Node suites passed. A maximum-boost run through all 160 route sections peaked at 312 scene m/s and stayed within 20.63 m of the centreline. The same mixed-control sequence across 24–144 Hz differed by 0.106 m over 11.45 km of scene travel.
+
+Matched Chrome runs at 1280 × 720 on High used seed 658, the same start positions and a 432 km/h cruise. Frame intervals were 16.7 ms median and 16.7–16.8 ms p95. The ten streaming slots remained active and both runs braked to a hover after steering. These refresh-limited runs measure delivery at 60 Hz. They leave GPU headroom unmeasured.
+
+| Scene | Previous scene m/s along route | Revised scene m/s along route |
+| --- | ---: | ---: |
+| Holographic, Distant Chase | 118.75 | 237.46 |
+| Holographic, Cockpit | 118.77 | 238.02 |
+| Amber, Cockpit | 117.71 | 235.05 |
+
+[Chase capture](docs/validation/arcade-speed/chase.jpg) · [Cockpit capture](docs/validation/arcade-speed/cockpit.jpg) · [Amber capture](docs/validation/arcade-speed/amber.jpg)
+
+A live checkpoint bonus run reached 554 indicated km/h in the cockpit at a 16.8 ms p95 frame interval. Steering and braking were also checked from cruise, and the 22-second flight capture ends at a stationary hover.
+
+## Phase A interface studies
+
+[Optical and Night Signal comparison](docs/validation/ui-phase-a/comparison.html) · [Interactive studies](docs/validation/ui-phase-a/index.html) · [Design notes](docs/validation/ui-phase-a/README.md)
+
+Optical uses an airy centred wordmark, Michroma numerals and a panoramic district filmstrip. Night Signal uses an offset Oxanium wordmark, a vertical image index and amber-edged instruments. Both use the same current-build captures and recorded telemetry. The two attached images were reviewed directly. The other four references were available as descriptions in the design document.
+
+Chrome checks covered keyboard browsing, focus, locally loaded fonts, stable speed figures, 16:9, 4:3 and portrait at 390 px. Whiteout and Amber informed the local contrast treatment. Optical was selected for the live interface.
+
+## Phase B Optical interface
+
+The live title screen uses the approved centred Optical layout. The new Michroma wordmark, cool graphite action dock and small horizon mark frame the moving Holographic District. The vehicle sits above the dock. The latest automotive reference informed the desaturated steel-blue glass and the use of wide type for short labels and numerical readouts.
+
+The district browser previews all six places through game captures. Its radio group can be navigated with arrow keys and Tab reaches Launch after it. Escape returns to the originating mode. Manual Flight starts immediately at the selected position, and Restart returns to that position at hover. Typing Flight keeps its briefing before entering the selected district and counts distance from that point. Ambient Flight starts moving on the same continuous route. The browser remembers the latest district per mode. Existing F2 district tests and Flight Lab remain available.
+
+Checkpoint questions, the typing transmission, music, pause, settings and typing results use the same Optical surfaces and labels. Michroma is bundled locally with its license. Space Grotesk handles longer text and IBM Plex Mono handles typed passages and answer entry. The rendered first-person instruments and the propulsion, steering, camera, route generation and checkpoint rules retain their current implementations.
+
+Chrome verification covered all six manual starts, same-district restart, keyboard selection and Back, a checkpoint bonus and handoff, typing input from Whiteout, ambient passage through Salvage, listening mode switching and cockpit camera switching. Views were inspected at 1440 × 810, 1024 × 768, 390 × 844 and 844 × 390. All ten Node suites passed. Music opens above the first-person thrust readout. Device checks were browser viewport tests.
+
+[Main menu](docs/validation/ui-phase-b/menu.jpg) · [District browser](docs/validation/ui-phase-b/districts.jpg) · [First person](docs/validation/ui-phase-b/cockpit.jpg) · [Checkpoint](docs/validation/ui-phase-b/checkpoint.jpg) · [Music](docs/validation/ui-phase-b/music.jpg) · [Settings](docs/validation/ui-phase-b/settings.jpg)
+
+## Phase C flight interface
+
+The centred home composition is approved. Geist replaces Space Grotesk in the screen interface, with Michroma for display type and IBM Plex Mono for typed characters. Geist is bundled locally with its license. The district gallery displays the selected game capture across the entire screen. The filmstrip stays along the bottom over a graduated shade.
+
+The chase HUD uses Michroma speed figures, quieter district metadata and a single thrust line. The first-person instrument drawing retains its existing layout and type. Instrument drawing is suppressed on paused and briefing views so it stays clear of those menus. The pause screen puts the actions at the left edge and shows the current district and trip distance for manual flight. The typing briefing uses the same title and control treatment as Home. Typing and checkpoint receivers sit above the vehicle and stay anchored to the screen during flight.
+
+The music card uses a captured district image, existing track and station metadata, and the media timeline where a recording has a defined duration. Pause and resume preserve the local track position. Next uses the existing station rotation. Audio settings expand inside the card. Closing the card restores flight or typing focus. Score mode uses the existing continuous score and has no track timeline.
+
+Chrome verification covered 1440 × 810, 1024 × 768 and 390 × 844. Live tests covered district browsing and focus, manual steering and camera switching, local radio pause/resume/next, checkpoint wrong-answer recovery and bonus, frozen relay time while paused, restored answer focus, and typing error correction. The ten Node suites passed. Viewport checks did not measure physical mobile performance.
+
+[District gallery](docs/validation/ui-phase-c/districts.jpg) · [Chase HUD](docs/validation/ui-phase-c/chase.jpg) · [Cockpit](docs/validation/ui-phase-c/cockpit.jpg) · [Music](docs/validation/ui-phase-c/music.jpg) · [Pause](docs/validation/ui-phase-c/pause.jpg) · [Typing](docs/validation/ui-phase-c/typing.jpg) · [Checkpoint](docs/validation/ui-phase-c/checkpoint.jpg)
+
+## Phase D settings, results and sound
+
+Settings uses a single Optical glass surface with Display and Audio sections. The layout stacks in a narrow window. The Music slider and player share the same volume value. Graphics quality still applies when the scene next opens. Typing results lead with distance flown and show the existing accuracy and average WPM beneath it. Fly again restarts at the chosen district and Home returns to Afterlight’s main menu.
+
+Short synthesized cues distinguish opening a screen, selecting a control and going back. They use the existing Interface and Master levels. Navigation clicks leave the checkpoint and typing outcome cues to their existing handlers. The shared build leaves personal recordings and their local configuration on the local machine.
+
+Chrome checks used 1440 × 810, 1024 × 768 and 390 × 844. A real typing run reached results and replayed from Whiteout. Settings values persisted, both Music sliders stayed in sync, and a digital Web Audio check verified the button signal before muting, silence at zero Interface volume and the signal after restoring volume. All ten Node suites passed. A separate High-quality 1280 × 720 run crossed from Midnight into Holographic, recycled a ten-slot pool, and then paused and resumed. Across 359 frame intervals the median and p95 were both 16.7 ms. This refresh-limited sample does not measure GPU headroom. Audio checks did not measure device loudness.
+
+[Settings](docs/validation/ui-phase-d/settings.jpg) · [Settings on a narrow window](docs/validation/ui-phase-d/settings-portrait.jpg) · [Typing results](docs/validation/ui-phase-d/results.jpg)

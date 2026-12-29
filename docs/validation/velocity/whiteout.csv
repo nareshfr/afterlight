@@ -1,0 +1,5 @@
+case,frames,medianMs,p95Ms,maxMs,startMotorMps,endMotorMps,meanRouteZMps,fov,calls,sections,bankDegrees,textures
+before0,351,16.7,16.7,50.1,96.51,102.96,99.48,54.92,42,10,21.51,9
+before1,354,16.7,16.8,16.8,103.31,104.61,103.11,54.98,42,10,15.32,9
+after0,352,16.7,16.7,33.3,117.81,119.78,117.93,56.99,42,10,20.15,9
+after1,353,16.7,16.7,16.8,119.83,119.98,118.74,57,42,10,20.36,9

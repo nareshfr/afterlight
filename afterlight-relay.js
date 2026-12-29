@@ -3,7 +3,7 @@
 const checkpointTuning = {
   firstOffer:[35,50], nextOffer:[55,80], offerTime:18,
   answerTime:28, recoveryTime:34, bonusTime:10, handoffTime:1, receiptTime:3.5,
-  terminal:105,
+  terminal:120,
   rewards:{
     partial:{percent:5,seconds:10},
     assisted:{percent:8,seconds:12},
@@ -175,22 +175,27 @@ function createCategoryRelay(T,scene,world,debug,isPaused,cue=()=>{}){
     find('offer').hidden=true;form.hidden=true;trigger.disabled=false;
     clock.textContent='';ui.hidden=true;
   }
+  const travelScale=AfterlightWorld.manualTravelScale;
+  const rangeText=distance=>Math.round(distance/travelScale)+' m';
   function offer(speed){
     if(phase!=='flight'||isPaused())return;
     cue('radio');
-    const distance=Math.min(1600,Math.max(820,speed*12));
+    const distance=Math.min(1600,Math.max(820,speed*12))*travelScale;
     ui.className='incoming';phase='offer';station=world.distance+distance;
     remaining=checkpointTuning.offerTime;receipt=0;
     game=rotation.offer();
-    ring.visible=true;ui.hidden=false;find('offer').hidden=false;form.hidden=true;
+    ui.hidden=false;find('offer').hidden=false;form.hidden=true;
     trigger.disabled=true;
     find('title').textContent=checkpointGames[game].name;
     find('intro').textContent=checkpointGames[game].intro;
     message.textContent='';
-    clock.textContent=Math.round(distance)+' m';
+    clock.textContent=rangeText(distance);
     placeRing(distance);
   }
   function placeRing(distance){
+    // The radio offer can arrive before the marker is in view.
+    ring.visible=distance<AfterlightWorld.horizon;
+    if(!ring.visible)return;
     const p=world.point(distance);
     ring.position.set(p.x,p.y,-world.offset-distance);
   }
@@ -231,6 +236,7 @@ function createCategoryRelay(T,scene,world,debug,isPaused,cue=()=>{}){
       orderButtons=items.map(item=>choiceButton(item,()=>{
         if(!active()||isPaused()||order.includes(item))return;
         order.push(item);
+        cue('switch');
         updateOrder();
         focusAnswer();
       }));
@@ -392,7 +398,7 @@ function createCategoryRelay(T,scene,world,debug,isPaused,cue=()=>{}){
       if(distance<=0||remaining<=0){cooldown();return;}
       cruiseSpeed=Math.max(32,Math.min(speed,85));
       placeRing(distance);
-      clock.textContent=Math.round(distance)+' m';
+      clock.textContent=rangeText(distance);
     }else if(active()){
       remaining-=dt;updateClock();
       if(remaining<=0){

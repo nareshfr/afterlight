@@ -6,6 +6,11 @@ const AfterlightRoute = (() => {
   const L = AfterlightWorld.length;
   const holo = 14, wastes = 32, green = ReclaimedDistrict.firstSection;
   const ice = Whiteout.first, dunes = 126, cycle = 160;
+  // Representative positions on the continuous route used by the district browser.
+  const starts = Object.freeze({
+    midnight: 1960, holographic: 9730, salvage: 23020,
+    reclaimed: 37240, whiteout: 51220, amber: 64970
+  });
   const wrap = i => ((i % cycle) + cycle) % cycle;
   function site(id) {
     const i = wrap(id);
@@ -45,5 +50,5 @@ const AfterlightRoute = (() => {
     air.districtHue.value=h.hue;
     return locked?ice*L:base-local+ice*L;
   }
-  return {site,climate,cycle,wastes,green,ice,dunes,ramp};
+  return {site,climate,cycle,wastes,green,ice,dunes,ramp,starts};
 })();

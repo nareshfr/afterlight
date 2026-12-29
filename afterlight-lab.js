@@ -12,9 +12,10 @@ const labPresets = [
   {name:'Distant chase',distance:31,height:5.2,yaw:0,pitch:8,fov:51}
 ];
 function labDefaults(){
-  return {width:0,retraction:100,preset:7,damping:5,lag:.21,pullback:3.5,maxSpeed:120,power:13,brake:25,
-    rise:1.35,fall:2.6,coast:.038,steering:1,sideLimit:16,sidePower:32,sideDamping:3.3,
-    range:22,routeBank:1,banking:36,recovery:4.5,rollFollow:.16,speedFov:4,
+  return {width:0,retraction:100,preset:7,damping:5,lag:.22,pullback:2.8,maxSpeed:120,power:17,brake:33,
+    rise:1.7,fall:3.4,coast:.03,steering:1,sideLimit:19,sidePower:39,sideDamping:3.6,
+    range:22,routeBank:1,banking:38,recovery:5,rollFollow:.16,speedFov:6,
+    canopyFovGain:10,buffet:.55,airflow:1,
     cockpitFov:70,eyeHeight:.56,eyeZ:-1.35,stabilize:.72,
     cinematic:true,beacons:true,blur:1,glass:1,vertical:1,rear:1,length:1,views:labPresets.map(p=>({...p}))};
 }
@@ -22,12 +23,14 @@ function labDefaults(){
 // Buildings clear the path envelope by 30 m. Reserve 8 m for the widest
 // hull, its yaw sweep and the change of centreline over half its length.
 const maxLabOffset=22;
+const flightSafetySpeed=160; // Indicated m/s after bonuses.
 function manualFlight(world,config){
   const held=new Set(), state={};
+  const travelScale=AfterlightWorld.manualTravelScale;
   const unit=x=>Math.max(-1,Math.min(1,x));
   function reset(){
     held.clear();
-    Object.assign(state,{speed:0,throttle:0,braking:0,acceleration:0,lateral:0,sideSpeed:0,
+    Object.assign(state,{speed:0,travelSpeed:0,trip:0,motion:0,throttle:0,braking:0,acceleration:0,lateral:0,sideSpeed:0,
       bank:0,pitch:0,yaw:0,course:(world.point(15).x-world.point(13).x)/2,
       line:0,boundary:0,routeTurn:0,hover:0});
     state.travelSlope=state.course;
@@ -35,7 +38,9 @@ function manualFlight(world,config){
   reset();
   function advance(dt, cruise = null){
     if(dt<=0)return;
-    const steps=Math.ceil(dt*120), h=dt/steps;
+    const startTrip=state.trip;
+    // Match the previous spatial step limit even at twice the scene speed.
+    const steps=Math.ceil(dt*120*travelScale), h=dt/steps;
     const brake=cruise===null && held.has('s');
     const gas=cruise===null ? Number(held.has('w')&&!brake) : Math.max(0,Math.min(1,(cruise-state.speed)/8));
     const steer=cruise!==null ? 0 : Number(held.has('d'))-Number(held.has('a'));
@@ -53,19 +58,23 @@ function manualFlight(world,config){
       const outward=state.lateral*steer>0;
       const resistance=outward?fog:0;
       const ratio=previous/(config.maxSpeed*(1-.23*resistance));
-      const drive=state.throttle*config.power*(1-ratio*ratio);
+      // Bring the second part of the thrust curve in through the midrange.
+      // Use absolute speed for spool so a reward never resets the motor.
+      const spool=Math.min(1,previous/76);
+      const torque=.88+.49*spool*spool*(3-2*spool);
+      const drive=state.throttle*config.power*torque*(1-ratio*ratio);
       const drag=config.coast*previous*(1-state.throttle)+.034*resistance*previous;
       const force=drive-drag-state.braking*config.brake;
-      state.speed=Math.max(0,Math.min(140,previous+h*Math.max(-config.brake,force)));
+      state.speed=Math.max(0,Math.min(flightSafetySpeed,previous+h*Math.max(-config.brake,force)));
       if(state.speed<.01&&!gas)state.speed=0;
       state.acceleration=(state.speed-previous)/h;
-      const run=Math.min(1,state.speed/config.maxSpeed);
+      const run=Math.min(1,state.speed/120);
 
       // Hold a world heading on open stretches. Only bend the course when
       // its projection would leave the safe strip. Never target x = centre.
       const here=world.point(14), next=world.point(15);
       const dx=next.x-here.x, dy=next.y-here.y;
-      const look=55+65*run;
+      const look=55+.55*state.speed*travelScale;
       const x=here.x+state.lateral;
       const projected=x+state.course*look-world.point(14+look).x;
       const margin=Math.min(6,limit*.36);
@@ -79,7 +88,6 @@ function manualFlight(world,config){
       const slip=state.course-dx;
       if(slip*state.lateral>0 || slip*steer<0)
         state.course=damp(state.course,dx,run*(fog*9+(steer?7:0)));
-      const forward=(previous+state.speed)*.5/Math.hypot(1,state.course,dy);
       const before=state.sideSpeed;
       const desired=steer*config.sideLimit*(.63+.37*run)*(outward?1-fog:1);
       const response=steer?5*config.steering:config.sideDamping;
@@ -87,31 +95,46 @@ function manualFlight(world,config){
       let lateralSpeed=before+maxDelta*unit((damp(before,desired,response)-before)/maxDelta);
       if(lateralSpeed*state.lateral>0)lateralSpeed*=Math.exp(-h*9*fog);
       if(Math.abs(state.lateral)>limit)lateralSpeed=damp(lateralSpeed,-Math.sign(state.lateral)*4,6);
-      if(forward)world.seek(world.distance+forward*h);
-      const centre=world.point(14).x;
-      let drift=x+state.course*forward*h-centre-state.lateral;
-      // Let go anywhere to choose a new line. Allow free heading inside a
-      // band around that line, without drifting across the entire canyon.
+      // Let the heading wander inside the player's chosen band.
       const wander=state.lateral-goal;
-      if(wander*drift>0 && Math.abs(wander)>margin*.6)
-        drift*=1-unit((Math.abs(wander)/margin-.6)/.4)**2;
-      drift*=1-fog;
-      if(steer*drift<0)drift=0;
+      let freedom=steer*(state.course-dx)<0?0:1-fog;
+      if(wander*(state.course-dx)>0 && Math.abs(wander)>margin*.6)
+        freedom*=1-unit((Math.abs(wander)/margin-.6)/.4)**2;
+
+      // Solve |(slope*vz + strafe, dy*vz, vz)| = motor speed. Otherwise
+      // steering down a bend adds free speed. Blend in above hover so that
+      // strafing at rest never forces the craft down the route.
+      const slope=dx+(state.course-dx)*freedom;
+      const motor=(previous+state.speed)*.5*travelScale;
+      const norm=1+slope*slope+dy*dy;
+      const cross=slope*lateralSpeed;
+      let forward=motor/Math.sqrt(norm);
+      if(motor>Math.max(24*travelScale,Math.abs(lateralSpeed))){
+        const directed=(Math.sqrt(cross*cross+norm*(motor*motor-lateralSpeed*lateralSpeed))-cross)/norm;
+        const blend=Math.min(1,(motor/travelScale-24)/18);
+        forward+=(directed-forward)*blend*blend*(3-2*blend);
+      }
+      if(forward)world.seek(world.distance+forward*h);
+      const end=world.point(14), centre=end.x;
+      const drift=(here.x+state.course*forward*h-centre)*freedom;
       state.lateral=maxLabOffset*unit((state.lateral+drift+lateralSpeed*h)/maxLabOffset);
+      // Convert the flown path to the same arcade scale as the speedometer.
+      state.trip+=Math.hypot(centre+state.lateral-x,end.y-here.y,forward*h)/travelScale;
       if(steer || Math.abs(lateralSpeed)>.1)state.line=state.lateral;
       state.sideSpeed=lateralSpeed;
       const sideAccel=(lateralSpeed-before)/h;
       const trueSlope=dx+(forward>.01?drift/(forward*h):0);
-      state.routeTurn=config.routeBank*(trueSlope-state.travelSlope)*forward/(h*18);
+      state.routeTurn=config.routeBank*(trueSlope-state.travelSlope)*forward/(h*18*travelScale);
       state.travelSlope=trueSlope;
-      const manual=.5*lateralSpeed/config.sideLimit+.38*unit(sideAccel/config.sidePower)
+      const manual=.56*lateralSpeed/config.sideLimit+.4*unit(sideAccel/config.sidePower)
         +.32*steer*(outward?1-fog:1);
-      const lean=unit(.8*Math.tanh(state.routeTurn)*(1-.72*Math.abs(manual))+manual);
+      const lean=unit(.76*Math.tanh(state.routeTurn)*(1-.72*Math.abs(manual))+manual);
       state.bank=damp(state.bank,-lean*config.banking*Math.PI/180,config.recovery);
       state.pitch=damp(state.pitch,-.065*unit(state.acceleration/(state.acceleration<0?config.brake:config.power)),4);
       const turn=Math.atan2(lateralSpeed+drift/h,Math.max(20,forward));
       state.yaw=damp(state.yaw,-.47*Math.tanh(turn/.47),5);
     }
+    state.travelSpeed=(state.trip-startTrip)/dt;
   }
   return {state,held,reset,advance};
 }
@@ -121,7 +144,12 @@ function poseAfterlightChase(T,camera,craft,world,lead,current,config,heading,sl
   const rad=Math.PI/180;
   const clamp=T.MathUtils.clamp;
   const angle=current.yaw*rad+heading+current.lead;
-  const pull=config.cinematic?config.pullback*speed*speed+.38*throttle:0;
+  // Keep the long chase arm and compensate for the wider lens at speed.
+  // Thrust loads the arm briefly. Coasting keeps the velocity contribution.
+  const manual=current.load!==undefined;
+  const pull=!config.cinematic?0:manual?
+    config.pullback*(Math.min(1.18,speed*speed)+.31*current.load):
+    config.pullback*speed*speed+.38*throttle;
   // Portrait needs more standoff to keep the same horizontal composition.
   const fit=1+current.far*(clamp(1.32/camera.aspect,1,2.4)-1);
   const radius=Math.min(80,(current.distance+pull)*fit);
@@ -129,11 +157,11 @@ function poseAfterlightChase(T,camera,craft,world,lead,current,config,heading,sl
   const dz=Math.cos(angle)*radius, dx=Math.sin(angle)*radius-lag;
   // Keep the camera inside the generator's reserved route envelope.
   const corridor=world.point(lead-dz);
-  const height=current.height*fit-Math.sin(slope)*Math.cos(current.yaw*rad)*radius;
+  const height=(current.height-(manual ? .55*speed : 0))*fit-Math.sin(slope)*Math.cos(current.yaw*rad)*radius;
   camera.position.set(clamp(craft.position.x+dx,corridor.x-27.5,corridor.x+27.5),
     clamp(craft.position.y+height,corridor.y-20,corridor.y+20),craft.position.z+dz);
   const separation=Math.hypot(camera.position.x-craft.position.x,dz);
-  camera.lookAt(craft.position.x,craft.position.y+Math.tan(current.pitch*rad)*separation,craft.position.z);
+  camera.lookAt(craft.position.x,craft.position.y+Math.tan((current.pitch+(manual ? .63*speed : 0))*rad)*separation,craft.position.z);
   camera.rotateZ(current.roll*config.rollFollow);
   camera.fov=current.fov+(config.cinematic?config.speedFov*speed:0);
   // In a side-on orbit at the boundary the safe camera arm can shorten
@@ -154,7 +182,7 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
   const cockpit=createAfterlightCockpit(THREE,weather);
   let lookX=0,lookY=0;
   const head={x:0,y:0};
-  const current={...view(),speed:0,lag:0,roll:0,lead:0,far:1};
+  const current={...view(),speed:0,load:0,lag:0,roll:0,lead:0,far:1};
   const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
   let frozen=false, drag=null, frames=0, period=0, fps=0;
   const panel=document.createElement('aside');
@@ -195,10 +223,12 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
     ['yaw','Yaw °',-180,180,1],['pitch','Pitch °',-10,12,.5],
     ['fov','FOV °',34,70,1],['damping','Damping',2,12,.5],
     ['lag','Lag s',0,.4,.01],['pullback','Pullback m',0,7,.1],
-    ['rollFollow','Roll follow',0,.65,.01],['speedFov','Speed FOV °',0,9,.5],
+    ['rollFollow','Roll follow',0,.65,.01],['speedFov','Chase gain °',0,10,.5],
+    ['canopyFovGain','Cockpit gain °',0,14,.5],
     ['cockpitFov','Cabin FOV °',60,83,1],['eyeHeight','Eye Y m',.49,.63,.01],
     ['eyeZ','Eye Z m',-1.43,-1.27,.01],['stabilize','Stabilization',0,1,.01],
     'Cinematic effects',['cinematic','Effects'],['beacons','Blink beacons'],
+    ['buffet','Vibration',0,1,.05],['airflow','Airflow',0,1.5,.05],
     ['blur','Motion blur',0,1.5,.05],['glass','Windshield',0,1.5,.05],
     'Propulsion',['vertical','Lift',0,1.6,.05],['rear','Drive',0,1.6,.05],['length','Trail',.25,1.8,.05]
   ];
@@ -294,7 +324,7 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
   get('freeze').onclick=()=>freeze(!frozen);
   function reset(){
     flight.reset();
-    current.lag=current.lead=current.roll=current.speed=head.x=head.y=0;
+    current.lag=current.lead=current.roll=current.speed=current.load=head.x=head.y=0;
     craft.resetThrust();
     freeze(false);
   }
@@ -374,18 +404,29 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
       const here=world.point(14), ahead=world.point(24), far=world.point(34);
       const rise=state.speed**2*(far.y-2*ahead.y+here.y)/100;
       state.hover=clamp(rise/12-.06*Math.sin(time*1.8),-.55,.55);
+      const target=config.cinematic ? FlightInterface.motion*(relay?.locked ? .18 : 1) : 0;
+      state.motion+=(target-state.motion)*(1-Math.exp(-dt*6));
+      // Let a disabled chase effect skip the framebuffer copy after fading out.
+      if(Math.abs(target-state.motion)<.001)state.motion=target;
       craft.setThrust(state.speed,0,state.hover,0,dt,{...config,...state});
     }
     // Interpolate polar coordinates so even a half turn clears the hull.
     const weight=1-Math.exp(-dt*config.damping);
-    current.speed+=(Math.min(1,state.speed/config.maxSpeed)-current.speed)*weight;
+    // Absolute airspeed prevents the lens from contracting when a new
+    // checkpoint allowance raises the motor's terminal speed.
+    const run=clamp((state.speed-12)/108,0,1.32);
+    const load=clamp(state.acceleration/config.power,-.85,1)*state.motion;
+    if(!frozen){
+      current.load+=(load-current.load)*(1-Math.exp(-dt*3.8));
+      current.speed+=(run*state.motion-current.speed)*weight;
+    }
     for(const key of ['height','pitch','distance','fov','yaw']){
       let delta=view()[key]-current[key];
       if(key==='yaw')delta=((delta+540)%360+360)%360-180;
       current[key]+=delta*weight;
     }
     current.far+=((config.preset===7?1:0)-current.far)*weight;
-    current.lag+=(state.sideSpeed*config.lag-current.lag)*weight;
+    current.lag+=(state.sideSpeed*config.lag*(.66+.42*current.speed)-current.lag)*weight;
     current.lead+=(state.yaw*.42-current.lead)*weight;
     current.roll+=(state.bank-current.roll)*weight;
     head.x+=((drag?lookX:0)-head.x)*weight;
@@ -397,7 +438,7 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
       frames=period=0;
     }
     if(frames%3===0){
-      meter.textContent=Math.round(state.speed*3.6)+' km/h   ·   '+Math.round(state.throttle*100)+
+      meter.textContent=Math.round(state.travelSpeed*3.6)+' km/h   ·   '+Math.round(state.throttle*100)+
         '% throttle   ·   '+state.acceleration.toFixed(1)+' m/s²   ·   '+fps+' FPS'+(frozen?'   ·   Frozen':'');
     }
   }
@@ -410,16 +451,26 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
     craft.rotation.set(slope+state.pitch+.007*Math.sin(time*1.8),heading+state.yaw,state.bank,'YXZ');
     craft.visible=config.preset!==6;
     if(!craft.visible){
-      cockpit.pose(camera,craft,config,state,head,speed);
-      return;
+      const open=Math.max(weather.uniforms.dust.value,weather.uniforms.winter.value);
+      cockpit.pose(camera,craft,config,state,head,speed*(1+.12*open),relay?.locked,current.load);
+    }else{
+      poseAfterlightChase(THREE,camera,craft,world,14,current,config,heading,slope,speed,state.throttle);
     }
-    poseAfterlightChase(THREE,camera,craft,world,14,current,config,heading,slope,speed,state.throttle);
+    // Continuous sub-pixel buffeting. No random frame impulses or horizon roll.
+    if(config.preset===6||config.preset===7){
+      const amplitude=config.buffet*state.motion*(config.preset===6?.00105:.00066)
+        *THREE.MathUtils.smoothstep(state.speed,74,155);
+      camera.rotateX(amplitude*(Math.sin(44*time)+.41*Math.sin(67*time)));
+      camera.rotateY(amplitude*.6*Math.sin(51*time));
+    }
   }
   function interior(renderer,air){
     effects(renderer,air,camera,world,craft,config,state,craft.visible?null:cockpit.eye);
-    if(!craft.visible)cockpit.render(renderer);
+    if(!craft.visible && !isPaused())cockpit.render(renderer);
   }
-  return {craft,step,pose,interior,reset,prepare:cockpit.prepare,get speed(){return state.speed;},get frozen(){return frozen;},
-    get streak(){return config.cinematic?current.speed:0;},
+  return {craft,step,pose,interior,reset,
+    prepare(renderer){cockpit.prepare(renderer);effects.prepare(renderer,camera);},
+    get speed(){return state.speed;},get frozen(){return frozen;},
+    get streak(){return config.cinematic?current.speed*config.airflow*(weather.quality==='low'?.65:1):0;},
     stats:()=>({...state,preset:config.preset,frozen})};
 }

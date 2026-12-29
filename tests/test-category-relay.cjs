@@ -25,11 +25,13 @@ const cues=[];
 const session={three,scene:element(),world,document,paused:false,cue:name=>cues.push(name),
   FlightInterface:{returnToFlight(){}}};
 vm.createContext(session);
-for(const file of ['afterlight-checkpoint-bank.js','afterlight-relay.js']){
+for(const file of ['afterlight-world.js','afterlight-checkpoint-bank.js','afterlight-relay.js']){
   vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),session);
 }
 const evaluate=source=>vm.runInContext(source,session);
 const relay=evaluate('createCategoryRelay(three,scene,world,true,()=>paused,cue)');
+const baseSpeed=relay.terminal;
+assert.equal(baseSpeed,120);
 const node=key=>lookup('[data-'+key+']');
 const text=key=>node(key).textContent;
 const act=key=>node(key).onclick();
@@ -64,16 +66,16 @@ function checkHandoff(percent,seconds){
   assert.equal(relay.locked,true);
   run(.75);
   assert.equal(relay.locked,false);
-  const expected=105*(1+percent/100);
-  assert.ok(relay.terminal>105&&relay.terminal<expected);
+  const expected=baseSpeed*(1+percent/100);
+  assert.ok(relay.terminal>baseSpeed&&relay.terminal<expected);
   assert.equal(relay.boostLabel,'');
   run(4);
   assert.match(relay.boostLabel,new RegExp('^\\+'+percent+'% boost'));
   assert.ok(Math.abs(relay.terminal-expected)<.005);
   run(seconds-4);
-  assert.ok(relay.terminal>105,'reward should ease off');
+  assert.ok(relay.terminal>baseSpeed,'reward should ease off');
   run(3);
-  assert.ok(relay.terminal<105.01);
+  assert.ok(relay.terminal<baseSpeed+.01);
   assert.equal(relay.boostLabel,'');
 }
 
@@ -81,6 +83,12 @@ relay.start();
 run(150,0);
 waitOffer(35,51);
 assert.equal(text('title'),'Category Relay');
+// At 60 indicated m/s, crossing 120 scene metres takes one second.
+assert.equal(text('clock'),'820 m');
+world.distance=120;
+run(1);
+assert.equal(text('clock'),'760 m');
+world.distance=0;
 act('skip');
 waitOffer(55,81);
 assert.equal(text('title'),'Signal Sequence');
@@ -170,7 +178,7 @@ run(28.2);
 assert.equal(relay.locked,true);
 run(1.1);
 assert.equal(relay.locked,false);
-assert.ok(relay.terminal<105.01);
+assert.ok(relay.terminal<baseSpeed+.01);
 trigger.onclick();
 assert.equal(text('title'),'Route Order');
 act('skip');
@@ -179,7 +187,7 @@ submit('definitely incorrect');
 submit('still incorrect');
 run(1.1);
 assert.equal(relay.locked,false);
-assert.ok(relay.terminal<105.01);
+assert.ok(relay.terminal<baseSpeed+.01);
 trigger.onclick();
 assert.equal(text('title'),'Signal Sequence');
 act('skip');

@@ -1,3 +1,4 @@
+@font-face{font-family:Geist;src:url(assets/fonts/geist.woff2) format("woff2");font-weight:400 700;font-display:swap}
 @font-face{font-family:Space;src:url(assets/space-grotesk.woff2) format("woff2");font-weight:300 700;font-display:swap}
 @font-face{font-family:Plex;src:url(assets/ibm-plex-mono-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:Plex;src:url(assets/ibm-plex-mono-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
@@ -9,7 +10,7 @@ body{
   --mono:500 clamp(.7rem,.91vw,.88rem)/1.5 Plex,monospace;
   --edge:max(env(safe-area-inset-left),clamp(22px,4vw,78px));
   --gutter:clamp(24px,8vw,180px);
-  background:var(--ink);color:var(--paper);margin:0;font:450 16px/1.45 Space,sans-serif;
+  background:var(--ink);color:var(--paper);margin:0;font:450 16px/1.45 Geist,Helvetica,Arial,sans-serif;
   overflow:hidden;color-scheme:dark;
 }
 button,input,a{font:inherit;color:inherit}
@@ -37,7 +38,7 @@ body:has(#pilot-panel:not([hidden])) .scene:after{
 #system-menu::backdrop{background:linear-gradient(90deg,#080e13f7,#0b1319d9 36%,#070b1140)}
 body:has(dialog[open]) :is(#pilot-panel,#relay,#flight-location,#flight-speed,#view-notice,.preview-controls,#lab-meter,#flight-lab){visibility:hidden}
 .insignia{display:block;width:clamp(50px,5vw,88px);height:auto;aspect-ratio:56/44;color:var(--amber);margin-bottom:clamp(20px,3.4vh,46px);flex:none}
-#pilot-title,h2{font:420 clamp(2.65rem,5vw,6rem)/1.03 Space,sans-serif;letter-spacing:-.055em;margin:0 0 .5em}
+#pilot-title,h2{font:420 clamp(2.65rem,5vw,6rem)/1.03 Geist,Helvetica,Arial,sans-serif;letter-spacing:-.055em;margin:0 0 .5em}
 #pilot-title{width:100%}
 .wordmark{display:block;width:min(51vw,860px);height:auto;filter:drop-shadow(0 2px 10px #1c0c0533)}
 .menu-list:not(:has(:focus,:hover)) #pilot-action{color:var(--amber)}
@@ -104,7 +105,7 @@ dd{margin:.12em 0;font-size:clamp(1.35rem,2.3vw,3rem);letter-spacing:-.04em}
 #view-notice{right:var(--edge);top:calc(5vh + 48px);max-width:90vw;opacity:0;text-align:right;pointer-events:none}
 #view-notice.visible{animation:notice 2s both}
 #flight-speed{left:var(--edge);bottom:max(env(safe-area-inset-bottom),6vh);width:clamp(136px,12vw,216px)}
-#speed-value{font:410 clamp(2.8rem,4.2vw,5.8rem)/1 Space,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.065em}
+#speed-value{font:410 clamp(2.8rem,4.2vw,5.8rem)/1 Geist,Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.065em}
 #flight-speed small:first-of-type{display:inline;margin-left:.36rem}
 .thrust{height:6px;background:#ffffff40;margin:10px 0 6px;transform:skewX(-22deg);mask-image:repeating-linear-gradient(90deg,#000 0 4%,transparent 4% 5%)}
 .thrust i{display:block;background:var(--amber);width:var(--power);height:100%;transition:width .125s linear}
@@ -149,14 +150,14 @@ body:not([data-quality=low]) :is(.receiver,#relay){backdrop-filter:blur(8px)}
 #relay progress::-webkit-progress-value{background:#b5c7c9}
 #relay progress[data-urgent=true]::-webkit-progress-value{background:var(--amber)}
 #relay:has(form:not([hidden]) progress[data-urgent=true]) output{color:var(--amber)}
-#relay [data-question],#relay [data-offer] p,#relay.reward p{display:block;font:450 clamp(1.25rem,1.95vw,2rem)/1.24 Space,sans-serif;letter-spacing:-.025em}
+#relay [data-question],#relay [data-offer] p,#relay.reward p{display:block;font:450 clamp(1.25rem,1.95vw,2rem)/1.24 Geist,Helvetica,Arial,sans-serif;letter-spacing:-.025em}
 #relay input{
   font:400 1.08rem/1.5 Plex,monospace;display:block;width:100%;padding:7px 0;margin:6px 0 14px;
   border:0;background:none;outline:0;border-radius:0;border-bottom:1px solid #bccacc66;caret-color:var(--amber);transition:border-color .18s;
 }
 #relay input:focus{border-color:var(--amber)}
 #relay input::placeholder{color:#c2cccf}
-#relay button{font:500 .96rem Space,sans-serif;padding:7px 4px}
+#relay button{font:500 .96rem Geist,Helvetica,Arial,sans-serif;padding:7px 4px}
 #relay button:hover{color:var(--amber)}
 #relay footer button:first-child,#relay [data-accept]{background:var(--paper);color:#131f24;padding:7px 14px}
 #relay footer button:first-child:hover,#relay [data-accept]:hover{background:var(--amber)}

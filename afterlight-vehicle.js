@@ -160,7 +160,7 @@ function createAfterlightVehicle(T, weather) {
   // Typing supplies filtered speed error. Manual flight supplies measured
   // longitudinal acceleration and the actual smoothed controls separately.
   craft.setThrust=(speed,surge,climb,instability,dt,input)=>{
-    const run=Math.min(1,speed/(input?.maxSpeed || 59.2));
+    const run=Math.min(1,speed/(input ? 120 : 59.2));
     const correction=instability*Math.sin(weather.uniforms.clock.value*9);
     const acceleration=input ? input.acceleration/input.power : surge*4;
     const throttle=input ? input.throttle : Math.max(0,Math.min(1,run+surge*2));
@@ -170,13 +170,15 @@ function createAfterlightVehicle(T, weather) {
       lamps[0]=input.beacons && input.cinematic ? .16+1.24*phase**8 : .38;
       lamps[1]=Math.min(1,Math.max(0,-input.acceleration/input.brake)*1.3);
     }
-    const surgeBoost=input?.cinematic?Math.max(0,acceleration)*throttle:0;
-    const demand=.055+.25*run+.22*throttle+.60*acceleration+.18*surgeBoost+correction*.08;
+    const motion=input?.cinematic ? (input.motion??1) : 0;
+    const surgeBoost=motion*Math.max(0,acceleration)*throttle;
+    const pressure=motion*throttle*Math.min(1.3,speed/120);
+    const demand=.055+.25*run+.22*throttle+.60*acceleration+.14*surgeBoost+.14*pressure+correction*.08;
     const hover=.57+.36*climb+instability*.16+.13*Math.abs(input?.bank||0);
     const damp=1-Math.exp(-dt*(demand<thrust.value?3.2:6));
     thrust.value+=(T.MathUtils.clamp(demand,.025,1)*(input?.rear??1)-thrust.value)*damp;
     lift.value+=(T.MathUtils.clamp(hover,.22,.94)*(input?.vertical??1)-lift.value)*damp;
-    trail.value=(input?.length??1)*(1+.39*surgeBoost+.16*(input?.cinematic?run:0));
+    trail.value=(input?.length??1)*(1+.49*surgeBoost+.54*pressure);
     bankForce.value=correction*.093+(input?.bank||0)*.38;
     hoverFlow.value+=dt*(.65+.46*lift.value);
     flow.value+=dt*(.48+.77*thrust.value);
