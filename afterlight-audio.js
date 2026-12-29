@@ -198,11 +198,11 @@ const AfterlightAudio = (() => {
   // Each cue is a filtered mechanical transient with an optional resonant
   // decay. The two stronger signals briefly clear room in the ambience.
   const cues = {
-    'ui-tap': [.077, 1850, 1050, .125, 496, 352],
-    'ui-open': [.126, 1330, 2350, .155, 391, 621],
-    'ui-back': [.106, 1650, 780, .14, 523, 330],
+    'ui-tap': [.077, 1850, 1050, .75, 496, 352],
+    'ui-open': [.126, 1330, 2350, .93, 391, 621],
+    'ui-back': [.106, 1650, 780, .84, 523, 330],
     switch: [.064, 1800, 850, .050, 0, 0],
-    select: [.13, 890, 380, .080, 190, 115],
+    select: [.13, 890, 380, .48, 190, 115],
     error: [.135, 630, 310, .135, 141, 86],
     radio: [.235, 2350, 680, .115, 420, 190],
     lock: [.39, 690, 350, .14, 128, 206],
