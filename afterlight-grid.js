@@ -9,6 +9,13 @@ const MidnightGrid=(()=>{
   const capacities={box:320,fitting:12,shaft:10,taper:45,flare:12,citadel:6,
     pyramid:12,drum:48,pipe:16,fin:16,stack:10,light:144};
 
+  // Both the renderer and passage detector use this same seeded span.
+  function span(col,row,link){
+    if(col===0 && row===29 || link>=.8 && !(row===22 && col===0))return null;
+    const cross=link<.25 || link>.54 || col===0;
+    return {id:'bridge:'+col+':'+row,axis:cross?'z':'x',across:cross?'x':'z',
+      x:col*L+(cross?0:124),y:link<.45?146:-78,z:-row*L-(cross?116:240)};
+  }
   function layout(seed,col,row,tower,block,display,speaker){
     const x=col*L;
     const rng=AfterlightWorld.randomStream(seed^Math.imul(col,0x27d4eb2d),row);
@@ -52,10 +59,11 @@ const MidnightGrid=(()=>{
     }
     // Enclosed transfer spans alternate between the two street axes.
     // Supporting piers terminate inside each building footprint.
-    if(link<.8 || row===22 && col===0){
-      const cross=link<.25 || link>.54 || col===0;
+    const bridge=span(col,row,link);
+    if(bridge){
+      const cross=bridge.axis==='z';
       const yaw=cross?0:Math.PI/2;
-      const u=cross?x:x+124,d=cross?116:240;
+      const u=bridge.x,d=-bridge.z-row*L;
       for(const side of [-1,1]){
         const px=cross?x+side*124:u, pd=cross?d:d+side*124;
         block('box',px,(top-460)/2,pd,32,top+460,32,0x374650);
@@ -88,6 +96,7 @@ const MidnightGrid=(()=>{
       slot.id=z;
       slot.col=x;
       slot.data.column=x;
+      slot.data.span=z*L>=exit?null:span(x,z,AfterlightWorld.randomStream(seed^Math.imul(x,0x27d4eb2d),z)());
       slot.data.position.z=base-z*L;
       rebuild(slot.data,null,AfterlightWorld.randomStream(seed^Math.imul(x,0x85ebca6b),z),z);
       builds++;
@@ -122,7 +131,7 @@ const MidnightGrid=(()=>{
     }
     seek(start);
     stream({x:0,z:-start-14},{x:0,z:0},true);
-    return {slots,seek,stream,limits,point:()=>({x:0,y:54.83}),
+    return {slots,seek,stream,limits,junctionSpacing:L/2,point:()=>({x:0,y:54.83}),
       get distance(){return distance;},get offset(){return distance-base;},
       get builds(){return builds;},get region(){return distance+14>=exit?'holographic':'midnight';},
       stats:()=>({pending:pending.length,builds,last,peak,cx,cz})};

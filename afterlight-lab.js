@@ -195,6 +195,8 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
   if(relay)config.maxSpeed=relay.terminal;
   function contact(event){
     window.dispatchEvent(new CustomEvent('afterlight:'+event.type,{detail:{...event}}));
+    if(event.type==='flow')AfterlightAudio.cue('release','vehicle',0,.58);
+    if(event.type==='surge')AfterlightAudio.cue('boost','vehicle',0,.72);
     if(event.type!=='impact')return;
     const scrape=event.severity==='scrape';
     AfterlightAudio.cue(scrape?'scrape':'impact','vehicle',-event.side*.65,.42+.58*event.strength);
@@ -202,6 +204,7 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
   }
   const flight=exploring ? explorationFlight(THREE,world,config,contact) : manualFlight(world,config);
   const {state,held}=flight;
+  const updateFlow=flight.flow?mountFlightFlow(flight):null;
   const view=()=>config.views[config.preset===6?0:config.preset-1];
   const effects=createLabEffects(THREE,weather.quality);
   craft.installSignals();
@@ -233,7 +236,7 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
   if(exploring){
     choices.parentElement.style.display='none';
     panel.querySelector('strong').textContent='Free flight';
-    panel.querySelector('p').textContent='W/S drive and brake · A/D turn · Space/Ctrl climb and dive · C camera · R reset · Esc pause. Fly north (000°) for Holographic.';
+    panel.querySelector('p').textContent='W/S drive and brake · A/D turn · Space/Ctrl climb and dive · C camera · R reset · Esc pause. Fly north (000°) for Holographic. Skim bridges, pass close to towers or bank through intersections at speed. Change your line within 10 s to link passes. Hold W + Shift to spend Flow. Disable Flow in Settings for a quiet flight.';
   }
   choices.value=district;
   choices.onchange=()=>{
@@ -394,7 +397,7 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
       }
       if(!['w','a','s','d'].includes(e.key.toLowerCase()))return;
     }
-    const movement=exploring && ['a','d','w','s',' ','control'].includes(e.key.toLowerCase());
+    const movement=exploring && ['a','d','w','s',' ','control','shift'].includes(e.key.toLowerCase());
     if((e.ctrlKey&&!movement)||e.altKey||e.metaKey||e.isComposing||e.target.isContentEditable||
       e.target.matches?.('input,select,textarea'))return;
     const k=e.key.toLowerCase();
@@ -499,6 +502,7 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
       fps=Math.round(frames/period);
       frames=period=0;
     }
+    updateFlow?.();
     if(frames%3===0){
       meter.textContent=Math.round(state.travelSpeed*3.6)+' km/h   ·   '+Math.round(state.throttle*100)+
         '% throttle   ·   '+(exploring?String((Math.round(-state.heading*180/Math.PI)+360)%360).padStart(3,'0')+'°':

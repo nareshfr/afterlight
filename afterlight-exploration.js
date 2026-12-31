@@ -29,7 +29,11 @@ function explorationFlight(T,world,config,emit=()=>{}){
   const position=new T.Vector3(), velocity=new T.Vector3(), prior=new T.Vector3();
   const offset=new T.Vector3(), ray=new T.Vector3(), cacheCenter=new T.Vector3();
   const nearby=[];
-  const collision=flightContacts(T,position,velocity,nearby,state,config,emit);
+  const flow=world.stream?createFlightFlow(world,config,state,position,velocity,held,emit):null;
+  const collision=flightContacts(T,position,velocity,nearby,state,config,event=>{
+    flow?.contact(event);
+    emit(event);
+  });
   let builds=-1;
   const rad=Math.PI/180;
   const start=world.distance;
@@ -52,6 +56,7 @@ function explorationFlight(T,world,config,emit=()=>{}){
   function reset(){
     held.clear();
     collision.reset();
+    flow?.reset();
     world.seek(start);
     const p=world.point(14);
     position.set(p.x,p.y-2.35,-start-14);
@@ -98,7 +103,10 @@ function explorationFlight(T,world,config,emit=()=>{}){
     const error=state.heading-course;
     const bearing=course+Math.atan2(Math.sin(error),Math.cos(error))*(1-Math.exp(-grip*h));
     const rolling=Math.max(0,speed-h*(config.coast*speed*(1-config.assist)+state.braking*config.brake));
-    const drive=brake?0:config.power*state.throttle*(1-ratio*ratio)*(1+.36*ratio);
+    const surge=flow?.thrust(h,gas,brake) || 0;
+    const limit=Math.min(150,config.maxSpeed*1.25);
+    const boost=surge*42*clamp((limit-speed)/24,0,1);
+    const drive=brake?0:config.power*state.throttle*(1-ratio*ratio)*(1+.36*ratio)+boost;
     velocity.x=-scale*(rolling*Math.sin(bearing)+drive*h*sin);
     velocity.z=-scale*(rolling*Math.cos(bearing)+drive*h*cos);
     const climb=lift*config.climbRate;
@@ -108,7 +116,7 @@ function explorationFlight(T,world,config,emit=()=>{}){
     prior.copy(position);
     refresh();
     boundary();
-    collision.advance(h);
+    const touched=collision.advance(h);
     boundary();
     world.seek(-position.z-14);
     state.trip+=position.distanceTo(prior)/scale;
@@ -119,6 +127,7 @@ function explorationFlight(T,world,config,emit=()=>{}){
     state.sideSpeed=velocity.x*cos-velocity.z*sin;
     state.verticalSpeed=velocity.y;
     state.altitude=position.y;
+    flow?.sense(h,prior,touched);
     const lean=state.turn/rate*Math.min(1,.15+speed/65);
     state.bank=damp(state.bank,lean*config.banking*rad+state.tumble*.16,config.recovery,h);
     const pitch=Math.atan2(velocity.y,Math.max(35,horizontal));
@@ -134,6 +143,7 @@ function explorationFlight(T,world,config,emit=()=>{}){
     }
     if(world.stream){
       world.stream(position,velocity);
+      flow.guide();
       state.x=position.x;
       state.depth=-position.z;
       let edge=0;
@@ -182,5 +192,5 @@ function explorationFlight(T,world,config,emit=()=>{}){
     // Keep a compressed camera out of the visible hull when reversing against a wall.
     if(ray.length()*arm<6)craft.visible=false;
   }
-  return {state,held,reset,advance,position,cameraArm};
+  return {state,held,reset,advance,position,cameraArm,flow};
 }

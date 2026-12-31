@@ -1,0 +1,6 @@
+{"version":1,"runId":"phase4","captures":[
+{"mode":"desktop","state":"pass","report":"artifacts/phase4/pass.json"},
+{"mode":"desktop","state":"surge","report":"artifacts/phase4/surge.json"},
+{"mode":"desktop","state":"cockpit","report":"artifacts/phase4/cockpit.json"},
+{"mode":"desktop","state":"corner","report":"artifacts/phase4/corner.json"},
+{"mode":"mobile","state":"compact","report":"artifacts/phase4/compact.json"}]}

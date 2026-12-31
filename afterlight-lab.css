@@ -29,3 +29,28 @@
 @media(max-width:680px){
   #lab-meter {left:50%;transform:translateX(-50%);bottom:4px;font-size:10px;padding:4px 6px}
 }
+
+#flight-flow {
+  position:fixed;z-index:3;pointer-events:none;top:clamp(74px,16vh,155px);left:50%;
+  transform:translateX(-50%);width:min(280px,90vw);color:#eafaff;text-align:center;
+  font:500 14px/1.45 Geist,sans-serif;font-variant-numeric:tabular-nums;
+  text-shadow:0 1px 4px #07131d,0 1px 8px #07131d;
+}
+body:has(dialog[open]) #flight-flow {display:none}
+#flight-flow>div {
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  background:linear-gradient(90deg,transparent,#091b27a6 24%,#091b27a6 76%,transparent);
+  padding:4px 0;
+}
+#flight-flow b {font:12px Michroma,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#b6e2ff}
+#flight-flow span {font:500 12px Plex,monospace;white-space:pre}
+#flight-flow span:empty {display:none}
+#flight-flow i:not([hidden]) {
+  display:block;height:2px;width:78%;margin:0 auto;transform-origin:left;
+  background:#a4edeb;box-shadow:0 0 6px #9eeffd66;
+}
+#flight-flow small {display:block;margin-top:5px;font:inherit;white-space:pre}
+#flight-flow.surge b,#flight-flow.aligned small {color:#a6ffe2}
+@media(max-width:650px) and (orientation:portrait){#flight-flow{top:max(205px,26vh)}}
+@media(max-height:460px){#flight-flow{top:12px;font-size:12px;width:220px}}
+#flight-flow em {display:block;margin-top:3px;color:#a6ffe2;font:500 12px Plex,monospace}

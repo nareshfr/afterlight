@@ -210,6 +210,7 @@ function flightContacts(T,position,velocity,nearby,state,config,emit){
       }
       pass=null;
     }
+    return touched;
   }
   return {advance,reset};
 }

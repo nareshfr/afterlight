@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const code=['assets/three','afterlight-world','afterlight-water','afterlight-grove',
-  'afterlight-architecture','afterlight-lab','afterlight-contacts','afterlight-exploration','afterlight-city','afterlight-grid']
+  'afterlight-architecture','afterlight-lab','afterlight-flow','afterlight-contacts','afterlight-exploration','afterlight-city','afterlight-grid']
   .map(file=>fs.readFileSync(__dirname+'/../'+file+'.js','utf8')).join('\n');
 const [T,W,G,city,shape,create,config,collider]=vm.runInNewContext(code+
   '\n;[THREE,AfterlightWorld,MidnightGrid,buildAfterlightCity,afterlightShapes(THREE),explorationFlight,labDefaults(true),explorationCollider]',{console,performance});
@@ -137,3 +137,90 @@ function encounter(hz){
 }
 const run=encounter(30);
 for(const hz of [60,120])assert.deepEqual(encounter(hz),run);
+
+// Phase 4. Replay under / surge up / dive with the real grid and contact solver.
+const events=[];
+world.seek(9420);
+const rider=create(T,world,config,e=>events.push(e));
+function weave(hz,spend=true){
+  events.length=0;
+  rider.reset();
+  const {held,state}=rider;
+  held.add('w');
+  let exitSpeed;
+  for(let i=0;i<10*hz;i++){
+    const tick=i*30/hz;
+    if(tick===0 || tick===154)held.add(' ');
+    if(tick===39 || tick===187)held.delete(' ');
+    if(tick===167 && spend)held.add('shift');
+    if(tick===206){exitSpeed=state.speed;held.delete('shift');}
+    if(tick===238)held.add('control');
+    if(tick===269)held.delete('control');
+    rider.advance(1/hz);
+  }
+  assert.equal(state.impacts,0);
+  return {events:events.map(({best,...e})=>e),exitSpeed,trip:state.trip,reserve:state.flow.reserve};
+}
+const line=weave(30);
+assert.deepEqual(line.events.map(e=>e.label||e.type),['Underpass','surge','Overpass','Underpass']);
+assert.equal(rider.state.flow.chain,3);
+assert.equal(line.reserve,5);
+for(const hz of [60,120])assert.deepEqual(weave(hz),line);
+const normal=weave(30,false);
+assert.ok(line.exitSpeed-normal.exitSpeed>30);
+assert.ok(line.trip-normal.trip>80);
+console.log('Midnight weave',line,'without surge',normal.exitSpeed,normal.trip);
+rider.flow.setEnabled(false);
+const disabled=weave(30);
+assert.equal(disabled.trip,normal.trip);
+assert.equal(disabled.reserve,0);
+assert.equal(disabled.events.length,0);
+assert.equal(rider.state.flow.best,3);
+
+// Zero-input earning prevention, no auto-spending on an empty trigger,
+// expiry without losing stored energy, brake priority and impact costs.
+f.reset();
+fly(26,'w','shift');
+assert.equal(f.state.flow.passes,0);
+assert.equal(f.state.flow.inside,false);
+f.reset();
+fly(1.3,'w',' ','shift');
+fly(9,'w','shift');
+assert.equal(f.state.flow.passes,1);
+assert.equal(f.state.flow.reserve,1.5);
+assert.ok(!f.state.flow.active);
+fly(6,'s');
+assert.equal(f.state.flow.chain,0);
+assert.equal(f.state.flow.reserve,1.5);
+fly(.5,'w','s','shift');
+assert.ok(!f.state.flow.active);
+assert.equal(f.state.flow.reserve,1.5);
+fly(.5,'w','shift');
+assert.ok(f.state.flow.active && Math.abs(f.state.flow.reserve-1)<.001);
+f.flow.contact({type:'impact',severity:'scrape'});
+assert.ok(Math.abs(f.state.flow.reserve-.65)<.001);
+f.flow.contact({type:'impact',severity:'direct'});
+assert.equal(f.state.flow.reserve,0);
+
+// A real close pass through the streaming turn followed by a severe hit.
+encounter(30);
+assert.equal(f.state.flow.passes,1);
+assert.equal(f.state.flow.chain,0);
+assert.equal(f.state.flow.reserve,0);
+
+// The first cross street rewards a real turn, no climb or needle threading.
+rider.flow.setEnabled(true);
+for(const hz of [30,60,120]){
+  rider.reset();
+  events.length=0;
+  rider.held.add('w');
+  for(let i=0;i<hz*5;i++){
+    if(i===76*hz/30)rider.held.add('d');
+    if(i===115*hz/30)rider.held.delete('d');
+    rider.advance(1/hz);
+  }
+  assert.equal(rider.state.impacts,0);
+  assert.ok(Math.abs(rider.state.depth-9600)<10 && rider.state.x>190);
+  assert.deepEqual(events.map(e=>e.label),['Banked turn']);
+  assert.equal(rider.state.flow.reserve,1.9);
+}

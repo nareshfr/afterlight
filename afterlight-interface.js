@@ -13,7 +13,7 @@ const FlightInterface=(()=>{
   const quality=params.get('quality')||read('quality')||(exploring?'medium':'high');
   if(exploring){
     $('flight-budget').hidden=false;
-    for(const [key,initial] of [['fps-limit','30'],['render-scale','auto'],['radar-enabled','true']]){
+    for(const [key,initial] of [['fps-limit','30'],['render-scale','auto'],['radar-enabled','true'],['flow-enabled','true']]){
       const el=$(key);
       if(el.type==='checkbox')el.checked=read(key)!=='false';
       else{
