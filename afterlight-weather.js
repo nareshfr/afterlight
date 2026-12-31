@@ -830,7 +830,7 @@ const Midnight = (() => {
       const sx=world.stream?Math.round(camera.position.x/360)*360:0;
       const sy=world.stream?Math.round(camera.position.y/240)*240:0;
       const sz=world.stream?world.distance-world.offset:0;
-      if (sx!==shadowX || sy!==shadowY || sz!==shadowZ || world.builds !== builds || cachedDirection.distanceToSquared(direction)>.00012) {
+      if (sx!==shadowX || sy!==shadowY || sz!==shadowZ || (!freeFlight && world.builds !== builds) || cachedDirection.distanceToSquared(direction)>.00012) {
         cachedDirection.copy(direction);
         right.set(direction.z,0,-direction.x).normalize();
         up.crossVectors(direction,right);

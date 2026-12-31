@@ -9,7 +9,21 @@ const FlightInterface=(()=>{
   let page='',back='',restore=null,noticeTimer,lastCamera,lastRegion;
   const read=key=>{try{return localStorage.getItem('afterlight-ui-'+key);}catch{return null;}};
   const write=(key,value)=>{try{localStorage.setItem('afterlight-ui-'+key,value);}catch{}};
-  const quality=params.get('quality')||read('quality')||'high';
+  const exploring=body.dataset.mode==='explore';
+  const quality=params.get('quality')||read('quality')||(exploring?'medium':'high');
+  if(exploring){
+    $('flight-budget').hidden=false;
+    for(const [key,initial] of [['fps-limit','30'],['render-scale','auto'],['radar-enabled','true']]){
+      const el=$(key);
+      if(el.type==='checkbox')el.checked=read(key)!=='false';
+      else{
+        el.value=read(key)||initial;
+        if(!el.value)el.value=initial;
+      }
+      el.onchange=()=>write(key,el.type==='checkbox'?el.checked:el.value);
+    }
+    $('quality-note').textContent='Quality applies next launch. Frame limit and scale apply on resume.';
+  }
   const motion=$('ui-motion');
   const flightMotion=$('flight-motion');
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');

@@ -892,3 +892,32 @@ Reuse the grid scheduler, coordinate transforms and streaming tests elsewhere. H
 Design references included [Epic's spatial streaming documentation](https://dev.epicgames.com/documentation/en-us/unreal-engine/world-partition-in-unreal-engine) and [Red Blob Games on seeded map fields](https://www.redblobgames.com/maps/terrain-from-noise/).
 
 [Chase](docs/validation/midnight-grid-bridge.jpg) · [Return](docs/validation/midnight-grid-returned.jpg) · [Lower canyon](docs/validation/midnight-grid-under.jpg) · [Upper air](docs/validation/midnight-grid-west.jpg) · [Northern approach](docs/validation/midnight-grid-crossing.jpg)
+
+## Phase 2.5 — Midnight navigation and rendering load
+
+Run [Midnight exploration](http://127.0.0.1:8765/afterlight.html?mode=explore). The Phase 2 baseline remains on `experimental/midnight-grid` at `a330428`. This work is scoped to exploration. The other districts retain the existing route system.
+
+- **N** toggles the heading-up radar. Scroll over it to change range. Range also opens up at speed. Cyan marks the vehicle, amber points to the northern crossing and the brighter footprints intersect the current altitude band. The radar refreshes at most about 20 times per second.
+- **M** or click opens a north-up map and suspends flight and playback. Wheel, **+** and **−** zoom around the vehicle up to 8×. Overview fits the district. **M**, **Esc** or Resume returns to flight with movement keys cleared.
+- The map uses Canvas 2D. Absolute X and negative depth survive origin shifts. Position, heading and altitude come from flight state. The scale uses two scene units per indicated metre. Altitude is relative to the district datum, not terrain clearance. The crossing readout measures to the centre of the amber line. Crossing anywhere along it works.
+- The overview samples the same seeded layout once without creating 3D meshes. It uses simplified buildings and spans, with cached local collision bounds for detail at 4× and 8×. The radar intentionally omits small fittings. Neither display guarantees obstacle clearance. [Google's in-car navigation guidance](https://developers.google.com/cars/design/create-apps/apps-for-drivers/templates/navigation-template) informed the restrained labels and separation of driving and route inspection.
+- **Esc → Settings** saves the radar, frame limit (30, 60 or display rate) and render scale (Auto or 70–150% of CSS resolution, capped at device density). Fresh exploration defaults to Medium, 30 fps and Auto. Explicit quality choices take precedence. Quality applies on launch. Auto starts at up to 100%, steps down by 12.5 points to a 75% floor when over 22% of frames exceed 1.4 times the capped interval in four seconds, and resets on relaunch or scale change. Display rate disables this step-down.
+- Capped frames use elapsed time with the existing fixed-step controller. Pausing, opening the map and hiding the tab stop continuous rendering. Free flight reuses batch lists, culls distant batches by bounds, shortens distant drum detail below High and avoids refreshing the local shadow map solely for far cell replacements. The current presets already scale particle density and shader work. No planar mirror pass ran in these Midnight measurements.
+
+### Performance and verification
+
+Chrome headless, ANGLE Metal, DPR 2, 1280 × 720 viewport. Three 6.2 s W runs per configuration from the same reset in distant chase, seed 658. Each entry gives the median of the three run medians and the median of the three p95 values. CPU measures the JS frame callback including submission. GPU uses available non-disjoint WebGL 2 timer queries. Calls and triangles are end samples. All runs ended between depths 9931 and 9932.
+
+| Configuration | Frame interval ms p50 / p95 | CPU ms p50 / p95 | GPU ms p50 / p95 | Calls | Triangles | Rain particles |
+| --- | --- | --- | --- | ---: | ---: | ---: |
+| Phase 2 High, 1920 × 1080, 60 Hz | 16.7 / 16.7 | 1.0 / 2.0 | 5.74 / 6.91 | 185 | 197544 | 16384 |
+| Radar, High, 1920 × 1080, 60 fps | 16.7 / 16.7 | 1.2 / 1.9 | 5.09 / 6.98 | 176 | 195400 | 16384 |
+| Radar, Medium, 1280 × 720, 30 fps | 33.3 / 33.4 | 2.0 / 3.4 | 5.16 / 8.36 | 171 | 174920 | 9216 |
+
+The new default halves presented frames at the cost of temporal smoothness. Median GPU time multiplied by frames per second falls from about 344 to 155 ms/s (55%). This estimates rendering work only. CPU time per rendered frame and GPU p95 increased at 30 fps. The same-quality comparison shows a smaller median GPU improvement of about 11%. Clock rates and scheduling can vary. No temperature, wattage or long-session thermal readings were obtained.
+
+Peak CPU cell creation including startup measured 1.4, 1.6 and 1.5 ms respectively. Each run ended with 18 geometries and eight textures. After garbage collection, first-to-third JS heap measured 15.56–15.76, 15.74–15.95 and 15.41–15.71 MB respectively. The longer crossing and return reached 21 geometries and 11 textures on loading the projections and remained there on return. Longer thermal and memory soak testing is still needed.
+
+- All 14 existing Node test files passed, including seed reproducibility, lateral and vertical boundary recovery and diagonal backtracking with the same 81 pooled cells over 938 builds.
+- Browser flight covered radar toggle, chase and cockpit, banking, settings, map pause and zoom, reset, 24 seconds accelerating north into Holographic, braking, turning 180° and flying south back into Midnight. Map inspection held depth at 9781.72 through two zoom steps. At depth 13811.83 the map showed the crossing 0.19 km south, consistent with the 13440 crossing line and vehicle offset. Checked portrait overview at 390 × 844. No browser exceptions in these runs.
+- Review pending. [Before](docs/validation/navigation/before25.jpg) · [Matched High](docs/validation/navigation/matched25.jpg) · [New default](docs/validation/navigation/opt25.jpg) · [Cockpit turn](docs/validation/navigation/turn25.jpg) · [Overview](docs/validation/navigation/chart25.jpg) · [Detail](docs/validation/navigation/zoom25.jpg) · [Return](docs/validation/navigation/south25.jpg) · [Settings](docs/validation/navigation/pref25.jpg)

@@ -531,7 +531,7 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
     effects(renderer,air,camera,world,craft,config,state,config.preset===6?cockpit.eye:null);
     if(config.preset===6 && !isPaused())cockpit.render(renderer);
   }
-  return {craft,step,pose,interior,reset,
+  return {craft,step,pose,interior,reset,release,
     prepare(renderer){cockpit.prepare(renderer);effects.prepare(renderer,camera);},
     get speed(){return state.speed;},get frozen(){return frozen;},
     get streak(){return config.cinematic?(current.speed+.48*state.boostFlash*state.motion)*config.airflow*(weather.quality==='low'?.65:1):0;},

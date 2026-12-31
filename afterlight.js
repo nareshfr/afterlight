@@ -96,8 +96,12 @@
   }
   const matrix = new T.Matrix4(), pitch = new T.Matrix4(), size = new T.Vector3(), tint = new T.Color();
   function rebuild(group, path, random, section) {
-    if(exploring)group.solids=[];
-    const batches = Object.values(group.batches);
+    if(exploring){
+      group.solids=[];
+      group.footprints=[];
+      for(const batch of Object.values(group.batches))batch.userData.extent=null;
+    }
+    const batches = group.batchList ??= Object.values(group.batches);
     for (const mesh of batches) mesh.count = 0;
     group.lamps.length = group.effects.length = 0;
     installations.reset(group);
@@ -114,7 +118,12 @@
       matrix.scale(size.set(w, h, depth)).setPosition(x, y, -d);
       mesh.setMatrixAt(mesh.count, matrix);
       if(exploring && kind!=='light' && kind!=='ring'){
-        group.solids.push(explorationCollider(T,mesh.geometry,matrix,section));
+        const solid=explorationCollider(T,mesh.geometry,matrix,section);
+        group.solids.push(solid);
+        const {min,max}=solid.bounds;
+        if(max.x-min.x>=12 && max.z-min.z>=12 && max.y>-330)group.footprints.push(solid.bounds);
+        if(mesh.userData.extent)mesh.userData.extent.union(solid.bounds);
+        else mesh.userData.extent=solid.bounds.clone();
       }
       if(kind==='sand')mesh.setColorAt(0,tint.setRGB(0,0,0));
       else mesh.setColorAt(mesh.count,tint.setHex(color));
@@ -245,17 +254,42 @@
     }
   }
   let bank=0, followSpeed=0, drift=0, priorLift=0, climb=0, baseFov=46;
+  let chartOpen=false, nextFrame=0;
+  const navigation=exploring?midnightNavigation(world,seed,lab,()=>paused||waitingForPreview,open=>{
+    chartOpen=open;
+    lab.release();
+    updatePlayback();
+  }):null;
+  const frameLimit=document.querySelector('#fps-limit');
+  const scaleControl=document.querySelector('#render-scale');
+  let autoScale=1, samples=0, misses=0, windowStart=0;
+  if(exploring)scaleControl.addEventListener('change',()=>{autoScale=1;resize();});
+  function adapt(now,dt,cap){
+    if(!cap || scaleControl.value!=='auto')return;
+    if(!windowStart)windowStart=now;
+    samples++;
+    if(dt>1.4/cap)misses++;
+    if(now-windowStart<4000)return;
+    // Only shed resolution under sustained pressure. Recover on the next
+    // launch to avoid repeatedly reallocating the post-process framebuffer.
+    if(misses>samples*.22 && autoScale>.75){
+      autoScale-=.125;
+      resolution();
+    }
+    samples=misses=0;
+    windowStart=now;
+  }
   let frame = 0;
   let previous;
   // The shared ground and high towers give the instance batches very
   // large bounding spheres. Cull whole 480 m slabs in route space first.
   const projection=new T.Matrix4();
   // Clip-space plane test of the whole cell before Three culls individual batches.
-  function intersectsCell(x,z){
+  function intersectsCell(x,z,y=25,rx=264,ry=485,rz=268){
     const m=projection.elements;
     for(let i=0;i<3;i++)for(let sign=-1;sign<=1;sign+=2){
       const a=m[3]+sign*m[i],b=m[7]+sign*m[i+4],c=m[11]+sign*m[i+8];
-      if(a*x+b*25+c*z+m[15]+sign*m[i+12]+264*Math.abs(a)+485*Math.abs(b)+268*Math.abs(c)<0)return false;
+      if(a*x+b*y+c*z+m[15]+sign*m[i+12]+rx*Math.abs(a)+ry*Math.abs(b)+rz*Math.abs(c)<0)return false;
     }
     return true;
   }
@@ -270,9 +304,17 @@
         data.visible=distance<horizon && (distance<540 || intersectsCell(x,z-240));
         if(!data.visible)continue;
         data.renderOrder=1+distance/480;
-        for(const mesh of Object.values(data.batches)){
+        for(const mesh of data.batchList){
           const fine=mesh===data.batches.fitting || mesh===data.batches.pipe;
-          mesh.visible=mesh.count>0 && (!fine || distance<(quality==='low'?490:890));
+          const limit=fine ? (quality==='low'?490:890) :
+            mesh===data.batches.drum && quality!=='high' ? (quality==='low'?650:950) : horizon;
+          mesh.visible=mesh.count>0 && distance<limit;
+          const extent=mesh.userData.extent;
+          if(mesh.visible && distance>540 && extent){
+            const {min,max}=extent;
+            mesh.visible=intersectsCell((min.x+max.x)/2,(min.z+max.z)/2+world.distance-world.offset,
+              (min.y+max.y)/2,(max.x-min.x)/2,(max.y-min.y)/2,(max.z-min.z)/2);
+          }
         }
       }
       return;
@@ -365,7 +407,7 @@
   }
   const initialMist=weather.uniforms.strengths.value.y;
   function draw() {
-    if (waitingForPreview) return;
+    if (waitingForPreview || document.hidden || chartOpen) return;
     const air=weather.uniforms;
     const front=AfterlightRoute.climate(world,air,locked);
     if(exploring){
@@ -437,16 +479,21 @@
     mirrorTriangles=air.mirrorStrength.value?renderer.info.render.triangles:0;
     renderer.render(scene, camera);
     updateSound(air);
+    navigation?.update(elapsed);
     if(lab && (!relay || relay.started))lab.interior(renderer,air);
     if(pilot){
       pilotEffects(renderer,air,camera,world,pilot.craft,pilotTune,pilotInstruments,cockpitActive?pilotCockpit.eye:null);
       if(cockpitActive && !paused)pilotCockpit.render(renderer);
     }
   }
-  function resize() {
-    renderer.setPixelRatio(Math.min(devicePixelRatio, weather.ratio));
+  function resolution() {
+    const density=exploring ? Math.min(devicePixelRatio,Number(scaleControl.value)||autoScale) : Math.min(devicePixelRatio,weather.ratio);
+    if(renderer.getPixelRatio()!==density)renderer.setPixelRatio(density);
     renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
     viewport.set(canvas.width, canvas.height, 1);
+  }
+  function resize(){
+    resolution();
     camera.aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
     baseFov = setting('fov', camera.aspect < 1 ? 70 : 46, 32, 85);
     camera.fov=baseFov;
@@ -454,8 +501,18 @@
     draw();
   }
   function tick(now) {
+    if(document.hidden || paused || chartOpen)return;
+    const cap=exploring?Number(frameLimit.value):0;
+    if(cap){
+      // Keep a deadline independent of refresh rate. Simulate all elapsed
+      // time at the controller's fixed step on the next presented frame.
+      if(now+.5<nextFrame){frame=requestAnimationFrame(tick);return;}
+      const interval=1000/cap;
+      nextFrame=nextFrame && now-nextFrame<interval ? nextFrame+interval : now+interval;
+    }
     if (previous !== undefined) {
       const dt = Math.min((now - previous) / 1000, .1);
+      if(exploring)adapt(now,dt,cap);
       if(!lab?.frozen)elapsed += dt;
       if(relay && !relay.started)world.advance(dt,1.25*Math.exp(-elapsed/85));
       else if(lab){
@@ -495,11 +552,13 @@
   }
   function updatePlayback() {
     cancelAnimationFrame(frame);
+    samples=misses=windowStart=0;
+    nextFrame=0;
     previous = undefined;
     pause.textContent = paused ? 'Resume' : 'Pause';
     pause.setAttribute('aria-label',pause.textContent);
-    AfterlightAudio.playback(!paused && !waitingForPreview);
-    if (!waitingForPreview && !paused && !document.hidden) frame = requestAnimationFrame(tick);
+    AfterlightAudio.playback(!paused && !waitingForPreview && !document.hidden && !chartOpen);
+    if (!chartOpen && !waitingForPreview && !paused && !document.hidden) frame = requestAnimationFrame(tick);
   }
 
   if (params.has('debug')) {
@@ -513,7 +572,7 @@
       },
       stats() {
         const { memory, render, programs } = renderer.info;
-        return { grid:world.stats?.(), broadcast:AfterlightAudio.broadcast(),
+        return { navigation:navigation?.stats(), grid:world.stats?.(), broadcast:AfterlightAudio.broadcast(),
           speakers:world.slots.filter(slot=>slot.data.broadcast).map(({id,data})=>({
             region:data.broadcast.region, distance:id*AfterlightWorld.length+data.broadcast.d
           })), region:exploring?world.region:locked?previewKey:AfterlightRoute.region(world.distance), salvage:weather.uniforms.salvage.value, camera:pilot?(cockpitActive?'cockpit':'chase'):undefined, lab:lab?.stats(), particles:weather.particleCounts(), pilot: pilot?.stats(), whiteout:weather.uniforms.winter.value, reclaimed: weather.uniforms.reclaimed.value, dust: weather.uniforms.dust.value, district: weather.uniforms.district.value, seed, speed, quality, elapsed, fov: camera.fov, distance: world.distance, sections: world.slots.length,
@@ -529,7 +588,7 @@
     relay?.pause(paused);
     if(paused){
       FlightInterface.paused();
-      draw();
+      if(!exploring)draw();
     }
     updatePlayback();
   });

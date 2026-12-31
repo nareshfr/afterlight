@@ -1,0 +1,27 @@
+#flight-budget label{display:flex;justify-content:space-between;align-items:center;min-height:38px;font-size:14px}
+#flight-budget select{font:inherit;background:#152637;color:var(--optical-white);border:1px solid var(--optical-edge);padding:4px 8px;border-radius:6px}
+#flight-budget input{accent-color:var(--optical-light);width:18px;height:18px}
+#flight-radar{position:fixed;left:clamp(14px,3vw,60px);top:78px;width:clamp(120px,18vh,168px);padding:0;border:0;background:none;z-index:3;color:var(--optical-white);text-shadow:0 1px 3px #001019}
+#flight-radar canvas{display:block;width:100%;aspect-ratio:1/1.14;height:auto}
+#flight-radar span{font:10px var(--optical-display);color:var(--optical-light);letter-spacing:.06em}
+body:has(dialog[open]) #flight-radar{display:none}
+#flight-map{padding:0;border:0;margin:auto;position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:radial-gradient(ellipse at center,#102635e8,#06101cf5);color:var(--optical-white);overflow:hidden}
+#flight-map::backdrop{background:#08182744}
+#flight-map canvas{position:absolute;inset:0;width:100%;height:100%}
+#flight-map header,#map-close,#flight-map footer{position:absolute;top:5vh;left:4vw}
+#flight-map header small,#map-readout{font:12px var(--optical-display);letter-spacing:.07em;color:var(--optical-light)}
+#flight-map h2{font:clamp(22px,2.5vw,42px) var(--optical-display);margin:8px 0}
+#flight-map header p{font:14px Geist,sans-serif;color:#ffc684;margin:0}
+#flight-map footer{top:auto;bottom:5vh;right:4vw;display:flex;justify-content:space-between;align-items:center}
+#flight-map button{font:15px Geist,sans-serif;border:1px solid var(--optical-edge);background:#142a3bea;border-radius:8px;color:var(--optical-white);min-width:42px;min-height:42px;padding:6px 14px}
+#flight-map button:hover,#flight-map button:focus-visible{background:var(--optical-light);color:#0b2131}
+#flight-map button:disabled{opacity:.48}
+#flight-map #map-close{right:4vw;left:auto}
+@media(max-width:759px),(max-height:520px){
+  #flight-map header,#flight-map #map-close{top:12px}
+  #flight-map footer{bottom:12px}
+  #flight-map button{padding:4px 8px;font-size:13px}
+  #flight-map h2{margin:3px 0;font-size:18px}
+  #flight-map header p,#map-readout{font-size:11px}
+  #flight-radar{width:104px;top:56px}
+}
