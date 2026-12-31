@@ -11,8 +11,8 @@ const labPresets = [
   {name:'Cockpit'},
   {name:'Distant chase',distance:31,height:5.2,yaw:0,pitch:8,fov:51}
 ];
-function labDefaults(){
-  return {width:0,retraction:100,preset:7,damping:5,lag:.22,pullback:2.8,maxSpeed:120,power:17,brake:33,
+function labDefaults(exploring=false){
+  return {...(exploring?{turnRate:95,grip:4,assist:.35,climbRate:48,liftAccel:82}:{}),width:0,retraction:100,preset:7,damping:5,lag:.22,pullback:2.8,maxSpeed:120,power:17,brake:33,
     rise:1.7,fall:3.4,coast:.03,steering:1,sideLimit:19,sidePower:39,sideDamping:3.6,
     range:22,routeBank:1,banking:38,recovery:5,rollFollow:.16,speedFov:6,
     canopyFovGain:10,buffet:.55,airflow:1,
@@ -172,9 +172,11 @@ function poseAfterlightChase(T,camera,craft,world,lead,current,config,heading,sl
   const lag=clamp(current.lag,7.8-radius,radius-7.8);
   const dz=Math.cos(angle)*radius, dx=Math.sin(angle)*radius-lag;
   // Keep the camera inside the generator's reserved route envelope.
-  const corridor=world.point(lead-dz);
+  const corridor=config.turnRate ? null : world.point(lead-dz);
   const height=(current.height-(manual ? .55*speed : 0))*fit-Math.sin(slope)*Math.cos(current.yaw*rad)*radius;
-  camera.position.set(clamp(craft.position.x+dx,corridor.x-27.5,corridor.x+27.5),
+  if(!corridor){
+    camera.position.set(craft.position.x+dx,craft.position.y+height,craft.position.z+dz);
+  }else camera.position.set(clamp(craft.position.x+dx,corridor.x-27.5,corridor.x+27.5),
     clamp(craft.position.y+height,corridor.y-20,corridor.y+20),craft.position.z+dz);
   const separation=Math.hypot(camera.position.x-craft.position.x,dz);
   camera.lookAt(craft.position.x,craft.position.y+Math.tan((current.pitch+(manual ? .63*speed : 0))*rad)*separation,craft.position.z);
@@ -188,10 +190,11 @@ function poseAfterlightChase(T,camera,craft,world,lead,current,config,heading,sl
   camera.updateProjectionMatrix();
 }
 
-function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weather,relay=null){
-  const config=labDefaults();
+function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weather,relay=null,exploring=false){
+  const config=labDefaults(exploring);
   if(relay)config.maxSpeed=relay.terminal;
-  const flight=manualFlight(world,config), {state,held}=flight;
+  const flight=exploring ? explorationFlight(THREE,world,config) : manualFlight(world,config);
+  const {state,held}=flight;
   const view=()=>config.views[config.preset===6?0:config.preset-1];
   const effects=createLabEffects(THREE,weather.quality);
   craft.installSignals();
@@ -220,13 +223,20 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
   const choices=get('district'), presets=get('camera');
   for(const [id,item] of Object.entries(afterlightDistricts))choices.add(new Option(item.label,id));
   choices.add(new Option('Automatic route','route'));
+  if(exploring){
+    choices.parentElement.style.display='none';
+    panel.querySelector('strong').textContent='Midnight · Free flight';
+    panel.querySelector('p').textContent='W/S drive and brake · A/D turn · Space/Ctrl climb and dive · C camera · R reset · Esc pause';
+  }
   choices.value=district;
   choices.onchange=()=>{
     const url=new URL(location.href);
     url.searchParams.set('test-district',choices.value);
     location.assign(url);
   };
-  labPresets.forEach((p,i)=>presets.add(new Option((i+1)+' · '+p.name,i+1)));
+  labPresets.forEach((p,i)=>{
+    if(!exploring || i>=5)presets.add(new Option((i+1)+' · '+p.name,i+1));
+  });
   const fields=[
     'Vehicle',['width','Width +%',0,35,1],['retraction','Gear in %',0,100,1],
     'Physics',['maxSpeed','Terminal m/s',45,135,1],['power','Accel m/s²',5,30,1],
@@ -248,6 +258,12 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
     ['blur','Motion blur',0,1.5,.05],['glass','Windshield',0,1.5,.05],
     'Propulsion',['vertical','Lift',0,1.6,.05],['rear','Drive',0,1.6,.05],['length','Trail',.25,1.8,.05]
   ];
+  if(exploring){
+    const from=fields.findIndex(field=>field[0]==='steering');
+    const end=fields.findIndex(field=>field[0]==='banking');
+    fields.splice(from,end-from,['turnRate','Yaw °/s',50,150,1],['grip','Turn grip',2,9,.1],
+      ['assist','Cruise assist',0,1,.05],['climbRate','Climb speed',15,80,1],['liftAccel','Lift accel',30,160,1]);
+  }
   let section;
   const sliders=[];
   for(const field of fields){
@@ -255,7 +271,8 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
       section=document.createElement('details');
       section.innerHTML='<summary>'+field+'</summary>';
       get('sliders').append(section);
-      if(field==='Vehicle'){
+      if(exploring && field==='Physics')section.open=true;
+      if(field==='Vehicle' && !exploring){
         section.open=true;
         const old=document.createElement('button');
         old.textContent='Load 7B settings';
@@ -314,7 +331,7 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
     get('toggle').setAttribute('aria-expanded',!hide);
   };
   get('default').onclick=()=>{
-    Object.assign(config,labDefaults());
+    Object.assign(config,labDefaults(exploring));
     craft.configure(config.width,config.retraction);
     refresh();
   };
@@ -344,6 +361,10 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
     craft.resetThrust();
     freeze(false);
   }
+  if(exploring){
+    get('toggle').click();
+    get('toggle').addEventListener('click',()=>get('toggle').blur());
+  }
   if(relay){
     try{if(localStorage.getItem('afterlight-camera')==='cockpit')select(6);}catch{}
   }
@@ -366,16 +387,23 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
       }
       if(!['w','a','s','d'].includes(e.key.toLowerCase()))return;
     }
-    if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing||e.target.isContentEditable||
+    const movement=exploring && ['a','d','w','s',' ','control'].includes(e.key.toLowerCase());
+    if((e.ctrlKey&&!movement)||e.altKey||e.metaKey||e.isComposing||e.target.isContentEditable||
       e.target.matches?.('input,select,textarea'))return;
     const k=e.key.toLowerCase();
+    if(movement && !isPaused() && !frozen){
+      if(e.target.closest('button') && k===' ')return;
+      e.preventDefault();
+      if(!e.repeat)held.add(k);
+      return;
+    }
     if(e.repeat)return;
     if(k==='escape')pause.click();
     else if(k==='h')get('toggle').click();
     else if(isPaused())return;
     else if(k==='r')reset();
-    else if(k==='c')select(config.preset%7+1);
-    else if(/^[1-7]$/.test(k))select(Number(k));
+    else if(k==='c')select(exploring ? (config.preset===6?7:6) : config.preset%7+1);
+    else if(/^[1-7]$/.test(k) && (!exploring||Number(k)>=6))select(Number(k));
     else if(!frozen&&['a','d','w','s'].includes(k))held.add(k);
     else return;
     e.preventDefault();
@@ -409,7 +437,9 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
     refresh();
   },{passive:false});
 
+  let frameTime=0;
   function step(dt,time){
+    frameTime=dt;
     if(!frozen){
       if(relay){
         relay.tick(dt,state.speed);
@@ -417,9 +447,11 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
         if(relay.locked)release();
       }
       flight.advance(dt,relay?.cruise ?? null,relay?.boostFraction ?? 0);
-      const here=world.point(14), ahead=world.point(24), far=world.point(34);
-      const rise=state.speed**2*(far.y-2*ahead.y+here.y)/100;
-      state.hover=clamp(rise/12-.06*Math.sin(time*1.8),-.55,.55);
+      if(!exploring){
+        const here=world.point(14), ahead=world.point(24), far=world.point(34);
+        const rise=state.speed**2*(far.y-2*ahead.y+here.y)/100;
+        state.hover=clamp(rise/12-.06*Math.sin(time*1.8),-.55,.55);
+      }
       const target=config.cinematic ? FlightInterface.motion*(relay?.locked ? .18 : 1) : 0;
       state.motion+=(target-state.motion)*(1-Math.exp(-dt*6));
       // Let a disabled chase effect skip the framebuffer copy after fading out.
@@ -442,8 +474,13 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
       current[key]+=delta*weight;
     }
     current.far+=((config.preset===7?1:0)-current.far)*weight;
-    current.lag+=(state.sideSpeed*config.lag*(.66+.42*current.speed)-current.lag)*weight;
-    current.lead+=(state.yaw*.42-current.lead)*weight;
+    if(exploring){
+      current.lag=0;
+      current.lead+=(-state.turn*config.lag*.48-current.lead)*weight;
+    }else{
+      current.lag+=(state.sideSpeed*config.lag*(.66+.42*current.speed)-current.lag)*weight;
+      current.lead+=(state.yaw*.42-current.lead)*weight;
+    }
     current.roll+=(state.bank-current.roll)*weight;
     head.x+=((drag?lookX:0)-head.x)*weight;
     head.y+=((drag?lookY:0)-head.y)*weight;
@@ -459,18 +496,27 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
     }
   }
   function pose(time){
-    const here=world.point(14), ahead=world.point(24);
-    const heading=-Math.atan(world.point(15).x-here.x);
-    const slope=Math.atan2(ahead.y-here.y,Math.hypot(10,ahead.x-here.x));
+    let heading=state.heading, slope=state.pitch*.65;
     const speed=current.speed;
-    craft.position.set(here.x+state.lateral,here.y-2.35+.09*Math.sin(time*1.8),-world.offset-14);
-    craft.rotation.set(slope+state.pitch+.007*Math.sin(time*1.8),heading+state.yaw,state.bank,'YXZ');
+    if(exploring){
+      craft.position.copy(flight.position);
+      craft.position.z+=world.distance-world.offset;
+      craft.rotation.set(state.pitch,state.heading,state.bank,'YXZ');
+    }else{
+      const here=world.point(14), ahead=world.point(24);
+      heading=-Math.atan(world.point(15).x-here.x);
+      slope=Math.atan2(ahead.y-here.y,Math.hypot(10,ahead.x-here.x));
+      craft.position.set(here.x+state.lateral,here.y-2.35+.09*Math.sin(time*1.8),-world.offset-14);
+      craft.rotation.set(slope+state.pitch+.007*Math.sin(time*1.8),heading+state.yaw,state.bank,'YXZ');
+    }
     craft.visible=config.preset!==6;
     if(!craft.visible){
       const open=Math.max(weather.uniforms.dust.value,weather.uniforms.winter.value);
       cockpit.pose(camera,craft,config,state,head,speed*(1+.12*open),relay?.locked,current.load);
     }else{
-      poseAfterlightChase(THREE,camera,craft,world,14,current,config,heading,slope,speed,state.throttle);
+      poseAfterlightChase(THREE,camera,craft,world,14,current,config,
+        heading,slope,speed,state.throttle);
+      if(exploring)flight.cameraArm(camera,craft,frameTime);
     }
     // Continuous sub-pixel buffeting. No random frame impulses or horizon roll.
     if(config.preset===6||config.preset===7){
@@ -481,8 +527,8 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
     }
   }
   function interior(renderer,air){
-    effects(renderer,air,camera,world,craft,config,state,craft.visible?null:cockpit.eye);
-    if(!craft.visible && !isPaused())cockpit.render(renderer);
+    effects(renderer,air,camera,world,craft,config,state,config.preset===6?cockpit.eye:null);
+    if(config.preset===6 && !isPaused())cockpit.render(renderer);
   }
   return {craft,step,pose,interior,reset,
     prepare(renderer){cockpit.prepare(renderer);effects.prepare(renderer,camera);},

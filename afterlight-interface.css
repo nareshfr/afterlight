@@ -109,7 +109,7 @@ dd{margin:.12em 0;font-size:clamp(1.35rem,2.3vw,3rem);letter-spacing:-.04em}
 #flight-speed small:first-of-type{display:inline;margin-left:.36rem}
 .thrust{height:6px;background:#ffffff40;margin:10px 0 6px;transform:skewX(-22deg);mask-image:repeating-linear-gradient(90deg,#000 0 4%,transparent 4% 5%)}
 .thrust i{display:block;background:var(--amber);width:var(--power);height:100%;transition:width .125s linear}
-body[data-mode=lab] .preview-controls{left:var(--edge);right:auto}
+body:is([data-mode=lab],[data-mode=explore]) .preview-controls{left:var(--edge);right:auto}
 #lab-meter,#flight-lab{font-family:Plex,monospace;color:var(--paper)}
 
 /* Shared receiver. The small notch is kept outside the type measure. */

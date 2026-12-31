@@ -11,12 +11,13 @@
   }
   const checkpoints = params.get('mode') === 'play';
   const playing = params.get('mode') === 'typing';
-  const manual = checkpoints || flightLabEnabled && params.get('mode') === 'lab';
+  const exploring = flightLabEnabled && params.get('mode')==='explore';
+  const manual = exploring || checkpoints || flightLabEnabled && params.get('mode') === 'lab';
   const startId = params.get('start-district');
   const routeStart = Object.hasOwn(AfterlightRoute.starts, startId) ? AfterlightRoute.starts[startId] : 0;
   const entry = playing ? null : params.get('district');
   const requested = params.get('test-district') ?? entry;
-  const previewKey = checkpoints ? 'route' : manual && requested!=='route' && !Object.hasOwn(afterlightDistricts, requested) ? 'holographic' : requested;
+  const previewKey = exploring ? 'midnight' : checkpoints ? 'route' : manual && requested!=='route' && !Object.hasOwn(afterlightDistricts, requested) ? 'holographic' : requested;
   const locked = !playing && Object.hasOwn(afterlightDistricts, previewKey)
     ? afterlightDistricts[previewKey] : null;
   const holographic = !locked || locked.holographic;
@@ -95,6 +96,7 @@
   }
   const matrix = new T.Matrix4(), pitch = new T.Matrix4(), size = new T.Vector3(), tint = new T.Color();
   function rebuild(group, path, random, section) {
+    if(exploring)group.solids=[];
     const batches = Object.values(group.batches);
     for (const mesh of batches) mesh.count = 0;
     group.lamps.length = group.effects.length = 0;
@@ -111,6 +113,9 @@
       if (tilt) matrix.multiply(pitch.makeRotationZ(tilt));
       matrix.scale(size.set(w, h, depth)).setPosition(x, y, -d);
       mesh.setMatrixAt(mesh.count, matrix);
+      if(exploring && kind!=='light' && kind!=='ring'){
+        group.solids.push(explorationCollider(T,mesh.geometry,matrix,section));
+      }
       if(kind==='sand')mesh.setColorAt(0,tint.setRGB(0,0,0));
       else mesh.setColorAt(mesh.count,tint.setHex(color));
       // The Amber generator emits terrain first. First major collapse
@@ -223,11 +228,15 @@
     applyPilotCamera();
   }
   const relay = checkpoints ? createCategoryRelay(T,scene,world,params.has('debug'),()=>paused,AfterlightAudio.cue) : null;
-  const lab = manual ? createFlightLab(createAfterlightVehicle(T,weather),camera,world,canvas,pause,previewKey,()=>paused,weather,relay) : null;
+  const lab = manual ? createFlightLab(createAfterlightVehicle(T,weather),camera,world,canvas,pause,previewKey,()=>paused,weather,relay,exploring) : null;
   if(lab){
     lab.craft.visible=true;
     scene.add(lab.craft);
     lab.prepare(renderer);
+    if(exploring){
+      FlightInterface.setRestart(()=>{lab.reset();paused=false;updatePlayback();});
+      FlightInterface.notice('W / S speed · A / D turn · Space / Ctrl altitude · H tune');
+    }
   }
   let bank=0, followSpeed=0, drift=0, priorLift=0, climb=0, baseFov=46;
   let frame = 0;

@@ -77,7 +77,10 @@ function addAfterlightDistrictLinks() {
     const lab = document.createElement('a');
     lab.href = 'afterlight.html?mode=lab&test-district=holographic';
     lab.textContent = 'Flight Lab';
-    testing.append(lab);
+    const explore=document.createElement('a');
+    explore.href='afterlight.html?mode=explore';
+    explore.textContent='Midnight · Free flight';
+    testing.append(explore,lab);
   }
   testing.hidden = false;
 }
