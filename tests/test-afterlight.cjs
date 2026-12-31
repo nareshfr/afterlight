@@ -175,7 +175,7 @@ function inspect(group, path, random, id, opening = null, extended = null, deser
     displays.push([name, x, y, d, w, h, yaw]);
   }, opening, extended, desert, reclaimed);
   if (opening && (id===0 || id===1)) {
-    assert.deepEqual(displays.map(d => d[0]), id===0 ? ['vesper','pelagia'] : ['veil']);
+    assert.deepEqual(displays.map(d => d[0]), id===0 ? ['mira','pelagia'] : ['veil']);
   } else assert.ok(displays.length <= 1);
   const authored = { 1: 'aureline', 2: 'concourse', 4: 'verdant', 6: 'orrery' };
   if (authored[id] && !(opening && id===1) && !(extended && route[id])) assert.equal(displays[0]?.[0], authored[id]);

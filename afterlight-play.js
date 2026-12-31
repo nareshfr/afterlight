@@ -13,6 +13,18 @@ const afterlightSignals = [
   ['LOWER TRANSIT','The lift shafts have been sealed. Watch for the guide lamps on the surviving span.']
 ];
 
+const typingIdleKph = 24;
+const typingWpmLimit = 120;
+
+// Correct keystrokes give the biggest gains at a beginner's pace.
+// Stability scales the available thrust above idle.
+function typingSpeedTarget(wpm, stability) {
+  const pace = Math.max(0,Math.min(typingWpmLimit,wpm));
+  const condition = Math.max(0,Math.min(100,stability))/100;
+  return (typingIdleKph + 42*(Math.sqrt(pace+4)-2)*(.55+.45*condition))/3.6;
+}
+const typingFlightMaxSpeed = typingSpeedTarget(typingWpmLimit,100);
+
 function createAfterlightPlay(craft, resetWorld, playback, redraw, switchCamera) {
   const hud=document.querySelector('#pilot-hud');
   const panel=document.querySelector('#pilot-panel');
@@ -26,12 +38,13 @@ function createAfterlightPlay(craft, resetWorld, playback, redraw, switchCamera)
   const title=document.querySelector('#pilot-title');
   const results=document.querySelector('#results');
   const stability=document.querySelector('#pilot-energy');
+  const speedReading=document.querySelector('#pilot-speed');
   title.textContent='Typing flight';
   title.removeAttribute('aria-label');
   restart.hidden=true;
   let status='ready', signal=0, cursor=0, correct=0, errors=0, streak=0;
   let time=0, recent=[], mistake=false, lastGood=0, energy=74, speed=0, lift=0, wpm=0;
-  let startDistance=0, distance=0, throttle=0;
+  let distance=0, throttle=0;
   const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
   const damp=(value,target,dt,tau)=>value+(target-value)*(1-Math.exp(-dt/tau));
   function text() {
@@ -58,7 +71,7 @@ function createAfterlightPlay(craft, resetWorld, playback, redraw, switchCamera)
     if(status!=='paused'){
       FlightInterface.notice('Type the transmission · Backspace corrects');
       AfterlightAudio.cue('radio');
-      startDistance=resetWorld();
+      resetWorld();
       signal=cursor=correct=errors=streak=time=speed=lift=wpm=distance=throttle=0;
       energy=74;
       recent=[];
@@ -139,17 +152,19 @@ function createAfterlightPlay(craft, resetWorld, playback, redraw, switchCamera)
   window.addEventListener('blur',()=>{if(status==='running')toggle();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&status==='running')toggle();});
   document.querySelector('#city').onclick=()=>{if(status==='running')entry.focus();};
-  function update(dt,position) {
-    distance=position-startDistance;
+  function update(dt) {
     if(status!=='running')return 0;
     time+=dt;
     while(recent.length&&recent[0]<time-5)recent.shift();
-    wpm=12*recent.length/Math.min(5,Math.max(2,time));
-    const pace=clamp(wpm/(31+Math.min(15,distance/800)),0,1.65);
-    if(time-lastGood>2.7)energy=Math.max(0,energy-dt*(4+Math.min(3,distance/1200)));
-    const demand=pace*28+(streak>=32?4:0);
-    throttle=demand/(1.65*28+4);
-    speed=damp(speed,9+demand,dt,1.05);
+    const measuredWpm=12*recent.length/Math.min(5,Math.max(2,time));
+    wpm=damp(wpm,measuredWpm,dt,.65);
+    if(time-lastGood>4)energy=Math.max(0,energy-dt*4.5);
+    const target=typingSpeedTarget(wpm,energy);
+    const idle=typingIdleKph/3.6;
+    throttle=(target-idle)/(typingFlightMaxSpeed-idle);
+    speed=damp(speed,target,dt,target>speed?1.05:1.45);
+    const speedLabel=Math.round(speed*3.6)+' km/h';
+    if(speedReading.textContent!==speedLabel)speedReading.textContent=speedLabel;
     lift=damp(lift,clamp((energy-55)*.115,-7,5),dt,1.25);
     const accuracy=Math.round(100*correct/Math.max(1,correct+errors));
     readout.textContent=Math.round(wpm)+' WPM  ·  '+(correct+errors?accuracy:100)+'% accuracy';
@@ -168,6 +183,7 @@ function createAfterlightPlay(craft, resetWorld, playback, redraw, switchCamera)
       visibility();
       return 0;
     }
+    distance+=speed*dt;
     return speed;
   }
   text();

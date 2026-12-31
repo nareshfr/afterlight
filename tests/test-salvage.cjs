@@ -13,7 +13,11 @@ const order=['midnight','holographic','salvage','reclaimed','whiteout','amber'];
 assert.deepEqual(Object.keys(registry).sort(),[...order].sort());
 assert.deepEqual(Object.keys(route.starts),order);
 for(const [district,distance] of Object.entries(route.starts)){
-  assert.equal(route.site(Math.floor(distance/L)).name,district);
+  assert.equal(route.region(distance),district);
+  if(district==='holographic'){
+    assert.equal(route.site(distance/L).name,'midnight');
+    assert.equal(route.site(distance/L+1).section,0);
+  }else assert.equal(route.site(Math.floor(distance/L)).name,district);
 }
 const weights=['district','dust','salvage','reclaimed','winter'];
 function airAt(d,lock){

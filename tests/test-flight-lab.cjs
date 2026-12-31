@@ -5,6 +5,21 @@ const assert=require('node:assert/strict');
 const code=['afterlight-world','afterlight-lab'].map(name=>
   fs.readFileSync(__dirname+'/../'+name+'.js','utf8')).join('\n');
 const [World,defaults,create]=vm.runInNewContext(code+'\n;[AfterlightWorld,labDefaults,manualFlight]');
+// An earned burst adds real speed without W, and brake overrides the burst.
+const boostWorld=World.create(658,()=>({position:{}}),()=>{});
+const boosted=create(boostWorld,{...defaults(),maxSpeed:156});
+boosted.state.speed=80;
+for(let i=0;i<36;i++)boosted.advance(1/60,null,.30);
+assert.ok(boosted.state.travelSpeed>103 && boosted.state.travelSpeed<=104.1);
+assert.ok(boostWorld.distance>105);
+boosted.held.add('s');
+for(let i=0;i<60;i++)boosted.advance(1/60,null,.30);
+assert.ok(boosted.state.travelSpeed<80);
+boosted.held.clear();
+const brakingSpeed=boosted.state.speed;
+boosted.advance(.1,null,.30);
+assert.ok(boosted.state.speed<brakingSpeed);
+
 function fly(rate){
   const world=World.create(658,()=>({position:{}}),()=>{});
   const tune=defaults();

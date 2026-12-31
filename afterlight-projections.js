@@ -36,7 +36,7 @@ function afterlightProjections(T, weather, plate) {
       gl_Position=projectionMatrix*viewMatrix*vec4(point,1.);
     }`;
   const fragmentShader = `
-    uniform float clock, mode;
+    uniform float clock, mode, faceContrast;
     uniform sampler2D art, grain;
     uniform vec3 hue;
     varying vec2 q;
@@ -99,6 +99,11 @@ function afterlightProjections(T, weather, plate) {
       if(mode==3.) mask=smoothstep(0.,.004,edge.x)*smoothstep(0.,.08,edge.y);
       float power=f*mask*pulse*weave*(1.+scan*.13);
       float opacity=mode==1. || mode==2. ? .44*sqrt(max(rgb.r,rgb.b)) : 0.;
+      // Attenuate windows behind Mira's eyes without losing the transparent silhouette.
+      if(faceContrast>0.) {
+        float face=1.-smoothstep(.12,.36,length((q-vec2(.36,.63))*vec2(.88,1.2)));
+        opacity+=faceContrast*face*smoothstep(.01,.11,rgb.r);
+      }
       gl_FragColor=vec4(rgb*power,opacity*power);
     }`;
   function campaign(name, color, copy) {
@@ -106,7 +111,8 @@ function afterlightProjections(T, weather, plate) {
     const hue=new T.Vector3(...color);
     function layer(mode, art, x,y,z,w,h, angle=0) {
       const material=new T.ShaderMaterial({
-        uniforms: { clock:uniforms.clock, grain:uniforms.grain, mode:{value:mode}, hue:{value:hue}, art:{value:art} },
+        uniforms: { faceContrast:{value:name==='mira' && mode===portrait ? .54 : 0},
+          clock:uniforms.clock, grain:uniforms.grain, mode:{value:mode}, hue:{value:hue}, art:{value:art} },
         transparent:true, depthWrite:false, premultipliedAlpha:true, side:T.DoubleSide,
         vertexShader, fragmentShader
       });
@@ -136,7 +142,7 @@ function afterlightProjections(T, weather, plate) {
     }
     const pink=name!=='pelagia';
     const texture=plate(name,name==='nacre'?680:1024,name==='nacre'?1024:1536,()=>{});
-    if(name==='vesper') uniforms.roseMap.value=texture;
+    if(name==='mira') uniforms.roseMap.value=texture;
     if(name==='pelagia') uniforms.tideMap.value=texture;
     if(name==='nacre') uniforms.nacreMap.value=texture;
     layer(pink ? portrait : jelly,texture,0,0,0,1,1);
@@ -147,8 +153,8 @@ function afterlightProjections(T, weather, plate) {
       ctx.fillRect(0,0,1024,256);
       ctx.textAlign='center';
       ctx.fillStyle=pink?'#ffe1f2':'#cffcff';
-      ctx.font=pink?'152px Georgia':'500 126px system-ui';
-      ctx.letterSpacing='43px';
+      ctx.font=name==='mira'?'300 154px system-ui':pink?'152px Georgia':'500 126px system-ui';
+      ctx.letterSpacing=name==='mira'?'64px':'43px';
       ctx.fillText(name.toUpperCase(),532,145);
       ctx.font='500 34px system-ui';
       ctx.letterSpacing='11px';
@@ -156,7 +162,7 @@ function afterlightProjections(T, weather, plate) {
     });
     layer(label,logo,0,-.349,.128,.66,.11);
   }
-  campaign('vesper',[1,.28,.59],'PARFUM DE NUIT');
+  campaign('mira',[1,.28,.59],'STAY A LITTLE LONGER');
   campaign('pelagia',[.12,.81,1],'THE LIVING ARCHIVE');
   campaign('veil',[.75,.35,.76]);
   campaign('chorus',[.63,.41,1]);

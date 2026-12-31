@@ -8,7 +8,7 @@ const AfterlightRoute = (() => {
   const ice = Whiteout.first, dunes = 126, cycle = 160;
   // Representative positions on the continuous route used by the district browser.
   const starts = Object.freeze({
-    midnight: 1960, holographic: 9730, salvage: 23020,
+    midnight: 1960, holographic: (holo-1)*L, salvage: 23020,
     reclaimed: 37240, whiteout: 51220, amber: 64970
   });
   const wrap = i => ((i % cycle) + cycle) % cycle;
@@ -20,6 +20,11 @@ const AfterlightRoute = (() => {
     if (i < ice) return { name:'reclaimed', section:i };
     if (i < dunes) return { name:'whiteout', section:i };
     return { name:'amber', section:i-dunes+AmberExpanse.firstSection };
+  }
+  // Label the approach as Holographic while retaining the original framing towers.
+  function region(distance) {
+    const id=Math.floor(distance/L);
+    return wrap(id)===holo-1 ? 'holographic' : site(id).name;
   }
   function ramp(t) {
     t = Math.max(0,Math.min(1,t));
@@ -50,5 +55,5 @@ const AfterlightRoute = (() => {
     air.districtHue.value=h.hue;
     return locked?ice*L:base-local+ice*L;
   }
-  return {site,climate,cycle,wastes,green,ice,dunes,ramp,starts};
+  return {site,region,climate,cycle,wastes,green,ice,dunes,ramp,starts};
 })();

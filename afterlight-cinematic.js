@@ -10,7 +10,7 @@ function createLabEffects(T,quality){
     image:{value:null}, grain:{value:null}, previousClip:{value:new T.Matrix4()},
     glassRay:{value:new T.Matrix4()}, size:{value:new Float32Array(2)},
     weather:{value:new Float32Array(3)}, time:{value:0}, flow:{value:0},
-    run:{value:0}, rush:{value:0}, exposure:{value:0}, edge:{value:0}, pane:{value:0},
+    run:{value:0}, rush:{value:0}, boostLight:{value:0}, exposure:{value:0}, edge:{value:0}, pane:{value:0},
     car:{value:new T.Vector3()}, glassOrigin:{value:new T.Vector3()}
   };
   const shader=new T.ShaderMaterial({
@@ -25,7 +25,7 @@ function createLabEffects(T,quality){
       uniform mat4 previousClip, glassRay, projectionMatrix;
       uniform vec2 size;
       uniform vec3 weather, car, glassOrigin;
-      uniform float exposure, edge, time, flow, run, pane, rush;
+      uniform float exposure, edge, time, flow, run, pane, rush, boostLight;
 
       // One bead in a sparse subset of cells. Vary size and runoff
       // independently so the remaining drops never form parallel rows.
@@ -113,7 +113,9 @@ function createLabEffects(T,quality){
         rgb=rgb*(1.-min(.65,veil))+tint;
         float fog=abs(edge)*smoothstep(.28,1.,sign(edge)*ndc.x);
         vec3 haze=mix(vec3(.48,.59,.66),vec3(.86,.59,.33),weather.y);
-        gl_FragColor=vec4(mix(rgb,haze,.32*fog),1.);
+        float flank=smoothstep(.44,1.,abs(ndc.x));
+        vec3 thrustLight=vec3(.15,.44,.64)*flank*boostLight*.22;
+        gl_FragColor=vec4(mix(rgb,haze,.32*fog)+thrustLight*(1.-rgb),1.);
       }
     `,defines:quality==='low'?{LOW:1}:{}
   });
@@ -126,11 +128,12 @@ function createLabEffects(T,quality){
     const dt=now-lastTime, run=Math.min(1,state.speed/120);
     const continuous=dt>0 && dt<=.105 && lastView===config.preset && Math.abs(origin-base)<=480;
     const motion=state.motion??1;
-    u.rush.value=motion*T.MathUtils.smoothstep(state.speed,48,150);
+    u.boostLight.value=quality==='low'?0:motion*(state.boostFlash??0);
+    u.rush.value=motion*Math.max(T.MathUtils.smoothstep(state.speed,48,150),.85*(state.boostFlash??0));
     u.exposure.value=config.cinematic && continuous && quality!=='low'
       ? config.blur*motion*Math.min(1.45,(.012+.009*u.rush.value)/dt)
         * (state.travelSpeed===undefined?1:.72)
-        *T.MathUtils.smoothstep(state.speed,32,111):0;
+        *Math.max(T.MathUtils.smoothstep(state.speed,32,111),.6*(state.boostFlash??0)):0;
     if(u.exposure.value){
       shift.makeTranslation(0,0,origin-base);
       u.previousClip.value.copy(previous).multiply(shift).multiply(camera.matrixWorld);
@@ -139,7 +142,7 @@ function createLabEffects(T,quality){
     if(dt>0 && dt<=.105)u.flow.value+=dt*(.010-.066*run*run);
     lastTime=now;origin=base;lastView=config.preset;
     const glass=eye && config.cinematic?config.glass:0;
-    if(!glass && !u.exposure.value && !state.boundary)return;
+    if(!glass && !u.exposure.value && !u.boostLight.value && !state.boundary)return;
     const {width:w,height:h}=renderer.domElement;
     const map=u.image;
     if(!map.value || map.value.image.width!==w || map.value.image.height!==h){

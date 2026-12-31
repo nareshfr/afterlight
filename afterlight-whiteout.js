@@ -15,7 +15,7 @@ const Whiteout = {
     const order=cycle===0?0:Math.floor(r()*4);
     return ['station','span','barrage','collector'][(j+order)%4];
   },
-  build(section,seed,path,block){
+  build(section,seed,path,block,station){
     const site=this.site(section,seed);
     if(!site)return;
     const r=AfterlightWorld.randomStream(seed^219,section);
@@ -194,6 +194,7 @@ const Whiteout = {
     // Long backfilled galleries enter the hillside behind the exposed bays.
     pier('box',x+s*475,y-2,271,1013,153,ash);
     box(x+s*452,y,270,992,6,161,pale);
+    if(site==='station')station?.(x+s*22,y+17,232);
     gallery(x+s*22,y+17,232,114,29);
     gallery(x+s*145,y+42,273,139,58);
     box(x+s*145,y+6,273,127,20,53,steel);

@@ -87,10 +87,10 @@ const AfterlightWorld = (() => {
       const next = Math.floor((offset + delta) / length);
       return at(current + next).path.sample(offset + delta - next * length);
     }
-    function advance(seconds, speed) {
+    function advance(seconds, speed, useScenicPacing = true) {
       const here = point(0), next = point(1);
       const slope = Math.hypot(1, next.x - here.x, next.y - here.y);
-      const pace = .86 + .28 * here.openness;
+      const pace = useScenicPacing ? .86 + .28 * here.openness : 1;
       seek(current * length + offset + seconds * speed * pace / slope);
     }
     seek(initialDistance);

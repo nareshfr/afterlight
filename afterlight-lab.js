@@ -32,16 +32,23 @@ function manualFlight(world,config){
     held.clear();
     Object.assign(state,{speed:0,travelSpeed:0,trip:0,motion:0,throttle:0,braking:0,acceleration:0,lateral:0,sideSpeed:0,
       bank:0,pitch:0,yaw:0,course:(world.point(15).x-world.point(13).x)/2,
-      line:0,boundary:0,routeTurn:0,hover:0});
+      line:0,boundary:0,routeTurn:0,hover:0,boost:0,boostTarget:0,boostFlash:0,boostThrust:0});
     state.travelSlope=state.course;
   }
   reset();
-  function advance(dt, cruise = null){
+  function advance(dt, cruise = null, boost = 0){
     if(dt<=0)return;
     const startTrip=state.trip;
     // Match the previous spatial step limit even at twice the scene speed.
     const steps=Math.ceil(dt*120*travelScale), h=dt/steps;
     const brake=cruise===null && held.has('s');
+    if(boost>0 && state.boost===0){
+      state.boostTarget=Math.min(flightSafetySpeed,state.speed*(1+boost));
+      state.boostFlash=1;
+    }
+    state.boost=boost;
+    if(brake || !boost)state.boostTarget=0;
+    state.boostFlash=Math.max(0,state.boostFlash-dt/(brake?.18:.95));
     const gas=cruise===null ? Number(held.has('w')&&!brake) : Math.max(0,Math.min(1,(cruise-state.speed)/8));
     const steer=cruise!==null ? 0 : Number(held.has('d'))-Number(held.has('a'));
     const damp=(x,target,rate)=>x+(target-x)*(1-Math.exp(-rate*h));
@@ -64,7 +71,16 @@ function manualFlight(world,config){
       const torque=.88+.49*spool*spool*(3-2*spool);
       const drive=state.throttle*config.power*torque*(1-ratio*ratio);
       const drag=config.coast*previous*(1-state.throttle)+.034*resistance*previous;
-      const force=drive-drag-state.braking*config.brake;
+      let force=drive-drag-state.braking*config.brake;
+      state.boostThrust=0;
+      if(state.boostTarget>0){
+        const target=Math.min(state.boostTarget,config.maxSpeed*(1-.23*resistance));
+        if(previous<=target){
+          const assist=Math.max(0,10*(target-previous)-force);
+          state.boostThrust=Math.min(1,assist/config.power);
+          force+=assist;
+        }
+      }
       state.speed=Math.max(0,Math.min(flightSafetySpeed,previous+h*Math.max(-config.brake,force)));
       if(state.speed<.01&&!gas)state.speed=0;
       state.acceleration=(state.speed-previous)/h;
@@ -400,7 +416,7 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
         config.maxSpeed=relay.terminal;
         if(relay.locked)release();
       }
-      flight.advance(dt,relay?.cruise ?? null);
+      flight.advance(dt,relay?.cruise ?? null,relay?.boostFraction ?? 0);
       const here=world.point(14), ahead=world.point(24), far=world.point(34);
       const rise=state.speed**2*(far.y-2*ahead.y+here.y)/100;
       state.hover=clamp(rise/12-.06*Math.sin(time*1.8),-.55,.55);
@@ -408,7 +424,7 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
       state.motion+=(target-state.motion)*(1-Math.exp(-dt*6));
       // Let a disabled chase effect skip the framebuffer copy after fading out.
       if(Math.abs(target-state.motion)<.001)state.motion=target;
-      craft.setThrust(state.speed,0,state.hover,0,dt,{...config,...state});
+      craft.setThrust(state.speed,0,state.hover,0,dt,{...config,...state,throttle:Math.max(state.throttle,state.boostThrust)});
     }
     // Interpolate polar coordinates so even a half turn clears the hull.
     const weight=1-Math.exp(-dt*config.damping);
@@ -418,7 +434,7 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
     const load=clamp(state.acceleration/config.power,-.85,1)*state.motion;
     if(!frozen){
       current.load+=(load-current.load)*(1-Math.exp(-dt*3.8));
-      current.speed+=(run*state.motion-current.speed)*weight;
+      current.speed+=((run+.30*state.boostFlash)*state.motion-current.speed)*weight;
     }
     for(const key of ['height','pitch','distance','fov','yaw']){
       let delta=view()[key]-current[key];
@@ -471,6 +487,6 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
   return {craft,step,pose,interior,reset,
     prepare(renderer){cockpit.prepare(renderer);effects.prepare(renderer,camera);},
     get speed(){return state.speed;},get frozen(){return frozen;},
-    get streak(){return config.cinematic?current.speed*config.airflow*(weather.quality==='low'?.65:1):0;},
+    get streak(){return config.cinematic?(current.speed+.48*state.boostFlash*state.motion)*config.airflow*(weather.quality==='low'?.65:1):0;},
     stats:()=>({...state,preset:config.preset,frozen})};
 }

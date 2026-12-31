@@ -204,7 +204,7 @@ function createAfterlightCockpit(T, weather) {
   let last='', nextUpdate=0, lastTime;
   function instruments(state,degrees,now,automatic){
     const speed=Math.round((state.travelSpeed??state.speed)*3.6);
-    const throttle=Math.round(state.throttle*100);
+    const throttle=Math.round(Math.max(state.throttle,state.boostThrust??0)*100);
     const heading=(Math.round(degrees)+360)%360;
     const status=automatic?'AUTOPILOT':state.braking>.15?'BRAKING':
       state.flightWarning ?? '';

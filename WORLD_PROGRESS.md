@@ -794,3 +794,58 @@ The corner district readout now shares the Optical type, ice-blue icon and local
 Button cue gain increased sixfold (+15.6 dB before the existing mixer) in response to the audibility review. Settings and Music clicks measured 0.025–0.029 digital peak on the Interface bus at the default level in Chrome. Interface mute and all ten Node suites passed.
 
 Auto radio opens with a configured M83 recording from After Hours. If the file is unavailable, it starts with the rendered district’s station. After a district change, it uses the new station at the next track boundary. An explicit station choice or Next still takes effect immediately.
+
+## Checkpoint glass and powered boosts
+
+Category Relay and Signal Sequence use translucent smoked glass, separate icons, high-contrast primary hover states and clearer answer choices. High and Medium use a local backdrop blur. Low uses a more opaque tint. The HUD uses subtle edge shading and tight text shadows in place of black patches behind the corner readouts.
+
+Rewards now add real forward thrust at the handoff back to manual flight. The controller targets the current speed plus the earned percentage while respecting the flight cap and lateral boundary. Braking releases the automatic thrust while retaining the earned speed allowance. The launch pulse adds a small lens change, weather streaks, exhaust response and a cool edge highlight at higher graphics settings. Flight Motion scales the optical effects.
+
+Verified in Chrome on the live Holographic and Salvage route. A +30% bonus took the vehicle from approximately 144 to 187 km/h with W released, and braking lowered speed during the same reward. Checked the Accept hover state and both question types. All ten Node suites passed, including an automatic boost and braking regression.
+
+[Trivia](docs/validation/relay-boost/trivia.jpg) · [Signal Sequence](docs/validation/relay-boost/sequence.jpg) · [Accept hover](docs/validation/relay-boost/accept-hover.jpg) · [Salvage HUD](docs/validation/relay-boost/salvage-hud.jpg) · [Boost](docs/validation/relay-boost/boost.jpg)
+
+## Typing Flight speed and stability
+
+Settled speed in km/h is `24 + 42 × (sqrt(WPM + 4) − 2) × (0.55 + 0.45 × stability / 100)`. WPM uses correct characters from the latest five seconds and is capped at 120 for propulsion. Stability scales the speed available above the 24 km/h idle target. The square-root curve gives newer typists larger gains per WPM while keeping 75 and 100 WPM visibly distinct.
+
+| WPM | 100% stability | 80% stability | 50% stability |
+| ---: | ---: | ---: | ---: |
+| 0 | 24 | 24 | 24 |
+| 10 | 97 | 91 | 81 |
+| 20 | 146 | 135 | 118 |
+| 30 | 185 | 170 | 149 |
+| 50 | 249 | 228 | 198 |
+| 75 | 313 | 287 | 248 |
+| 100 | 368 | 337 | 291 |
+| 120 | 408 | 373 | 321 |
+
+Speed eases toward the target, with gentler deceleration than acceleration. Errors cost 5.5 stability points, and every correct character restores 1.35. Stability starts to drain after four seconds without a correct character. The chase transmission displays current speed alongside WPM, accuracy and stability. Cockpit uses the existing AR speed display. Typing Flight uses the same 2× scenery travel factor as Manual Flight, with consistent pacing across districts at a given speed. Results accumulate distance from the indicated speed.
+
+Chrome playtests at 1280 × 720 on High in Midnight (seed 658) reached 142 km/h at approximately 20 WPM and 96% stability, 313 km/h at 75 WPM, and 368 km/h at 100 WPM. Both faster runs settled at 100% stability. A wrong key lowered stability and speed, and Backspace followed by the next correct character began recovery. After 8.4 seconds without input, the vehicle had coasted down to 45 km/h and remained in flight. All 11 Node test files passed.
+
+[20 WPM](docs/validation/typing-speed/20wpm.jpg) · [75 WPM](docs/validation/typing-speed/75wpm.jpg) · [100 WPM](docs/validation/typing-speed/100wpm.jpg)
+
+## Holographic District · Mira
+
+Mira replaces the Vesper fragrance projection with an original companion portrait and “Stay a little longer” lettering. The existing projector drives the wet reflections and pink light. Local opacity around the eyes softens windows visible through the face. [Chrome preview](docs/validation/holographic-mira.jpg)
+
+## District announcements
+
+The four game MP3s from Afterlight-Announcements-Final.zip are embedded byte-for-byte in assets/afterlight-announcements.js for offline playback. Each clip decodes once on approach. WAV masters remain in the archive. The supplied ducking helper runs as a classic script, with the same gain envelope applied to both native file radio decks. Served radio and score share its gain node between Music and Master.
+
+The camera listens to streamed speaker positions. Midnight uses a city fixture with a 35% chance per eligible pass and a ten-minute cooldown. MIRA uses the pink projector with a two-minute cooldown. Salvage uses the loading crane and Whiteout uses a station gallery, each with a 150-second cooldown. A 36-second global interval and one active voice apply across the tab, including reloads. Amber and Reclaimed have no emitters. The manual Holographic start at 9.73 km is already beyond MIRA at 7.10 km. Approach from Midnight or use the direct Holographic preview for that ad.
+
+Announcements defaults to 90% in Settings. Zero silences the channel. Stereo pan, low-pass cutoff and gain follow camera orientation and distance. The lead is based on speed and clip duration, capped at 540 scene metres for the first polar gallery and 1,620 elsewhere. The outer fade ends at 1,830 metres. Relays, pausing, muting and emitter removal fade the voice and release music ducking. No extra echo or interference is applied.
+
+Chrome checks at 1280 × 720 used seed 658, keyboard flight, the checkpoint test control and debug seeks between approaches. MIRA crossed the Midnight boundary at 432 km/h during a radio crossfade. Salvage played in cockpit with music off and stopped on pause. Whiteout played under score in a 513 km/h boosted chase pass. Midnight played on an eligible approach and stayed silent on immediate return. Checked relay interruption, source recycling, master and announcement mute. At close range music gain measured 0.572 at 90% announcements and 0.917 at 35%. The hosted radio recovered to 0.995 after leaving. All twelve Node test files passed. The cooldown test advances a simulated clock. Browser measurements cover digital gain and playback, with speaker listening unverified.
+
+### Announcement playback and Holographic approach
+
+Holographic now launches at route position 6,240, one slab before the concourse. The approach keeps its existing towers. Holding W from hover in Distant Chase revealed MIRA at about five seconds in Chrome with seed 658. Camera, steering and throttle affect the timing. The former 9,730 start placed the player 2,630 scene metres beyond her.
+
+Midnight now plays on the first eligible pass without a random skip. Its ten-minute per-tab cooldown remains. When MIRA follows Hindi, her ad can start two seconds after the Hindi clip ends if the projector is still ahead. Other pairings keep the 36-second global interval. The music duck now reaches 14 dB at full announcement level, about 11.3 dB at the default 90% setting near a source.
+
+Playback retains a fixed world position through slab recycling and uses gradual distance attenuation without a hard cutoff. Natural playback runs to the end of the decoded buffer. Pause, mute, relay interruption and discontinuous seeks still fade the announcement out.
+
+Chrome verification with continuous W input and radio enabled measured each Web Audio source from start to its ended event. Midnight played for 16.13 s, MIRA for 11.29 s, Salvage for 7.85 s and Whiteout for 8.68 s, all within 0.01 s of their decoded durations. A continuous Midnight run played both Hindi and MIRA in sequence. All 12 Node test files passed.

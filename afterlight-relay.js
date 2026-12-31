@@ -115,7 +115,10 @@ function createCategoryRelay(T,scene,world,debug,isPaused,cue=()=>{}){
   ui.id='relay';ui.hidden=true;ui.setAttribute('aria-label','Flight checkpoint');
   ui.innerHTML=`
     <header>
-      <svg class="signal" aria-hidden="true"><use href="#signal"/></svg>
+      <svg class="relay-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path class="relay-question-icon" d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-6l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z M9 9a3 3 0 0 1 6 0c0 1.5-3 2-3 3.5 M12 15h.01"/>
+        <path class="relay-sequence-icon" d="M3 19h4v-4H3z M10 19h4V9h-4z M17 19h4V4h-4z"/>
+      </svg>
       <strong data-title></strong>
       <output data-clock aria-live="off"></output>
     </header>
@@ -184,6 +187,7 @@ function createCategoryRelay(T,scene,world,debug,isPaused,cue=()=>{}){
     ui.className='incoming';phase='offer';station=world.distance+distance;
     remaining=checkpointTuning.offerTime;receipt=0;
     game=rotation.offer();
+    ui.setAttribute('data-kind',checkpointGames[game].questions[0].kind);
     ui.hidden=false;find('offer').hidden=false;form.hidden=true;
     trigger.disabled=true;
     find('title').textContent=checkpointGames[game].name;
@@ -408,7 +412,7 @@ function createCategoryRelay(T,scene,world,debug,isPaused,cue=()=>{}){
     }else if(phase==='recover'&&(remaining-=dt)<=0){
       cooldown();receipt=checkpointTuning.receiptTime;ui.hidden=false;
       ui.className=earned?'reward':'handoff';
-      find('title').textContent=earned?'Speed allowance '+boostText(earned):'Manual flight';
+      find('title').textContent=earned?'Speed boost '+boostText(earned):'Manual flight';
       message.textContent=outcome;
       if(earned){reward=earned;boostTime=earned.seconds;}
       cue(earned?'boost':'release');
@@ -430,6 +434,7 @@ function createCategoryRelay(T,scene,world,debug,isPaused,cue=()=>{}){
     get started(){return phase!=='ready';},
     get locked(){return active()||phase==='recover';},
     get cruise(){return this.locked?cruiseSpeed:null;},
+    get boostFraction(){return phase==='flight' && boostTime>0 ? reward.percent/100 : 0;},
     get terminal(){return checkpointTuning.terminal*(1+blend);}
   };
 }

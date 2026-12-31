@@ -3,7 +3,7 @@
 // Fixed campaign art and layout. Only the installation transforms recycle.
 function afterlightInstallations(T, weather, onReady, holographic) {
   const colors = {
-    vesper: [1.19,.265,.65,398],
+    mira: [1.19,.265,.65,398],
     pelagia: [.09,.73,.95,362],
     veil: [.74,.23,.68,311],
     halcyon: [.13,.69,.94,386],
@@ -346,7 +346,7 @@ function afterlightInstallations(T, weather, onReady, holographic) {
         signColors.value[count].set(r*strength,g*strength,b*strength);
         signRadii.value[count] = radius;
         weather.uniforms.signAxes.value[count].set(Math.cos(source.yaw),-Math.sin(source.yaw),
-          source.name === 'vesper' || source.name === 'nacre' ? source.width : source.name === 'pelagia' ? -source.width : 0);
+          source.name === 'mira' || source.name === 'nacre' ? source.width : source.name === 'pelagia' ? -source.width : 0);
         weather.uniforms.signArt.value[count] = source.name === 'nacre' ? 1 : 0;
         count++;
         if (count === signLocations.value.length) break;

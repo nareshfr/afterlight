@@ -561,13 +561,13 @@ body:is(.manual-cockpit,.pilot-cockpit) #music-panel {
   min-width: min(166px,36vw);
   isolation: isolate;
 }
-:is(#flight-speed,#flight-location)::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: -19px -44px -20px -34px;
-  background: radial-gradient(ellipse,#08121db0 0%,#08121d66 48%,transparent 73%);
-  pointer-events: none;
+/* Keep contrast close to the glyphs instead of painting behind the readouts. */
+:is(#flight-speed,#flight-location) {
+  filter: none;
+  text-shadow: 0 1px 2px #071522,0 0 5px #071522a6;
+}
+body[data-mode="play"]:not(:has(#pilot-panel:not([hidden]))) .scene::after {
+  background: linear-gradient(180deg,#10203555,transparent 18%,transparent 80%,#10203555);
 }
 .speed-reading { display: flex; align-items: baseline; gap: .48em; }
 #speed-value {
@@ -780,7 +780,7 @@ body[data-mode="typing"] #pilot-panel .menu-list :is(button,a):is(:hover,:focus-
 #settings-page .motion input { flex: none; margin: 0; }
 #settings-page .display-settings .audio-mix { margin-top: .6rem; }
 #settings-page .audio-mix label {
-  grid-template-columns: minmax(5.75rem,1fr) minmax(3rem,1.15fr) minmax(2.7rem,max-content);
+  grid-template-columns: minmax(7.7rem,1fr) minmax(3rem,1.15fr) minmax(2.7rem,max-content);
   min-height: 44px;
 }
 #settings-page .audio-mix label + label { border-top: 1px solid #b5d9ee19; }
@@ -860,3 +860,40 @@ body[data-mode="typing"] #pilot-panel:has(#results:not([hidden])) #pilot-instruc
   #results .result-primary { padding-block: 10px; }
   #results > div { padding-block: 8px; }
 }
+
+#relay {
+  background: linear-gradient(145deg,#365773b5,#193046bc 50%,#0b1a2bdc);
+  border: 1px solid #a7d7f457;
+  box-shadow: inset 0 1px 0 #c6e9ff35,0 10px 30px #0a17273b;
+}
+body:not([data-quality="low"]) #relay { backdrop-filter: blur(12px) saturate(116%); }
+body[data-quality="low"] #relay { background: linear-gradient(145deg,#284760ee,#10243af7); }
+#relay .relay-icon {
+  width: 23px;
+  height: 23px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.55;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+#relay .relay-sequence-icon,
+#relay[data-kind="sequence"] .relay-question-icon { display: none; }
+#relay[data-kind="sequence"] .relay-sequence-icon { display: block; }
+#relay :is([data-accept],[data-transmit]):enabled:is(:hover,:focus-visible) {
+  color: #10263b;
+  background: #e5faff;
+}
+#relay [data-choices] button:enabled:is(:hover,:focus-visible) {
+  color: #f4fbff;
+  background: #5379958c;
+  border-color: #b4e4f1;
+}
+
+#pilot-speed {
+  color: var(--optical-white);
+  font: 400 .72rem/1.45 var(--optical-display);
+  white-space: nowrap;
+}
+.pilot-cockpit #pilot-speed { display: none; }

@@ -159,10 +159,10 @@ function createAfterlightVehicle(T, weather) {
   craft.configure();
   // Typing supplies filtered speed error. Manual flight supplies measured
   // longitudinal acceleration and the actual smoothed controls separately.
-  craft.setThrust=(speed,surge,climb,instability,dt,input)=>{
-    const run=Math.min(1,speed/(input ? 120 : 59.2));
+  craft.setThrust=(speed,surge,climb,instability,dt,input,cruiseSpeed=59.2)=>{
+    const run=Math.min(1,speed/(input ? 120 : cruiseSpeed));
     const correction=instability*Math.sin(weather.uniforms.clock.value*9);
-    const acceleration=input ? input.acceleration/input.power : surge*4;
+    const acceleration=input ? Math.min(1.5,input.acceleration/input.power) : surge*4;
     const throttle=input ? input.throttle : Math.max(0,Math.min(1,run+surge*2));
     if(signals && input){
       const lamps=signals.material.uniforms.signals.value;

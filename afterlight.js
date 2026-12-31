@@ -131,10 +131,16 @@
     group.foundation=null;
     if (group.yard) group.yard.visible=false;
     const site=locked ? { name:previewKey, section:locked.section(section) } : AfterlightRoute.site(section);
+    group.broadcast=null;
+    function speaker(x,y,d) {
+      // The first polar gallery sits just 712 m beyond the snow line.
+      const firstStation=site.name==='whiteout' && site.section===Whiteout.first+1;
+      group.broadcast={region:site.name,x,y,d,maxLead:firstStation ? 540 : 1620};
+    }
     if(site.name==='whiteout'){
-      group.foundation=Whiteout.build(site.section,seed,path,place);
+      group.foundation=Whiteout.build(site.section,seed,path,place,speaker);
     } else if(site.name==='salvage'){
-      wastes.build(group,path,section,site.section,!!locked,place,effect);
+      wastes.build(group,path,section,site.section,!!locked,place,effect,speaker);
     } else {
       const neon=site.name==='holographic';
       buildAfterlightCity(path, random, place, (x, y, d) => group.lamps.push({ x, y, d }), site.section, effect,
@@ -142,6 +148,14 @@
         neon ? buildHolographicDistrict : null, neon ? buildHolographicExpansion : null,
         site.name==='amber' ? buildAmberExpanse : null,
         site.name==='reclaimed' ? buildReclaimedDistrict : null);
+      if(neon && displaysEnabled){
+        const mira=group.displays.find(display=>display.name==='mira');
+        if(mira)speaker(mira.x,mira.y,mira.d);
+      }
+      if(site.name==='midnight' && site.section===26){
+        const lamp=group.lamps[0] ?? group.effects.find(effect=>effect.type==='halo');
+        if(lamp)speaker(lamp.x,lamp.y,lamp.d);
+      }
     }
     group.batches.flood.visible = group.batches.flood.count > 0;
     if (group.batches.scrub.count || site.name==='reclaimed') foliage.ensureLeaves();
@@ -202,7 +216,6 @@
     applyPilotCamera();
     pilot.craft.resetThrust();
     world.seek(routeStart);
-    return routeStart;
   }, hold=>{paused=hold;pause.hidden=hold;updatePlayback();},draw,switchPilotCamera) : null;
   if(pilot) {
     scene.add(pilot.craft);
@@ -260,7 +273,7 @@
     const now = performance.now();
     if (now < nextAudioFrame) return;
     nextAudioFrame = now + 48;
-    const region = locked ? previewKey : AfterlightRoute.site(Math.floor(world.distance/AfterlightWorld.length)).name;
+    const region = locked ? previewKey : AfterlightRoute.region(world.distance);
     AfterlightMusic.observeRegion(region);
     if (!AfterlightAudio.ready) return;
 
@@ -288,6 +301,9 @@
     const carrier = air.salvage.value > .15 && air.beamPower.value > .01 ?
       emitter(beam.x-listener.x,beam.y+35-listener.y,beam.z-listener.z,720) : {level:0,pan:0};
     AfterlightAudio.update({
+      world,camera,region,
+      travelSpeed:driver || typist ? (driver ?? typist).speed*AfterlightWorld.manualTravelScale : speed,
+      suppressed:(relay && !relay.started) || driver?.frozen || (typist && typist.status!=='running'),
       drive, cockpit: driver?.preset === 6 || !!(pilot && cockpitActive),
       speed: driver?.speed ?? typist?.speed ?? (relay ? 0 : speed),
       throttle: driver?.throttle ?? typist?.throttle ?? 0,
@@ -322,10 +338,11 @@
       lab.craft.rotation.y=-Math.atan2(gaze.x-here.x,100);
     }
     if(pilot){
-      const speed=pilot.speed(), drive=followSpeed/60;
+      const speed=pilot.speed(), drive=followSpeed/typingFlightMaxSpeed;
       const lead=14+drive*.8, nose=world.point(lead), ahead=world.point(lead+10);
-      const surge=(speed-followSpeed)/60;
+      const surge=(speed-followSpeed)/typingFlightMaxSpeed;
       weather.uniforms.velocity.value=speed;
+      weather.uniforms.streak.value=drive*FlightInterface.motion*(quality==='low'?.65:1);
       pilot.craft.position.set(nose.x,nose.y+pilot.lift()-2.35-drive*.38+.105*Math.sin(elapsed*2),-world.offset-lead);
       weather.uniforms.shipPosition.value.copy(pilot.craft.position);
       pilot.craft.rotation.set(Math.atan2(ahead.y-nose.y,10)*.82+.029*Math.sin(elapsed*.83)-surge*.24+climb*.049,
@@ -390,11 +407,14 @@
         lab.step(dt,elapsed);
         if(relay && Math.floor(elapsed*8)!==Math.floor((elapsed-dt)*8)){
           const state=lab.stats();
-          FlightInterface.instruments(AfterlightRoute.site(Math.floor(world.distance/480)).name,state.trip,state.travelSpeed,state.throttle,state.preset===6,relay.boostLabel);
+          FlightInterface.instruments(AfterlightRoute.region(world.distance),state.trip,state.travelSpeed,Math.max(state.throttle,state.boostThrust),state.preset===6,relay.boostLabel);
         }
       }
-      const velocity=pilot ? pilot.update(dt,world.distance) : speed;
-      if(!paused&&!lab)world.advance(dt,velocity);
+      const velocity=pilot ? pilot.update(dt) : speed;
+      if(!paused&&!lab){
+        const travel=pilot ? velocity*AfterlightWorld.manualTravelScale : velocity;
+        world.advance(dt,travel,!pilot);
+      }
       if(pilot){
         // Follow only relative offsets so rebasing at a slab boundary is instantaneous.
         followSpeed+=(velocity-followSpeed)*(1-Math.exp(-dt*2.1));
@@ -402,7 +422,7 @@
         const instability=1-pilot.stats().energy/100;
         climb+=((rise-priorLift)/Math.max(.001,dt)*.29-climb)*(1-Math.exp(-dt*4));
         priorLift=rise;
-        pilot.craft.setThrust(velocity,(velocity-followSpeed)/60,climb,instability,dt);
+        pilot.craft.setThrust(velocity,(velocity-followSpeed)/typingFlightMaxSpeed,climb,instability,dt,null,typingFlightMaxSpeed);
         if(cameraFade<1){
           cameraFade=Math.min(1,cameraFade+dt/.27);
           if(cameraFade>=.5 && cockpitActive!==cockpitSelected)applyPilotCamera();
@@ -438,7 +458,10 @@
       },
       stats() {
         const { memory, render, programs } = renderer.info;
-        return { region:locked?previewKey:AfterlightRoute.site(Math.floor(world.distance/480)).name, salvage:weather.uniforms.salvage.value, camera:pilot?(cockpitActive?'cockpit':'chase'):undefined, lab:lab?.stats(), particles:weather.particleCounts(), pilot: pilot?.stats(), whiteout:weather.uniforms.winter.value, reclaimed: weather.uniforms.reclaimed.value, dust: weather.uniforms.dust.value, district: weather.uniforms.district.value, seed, speed, quality, elapsed, fov: camera.fov, distance: world.distance, sections: world.slots.length,
+        return { broadcast:AfterlightAudio.broadcast(),
+          speakers:world.slots.filter(slot=>slot.data.broadcast).map(({id,data})=>({
+            region:data.broadcast.region, distance:id*AfterlightWorld.length+data.broadcast.d
+          })), region:locked?previewKey:AfterlightRoute.region(world.distance), salvage:weather.uniforms.salvage.value, camera:pilot?(cockpitActive?'cockpit':'chase'):undefined, lab:lab?.stats(), particles:weather.particleCounts(), pilot: pilot?.stats(), whiteout:weather.uniforms.winter.value, reclaimed: weather.uniforms.reclaimed.value, dust: weather.uniforms.dust.value, district: weather.uniforms.district.value, seed, speed, quality, elapsed, fov: camera.fov, distance: world.distance, sections: world.slots.length,
           visibleSections: world.slots.filter(({data})=>data.visible).length, builds: world.builds, sources: weather.uniforms.signCount.value, ...memory, programs: programs.length, calls: render.calls+mirrorCalls, triangles: render.triangles+mirrorTriangles, mirrorCalls };
       }
     };
@@ -480,7 +503,7 @@
       elapsed=0;
       lab.craft.visible=true;
       relay.start();
-      const region=AfterlightRoute.site(Math.floor(flightStart/AfterlightWorld.length)).name;
+      const region=AfterlightRoute.region(flightStart);
       FlightInterface.instruments(region,0,0,0,lab.stats().preset===6,'');
       FlightInterface.notice('W / S   Speed     A / D   Steer     C   View');
       paused=false;

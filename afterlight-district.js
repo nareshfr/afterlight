@@ -70,7 +70,7 @@ function buildHolographicDistrict({ section, path, mass, box, lit, display, towe
       }
       display(name,x,y,d,width,height,yaw);
     }
-    terrace('vesper',1,380,126,241,-.68,119);
+    terrace('mira',1,380,126,241,-.68,119);
     terrace('pelagia',-1,336,106,190,.32,117);
   } else {
     // High transit line against the far veil, above a much lower empty crossing.

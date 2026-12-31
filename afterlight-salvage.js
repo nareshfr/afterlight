@@ -51,7 +51,7 @@ const SalvageWastes = (() => {
     return {side,ship,plant};
   }
 
-  function works(plan,path,random,place,effect,transition) {
+  function works(plan,path,random,place,effect,transition,depot) {
     const iron=0x414647, steel=0x626462, soot=0x21282a, rust=0x784532, paint=0xad743c;
     const b=(...args)=>place('box',...args), fit=(...args)=>place('fitting',...args);
     const light=(x,y,d,w=2,color=0xffaa52)=>place('light',x,y,d,w,1.25,1.4,color);
@@ -87,6 +87,7 @@ const SalvageWastes = (() => {
       effect('steam',X,H,D,36);
     }
     if(plan.plant==='digger'||plan.plant==='crane'){
+      if(plan.plant==='crane')depot?.(x,y,d);
       const mining=plan.plant==='digger';
       // Twin bogies, slewing ring, counterweight and stayed lattice boom.
       for(const k of [-1,1]){
@@ -498,7 +499,7 @@ function createSalvageWastes(T,weather,quality,shapes,seed){
     yard.add(yard.carrier);
     return yard;
   }
-  function build(group,path,id,index,locked,place,effect){
+  function build(group,path,id,index,locked,place,effect,depot){
     const yard=group.yard ??=allocate(group);
     yard.visible=true;
     const field=SalvageWastes.field(path,id,index,locked,seed);
@@ -528,7 +529,7 @@ function createSalvageWastes(T,weather,quality,shapes,seed){
     if(locked||index>0)place('flood',0,-59,240,3800,1,480,0x485f61);
     const random=AfterlightWorld.randomStream(seed^55289,id);
     const plan=SalvageWastes.plan(seed,id,index);
-    SalvageWastes.works(plan,path,random,place,effect,!locked&&index===0);
+    SalvageWastes.works(plan,path,random,place,effect,!locked&&index===0,depot);
     for(const mesh of yard.piles)mesh.count=0;
     // Jittered cells, with the tangled wrecks concentrated near the flight
     // path. Keep the leading and trailing edges of each group inside its slab.

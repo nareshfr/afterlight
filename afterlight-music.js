@@ -27,6 +27,7 @@ const AfterlightMusic = (() => {
   try { saved = JSON.parse(localStorage.getItem(key)); } catch {}
   let mode = ['score','radio','off'].includes(saved?.mode) ? saved.mode : 'score';
   let station = Object.hasOwn(library.stations,saved?.station) ? saved.station : 'auto';
+  let announcementGain;
   let canPlay = false, paused = false, context, mix, master = .8, volume = .82;
   let district = 'midnight', pendingDistrict, districtSince = 0, climateColor = 0;
   let concentration = false, intensity = 0, observedAt = 0, previousFocus;
@@ -325,16 +326,17 @@ const AfterlightMusic = (() => {
       const trim = Number.isFinite(deck.track.gain) ? Math.max(0,Math.min(1,deck.track.gain)) : .64;
       const level = Math.min(1,deck.weight*trim*pauseGain*concentrationGain);
       if (deck.gain) deck.gain.gain.setTargetAtTime(level,context.currentTime,.045);
-      else deck.media.volume = level*master*master*volume*volume;
+      else deck.media.volume = level*master*master*volume*volume*(announcementGain?.value ?? 1);
     }
     display();
   }
 
   return {
-    attach(ctx,bus) {
+    attach(ctx,bus,duckGain) {
       if (canPlay) return;
       context = ctx;
       mix = bus;
+      announcementGain = duckGain;
       decks.push(makeDeck(),makeDeck());
       canPlay = true;
       step();

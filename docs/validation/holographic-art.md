@@ -2,7 +2,11 @@
 
 Built-in ImageGen output, compressed to JPEG in [the offline asset bundle](../../assets/afterlight-projections.js). The in-world lettering, light and projection effects are rendered separately. These plates are the source artwork. The [review](holographic-review.html) shows the actual scene.
 
-## Vesper
+## Mira
+
+The current rose projection uses an original generated portrait of a fictional companion turning over her shoulder in a translucent violet raincoat. The artwork fades into black at the projector. The game draws “MIRA” and “STAY A LITTLE LONGER” separately.
+
+## Vesper (previous campaign)
 
 Vertical 2:3 premium high fashion photographic art for an original fictional holographic fragrance advertising campaign, isolated photographic portrait on pure pitch black, no lettering. One striking fictional adult woman in her thirties with dark skin and a shaved head in perfect side profile FACING LEFT, eyelids closed, elegant long neck and high sculptural faintly iridescent pleated couture collar covering shoulders to chin. Crown of large translucent delicate pink magnolia flowers and buds sweeping from upper forehead to back of head, fine filaments and beautiful veining, trailing petals dissolve toward the bottom. Exquisite, sculptural, serene, hauntingly melancholy. Very luminous near-white blush pink key light across cheek, lips, brow and eyelids, rich rose pink midtones and ultraviolet lilac-blue rim light, luminous through petals. High contrast, ethereal finely detailed face, entirely duotone in pink and violet, subtle light halation. A single coherent clean silhouette, ENTIRE head, neck, flowers and upper shoulders fit comfortably within frame. Pure black void all around the subject on all four edges for additive projection in a game, lower garment fades into black before the bottom edge. No background scenery, no text, no graphic elements, no frames, no signage, no visible set, no props.
 

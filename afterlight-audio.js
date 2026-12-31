@@ -1,12 +1,11 @@
 'use strict';
 
-// All source material is synthesized locally. Continuous voices are reused
-// across the entire route; only short, bounded feedback sounds allocate nodes.
+// Continuous synthesized voices share the mixer with music and district recordings.
 const AfterlightAudio = (() => {
   const clamp = (x, low = 0, high = 1) => Math.max(low, Math.min(high, x));
-  const volume = {master:.8, music:.86, vehicle:.75, environment:.8, interface:.72};
+  const volume = {master:.8, music:.86, vehicle:.75, environment:.8, announcements:.9, interface:.72};
   // Trim at the bus so saved user volume settings still apply.
-  const trim = {master:1,music:1,vehicle:.24,environment:.17,interface:.30};
+  const trim = {master:1,music:1,vehicle:.24,environment:.17,announcements:.65,interface:.30};
   const storageKey = 'afterlight-audio';
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
@@ -34,6 +33,7 @@ const AfterlightAudio = (() => {
 
   function setVolume(key, value) {
     volume[key] = value;
+    if (!value && (key==='master' || key==='announcements')) graph?.announcements.stop();
     if (graph) smooth(graph.buses[key].gain, trim[key]*value*value, .025);
     AfterlightMusic.levels(volume.master,volume.music);
     for (const input of controls) {
@@ -94,7 +94,10 @@ const AfterlightAudio = (() => {
     limit.attack.value = .004;
     limit.release.value = .16;
     buses.master.connect(limit).connect(output).connect(context.destination);
-    for (const key of ['music','vehicle','environment','interface']) buses[key].connect(buses.master);
+    const musicDuck = createAnnouncementDuck(context);
+    buses.music.connect(musicDuck.node).connect(buses.master);
+    const announcements = createDistrictAnnouncements(context,buses.announcements,volume,musicDuck);
+    for (const key of ['announcements','vehicle','environment','interface']) buses[key].connect(buses.master);
 
     const motion = gain(0), atmosphere = gain(0), duck = gain(1);
     const hull = context.createBiquadFilter();
@@ -138,7 +141,7 @@ const AfterlightAudio = (() => {
     }
 
     return {
-      context, buses, output, motion, atmosphere, duck, hull, noise, grains,
+      context, buses, musicDuck, announcements, output, motion, atmosphere, duck, hull, noise, grains,
       motor:motor(),
       thrust:layer(motion,noise,'bandpass',280,.7,.89,true),
       slip:layer(motion,noise,'bandpass',660,.55,1.25,true),
@@ -157,6 +160,7 @@ const AfterlightAudio = (() => {
     AfterlightMusic.playback(active);
     if (!graph) return;
     const visible = !document.hidden;
+    if (!active || !visible) graph.announcements.stop();
     smooth(graph.motion.gain, Number(active && visible), .075);
     smooth(graph.atmosphere.gain, visible ? active ? 1 : .13 : 0, .16);
     smooth(graph.output.gain, Number(visible), .04);
@@ -168,7 +172,7 @@ const AfterlightAudio = (() => {
     if (!graph) {
       graph = build();
       playback(sceneActive);
-      AfterlightMusic.attach(graph.context,graph.buses.music);
+      AfterlightMusic.attach(graph.context,graph.buses.music,graph.musicDuck.node.gain);
     }
     if (graph.context.state === 'running') {
       if (enable) enable.hidden = true;
@@ -276,13 +280,14 @@ const AfterlightAudio = (() => {
     }
   }
 
-  function update({drive, cockpit, speed, throttle, acceleration, bank, braking,
+  function update({world,camera,region,travelSpeed,suppressed,drive, cockpit, speed, throttle, acceleration, bank, braking,
     winter, dust, reclaimed, salvage, projection, rain, gust, squall, falls, carrier, distance, autopilot}) {
     if (!graph || document.hidden || graph.context.state === 'closed') return;
     const t = graph.context.currentTime;
     if (t-lastUpdate < .045) return;
     lastUpdate = t;
     AfterlightMusic.observe({speed,throttle,winter,projection,dust,autopilot});
+    graph.announcements.update(world,camera,region,travelSpeed,!sceneActive || autopilot || suppressed,cockpit);
     const fast = clamp(speed/105);
     const load = clamp(throttle);
     const surge = clamp(acceleration/13);
@@ -370,5 +375,5 @@ const AfterlightAudio = (() => {
       '#district-choices input,#settings-page input:is([type="radio"],[type="checkbox"]),#flight-motion,#music-panel select'
     )) controlCue('ui-tap');
   });
-  return {cue, playback, update, get ready(){return !!graph;}};
+  return {cue, playback, update, broadcast:()=>graph?.announcements.stats(), get ready(){return !!graph;}};
 })();
