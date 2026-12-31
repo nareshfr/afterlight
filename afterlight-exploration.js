@@ -31,6 +31,8 @@ function explorationFlight(T,world,config){
     nearby.length=0;
     cacheCenter.copy(position);
     for(const {data} of world.slots){
+      if(world.stream && (Math.abs(data.column*480-position.x)>400 ||
+        Math.abs(data.position.z-240-(position.z+world.distance-world.offset))>400))continue;
       for(const box of data.solids){
         if(box.bounds.distanceToPoint(position)<108)nearby.push(box);
       }
@@ -42,13 +44,14 @@ function explorationFlight(T,world,config){
     const p=world.point(14);
     position.set(p.x,p.y-2.35,-start-14);
     velocity.set(0,0,0);
+    world.stream?.(position,velocity,true);
     accumulator=0;
     arm=1;
     cacheCenter.set(Infinity,0,0);
     refresh();
     Object.assign(state,{speed:0,travelSpeed:0,trip:0,throttle:0,braking:0,acceleration:0,
       heading:Math.atan2(p.x-world.point(784).x,770),turn:0,bank:0,pitch:0,yaw:0,hover:0,
-      motion:0,sideSpeed:0,boostFlash:0,boostThrust:0,boundary:0,altitude:position.y,verticalSpeed:0});
+      x:position.x,depth:-position.z,haze:0,motion:0,sideSpeed:0,boostFlash:0,boostThrust:0,boundary:0,altitude:position.y,verticalSpeed:0});
   }
   reset();
 
@@ -79,10 +82,11 @@ function explorationFlight(T,world,config){
     // Keep the entire camera arm within loaded city blocks, even in reverse.
     for(const [axis,low,high] of limits){
       position[axis]=clamp(position[axis],low,high);
-      velocity[axis]=clamp(velocity[axis],-3*(position[axis]-low),3*(high-position[axis]));
+      const rate=world.stream ? (axis==='y'?1.4:.84) : 3;
+      velocity[axis]=clamp(velocity[axis],-rate*(position[axis]-low),rate*(high-position[axis]));
     }
   }
-  const limits=[['x',-360,360],['y',-145,350],['z',-Infinity,-1000]];
+  const limits=world.limits ?? [['x',-360,360],['y',-145,350],['z',-Infinity,-1000]];
   function integrate(h){
     const brake=held.has('s');
     const steer=Number(held.has('d'))-Number(held.has('a'));
@@ -136,6 +140,17 @@ function explorationFlight(T,world,config){
     while(accumulator>=h-1e-10){
       integrate(h);
       accumulator-=h;
+    }
+    if(world.stream){
+      world.stream(position,velocity);
+      state.x=position.x;
+      state.depth=-position.z;
+      let edge=0;
+      for(const [axis,low,high] of limits){
+        const gap=Math.min(position[axis]-low,high-position[axis]);
+        edge=Math.max(edge,1-gap/(axis==='y'?82:360));
+      }
+      state.haze=edge*edge*(3-2*edge);
     }
   }
   // Slab ray test against the same oriented buildings as the hull.

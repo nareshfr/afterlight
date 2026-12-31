@@ -79,6 +79,24 @@ test('announcements follow streamed sites and share cooldowns across restarts', 
   slab.position.z=world.offset>180 ? -480 : 0;
   await approach('midnight');
   assert.equal(starts,3);
+  // Cross a section seam backwards, then move sideways and reverse
+  // the camera. The same fixed speaker should move across the stereo field.
+  world.stream=()=>{};
+  const distance=world.distance;
+  const speaker=distance-world.offset-slab.position.z+slab.broadcast.d;
+  for(let i=0;i<55;i++){
+    world.distance-=10;
+    world.offset=world.distance%480;
+    slab.position.z=world.distance-world.offset-speaker+slab.broadcast.d;
+    camera.position.z=-world.offset;
+    camera.position.x=i*5;
+    camera.matrixWorld.elements[0]=i<40?1:-1;
+    mix.update(world,camera,'midnight',210,false,false);
+    const dx=150-camera.position.x;
+    const expected=.83*dx*camera.matrixWorld.elements[0]/Math.hypot(dx,speaker-world.distance);
+    assert.ok(Math.abs(mix.stats().pan-expected)<1e-6);
+  }
+  assert.equal(starts,3);
   volume.master=0;
   tick();
   assert.equal(mix.stats(),null);

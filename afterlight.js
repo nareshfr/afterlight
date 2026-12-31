@@ -20,7 +20,7 @@
   const previewKey = exploring ? 'midnight' : checkpoints ? 'route' : manual && requested!=='route' && !Object.hasOwn(afterlightDistricts, requested) ? 'holographic' : requested;
   const locked = !playing && Object.hasOwn(afterlightDistricts, previewKey)
     ? afterlightDistricts[previewKey] : null;
-  const holographic = !locked || locked.holographic;
+  const holographic = exploring || !locked || locked.holographic;
   const polar = !locked || locked.whiteout;
   const seed = Math.trunc(setting('seed', 658, 0, 0xffffffff));
   const speed = setting('speed', 24, 1, 120);
@@ -39,7 +39,7 @@
   const quality = Object.hasOwn(Midnight.presets, FlightInterface.quality) ? FlightInterface.quality : 'high';
   document.body.dataset.quality=quality;
   const shapes = afterlightShapes(T,quality);
-  const weather = Midnight.create(T, renderer, scene, viewport, quality, seed);
+  const weather = Midnight.create(T, renderer, scene, viewport, quality, seed, exploring);
   weather.uniforms.chaseView.value=playing||manual?1:0;
   weather.uniforms.strengths.value.set(
     setting('rain', 1, 0, 2), setting('mist', 1, .5, 1.5), setting('glow', 1, 0, 1.5)
@@ -70,7 +70,7 @@
   function allocate() {
     const group = new T.Group();
     group.batches = {};
-    for (const [kind, capacity] of Object.entries(cityCapacity)) {
+    for (const [kind, capacity] of Object.entries(exploring ? MidnightGrid.capacities : cityCapacity)) {
       const material = shapes[kind].attributes.growth ? foliage :
         kind === 'cascade' ? cascade : kind === 'flood' ? flood : kind === 'mask' ? carving :
         kind === 'sand' ? sand : kind === 'light' || kind === 'ring' ? lights : concrete;
@@ -142,7 +142,13 @@
       const firstStation=site.name==='whiteout' && site.section===Whiteout.first+1;
       group.broadcast={region:site.name,x,y,d,maxLead:firstStation ? 540 : 1620};
     }
-    if(site.name==='whiteout'){
+    if(exploring){
+      const display=(...args)=>installations.place(group,...args);
+      buildAfterlightCity(path,random,place,null,section,effect,display,null,null,null,null,
+        tower=>MidnightGrid.layout(seed,group.column,section,tower,place,display,(x,y,d)=>{
+          group.broadcast={region:section===29?'holographic':'midnight',x,y,d,maxLead:1620};
+        }));
+    }else if(site.name==='whiteout'){
       group.foundation=Whiteout.build(site.section,seed,path,place,speaker);
     } else if(site.name==='salvage'){
       wastes.build(group,path,section,site.section,!!locked,place,effect,speaker);
@@ -162,8 +168,8 @@
         if(lamp)speaker(lamp.x,lamp.y,lamp.d);
       }
     }
-    group.batches.flood.visible = group.batches.flood.count > 0;
-    if (group.batches.scrub.count || site.name==='reclaimed') foliage.ensureLeaves();
+    if(!exploring)group.batches.flood.visible = group.batches.flood.count > 0;
+    if (group.batches.scrub?.count || site.name==='reclaimed') foliage.ensureLeaves();
     for (const mesh of batches) {
       if (!mesh.count) continue;
       // A culled batch can be recycled again before it reaches the GPU.
@@ -177,7 +183,7 @@
     }
   }
   const initialDistance = locked?.distance ?? (checkpoints ? 8750 : routeStart);
-  const world = AfterlightWorld.create(seed, allocate, rebuild, initialDistance);
+  const world = (exploring ? MidnightGrid : AfterlightWorld).create(seed, allocate, rebuild, initialDistance);
   let elapsed = 0;
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
   let paused = (checkpoints && preference.matches) || playing || (!manual && preference.matches);
@@ -243,7 +249,34 @@
   let previous;
   // The shared ground and high towers give the instance batches very
   // large bounding spheres. Cull whole 480 m slabs in route space first.
+  const projection=new T.Matrix4();
+  // Clip-space plane test of the whole cell before Three culls individual batches.
+  function intersectsCell(x,z){
+    const m=projection.elements;
+    for(let i=0;i<3;i++)for(let sign=-1;sign<=1;sign+=2){
+      const a=m[3]+sign*m[i],b=m[7]+sign*m[i+4],c=m[11]+sign*m[i+8];
+      if(a*x+b*25+c*z+m[15]+sign*m[i+12]+264*Math.abs(a)+485*Math.abs(b)+268*Math.abs(c)<0)return false;
+    }
+    return true;
+  }
   function visibleSections() {
+    if(exploring){
+      camera.updateMatrixWorld();
+      projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+      for(const {data} of world.slots){
+        const x=data.column*480,z=data.position.z;
+        const distance=Math.hypot(Math.max(0,Math.abs(x-camera.position.x)-264),
+          Math.max(0,Math.abs(z-240-camera.position.z)-268));
+        data.visible=distance<horizon && (distance<540 || intersectsCell(x,z-240));
+        if(!data.visible)continue;
+        data.renderOrder=1+distance/480;
+        for(const mesh of Object.values(data.batches)){
+          const fine=mesh===data.batches.fitting || mesh===data.batches.pipe;
+          mesh.visible=mesh.count>0 && (!fine || distance<(quality==='low'?490:890));
+        }
+      }
+      return;
+    }
     camera.updateMatrix();
     const m = camera.matrix.elements;
     const halfHeight = Math.tan(camera.fov * Math.PI / 360);
@@ -277,12 +310,17 @@
       data.renderOrder = 1 + Math.abs(start + AfterlightWorld.length / 2) / AfterlightWorld.length;
     }
   }
+  let lastRegion='midnight';
   let nextAudioFrame = 0;
   function updateSound(air) {
     const now = performance.now();
     if (now < nextAudioFrame) return;
     nextAudioFrame = now + 48;
-    const region = locked ? previewKey : AfterlightRoute.region(world.distance);
+    const region = exploring ? world.region : locked ? previewKey : AfterlightRoute.region(world.distance);
+    if(exploring && region!==lastRegion){
+      lastRegion=region;
+      FlightInterface.notice(afterlightDistricts[region].label);
+    }
     AfterlightMusic.observeRegion(region);
     if (!AfterlightAudio.ready) return;
 
@@ -325,10 +363,18 @@
       gust: air.wind.value[2], squall: air.squall.value, falls, carrier, distance:world.distance
     });
   }
+  const initialMist=weather.uniforms.strengths.value.y;
   function draw() {
     if (waitingForPreview) return;
     const air=weather.uniforms;
     const front=AfterlightRoute.climate(world,air,locked);
+    if(exploring){
+      const north=world.distance+14-MidnightGrid.exit;
+      const h=holographicClimate(Math.max(0,north));
+      air.district.value=h.strength*AfterlightRoute.ramp((north+840)/960);
+      air.districtHue.value=h.hue;
+      air.strengths.value.y=initialMist*(1+2.3*(lab.stats().haze||0));
+    }
     const cold=air.winter.value;
     air.squall.value=T.MathUtils.smoothstep(Math.sin((world.distance-front)*.0021-1.6)+.23*Math.cos(elapsed*.13),.32,1.2);
     const reservoir=terrain?.(world,cold>0,!!locked);
@@ -467,10 +513,10 @@
       },
       stats() {
         const { memory, render, programs } = renderer.info;
-        return { broadcast:AfterlightAudio.broadcast(),
+        return { grid:world.stats?.(), broadcast:AfterlightAudio.broadcast(),
           speakers:world.slots.filter(slot=>slot.data.broadcast).map(({id,data})=>({
             region:data.broadcast.region, distance:id*AfterlightWorld.length+data.broadcast.d
-          })), region:locked?previewKey:AfterlightRoute.region(world.distance), salvage:weather.uniforms.salvage.value, camera:pilot?(cockpitActive?'cockpit':'chase'):undefined, lab:lab?.stats(), particles:weather.particleCounts(), pilot: pilot?.stats(), whiteout:weather.uniforms.winter.value, reclaimed: weather.uniforms.reclaimed.value, dust: weather.uniforms.dust.value, district: weather.uniforms.district.value, seed, speed, quality, elapsed, fov: camera.fov, distance: world.distance, sections: world.slots.length,
+          })), region:exploring?world.region:locked?previewKey:AfterlightRoute.region(world.distance), salvage:weather.uniforms.salvage.value, camera:pilot?(cockpitActive?'cockpit':'chase'):undefined, lab:lab?.stats(), particles:weather.particleCounts(), pilot: pilot?.stats(), whiteout:weather.uniforms.winter.value, reclaimed: weather.uniforms.reclaimed.value, dust: weather.uniforms.dust.value, district: weather.uniforms.district.value, seed, speed, quality, elapsed, fov: camera.fov, distance: world.distance, sections: world.slots.length,
           visibleSections: world.slots.filter(({data})=>data.visible).length, builds: world.builds, sources: weather.uniforms.signCount.value, ...memory, programs: programs.length, calls: render.calls+mirrorCalls, triangles: render.triangles+mirrorTriangles, mirrorCalls };
       }
     };

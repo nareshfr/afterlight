@@ -81,7 +81,7 @@ function createDistrictAnnouncements(context, bus, volume, duck) {
   function update(world,camera,region,velocity,blocked,cockpit) {
     const delta = world.distance - previousDistance;
     previousDistance = world.distance;
-    if (delta<0 || delta>100 || blocked || !volume.master || !volume.announcements || context.state !== 'running') {
+    if ((world.stream ? Math.abs(delta)>100 : delta<0 || delta>100) || blocked || !volume.master || !volume.announcements || context.state !== 'running') {
       stop(.42);
       return;
     }
@@ -93,13 +93,14 @@ function createDistrictAnnouncements(context, bus, volume, duck) {
       for (const {data} of world.slots) {
         const site = data.broadcast;
         if (!site || attempted.has(site)) continue;
-        const ahead = site.d-data.position.z+listener.z;
+        const dz = site.d-data.position.z+listener.z;
+        const ahead = world.stream ? Math.hypot(site.x-listener.x,site.y-listener.y,dz) : dz;
         const miraApproach = site.region==='holographic' && region==='midnight';
         if (site.region!==region && !miraApproach) continue;
         if (ahead<=0 || ahead>2230) continue;
         prepare(site.region);
         const buffer = buffers.get(site.region);
-        if (!buffer || !(delta>0) || velocity<1) continue;
+        if (!buffer || (!world.stream && !(delta>0)) || velocity<1) continue;
         const lead = Math.min(site.maxLead,Math.max(325,velocity*buffer.duration*.49));
         if (ahead>lead) continue;
         // The two landmarks can be less than 20 seconds apart at cruise.

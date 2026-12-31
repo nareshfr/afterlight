@@ -9,7 +9,7 @@ const Midnight = (() => {
     high:   { ratio: 1.5, shadow: 1536, drops: 16384 }
   };
 
-  function create(T, renderer, scene, viewport, quality, seed) {
+  function create(T, renderer, scene, viewport, quality, seed, freeFlight=false) {
     const settings = presets[quality];
     const key = new T.DirectionalLight(0xc3e6ff, 1);
     key.castShadow = true;
@@ -616,11 +616,17 @@ const Midnight = (() => {
         float speed=(closeDrop ? 12. : 16.)+seed.z*5.;
         float drag=.24+.33*seed.y;
         vec3 falls=vec3(wind.x*drag,-speed*clock,wind.y*drag);
-        vec3 r=mod(seed*size+falls-stable(cameraPosition)+size*vec3(.5,.5,0.),size)
-          -size*vec3(.5,.5,1.);
-        float depth=-r.z/size.z;
+        // Centre the wrapped rain volume ahead of the lens in any heading.
+        // The offset cancels inside each period, so drops stay world anchored.
+        vec3 forward=${freeFlight?' -vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z)':'vec3(0.,0.,-1.)'};
+        vec3 centre=forward*size.z*.5;
+        vec3 local=mod(seed*size+falls-stable(cameraPosition)-centre+size*.5,size)-size*.5;
+        vec3 r=local+centre;
+        float along=dot(r,forward);
+        float depth=along/size.z;
         float fade=smoothstep(.04,.19,depth)*(1.-smoothstep(.8,1.,depth));
-        fade*=1.-smoothstep(.39,.5,max(abs(r.x/size.x),abs(r.y/size.y)));
+        fade*=1.-smoothstep(.39,.5,max(abs(local.x/size.x),abs(local.y/size.y)));
+        if(${freeFlight?'true':'false'})fade*=1.-smoothstep(.4,.5,abs(local.z/size.z));
         vec3 pos=cameraPosition+r;
         vec3 wake=pos-shipPosition;
         float nearHull=chaseView*exp(-dot(wake,wake)*.043);
@@ -632,9 +638,9 @@ const Midnight = (() => {
         float l=(closeDrop ? 1.04 : 2.43)*(.54+seed.y*.76);
         // The upper end is older than the lower end. Project the
         // exposure along the camera tangent to streak past the shoulders.
-        float side=smoothstep(.18,.95,length(r.xy)/max(1.,-r.z));
+        float side=smoothstep(.18,.95,length(r-forward*along)/max(1.,along));
         float sweep=velocity*(closeDrop?.024:.012)*(1.+streak*(.42+.9*side));
-        sweep=min(sweep,-r.z*.46);
+        sweep=min(sweep,max(0.,along)*.46);
         pos+=vec3(-tilt,1.,drag*.09)*l*corner.y;
         pos-=vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z)*sweep*corner.y;
         vec4 view=viewMatrix*vec4(pos,1.);
@@ -813,7 +819,7 @@ const Midnight = (() => {
         gl_FragColor=vec4(power,brightness);
       }`, 20, true);
 
-    let builds = -1;
+    let builds = -1, shadowX, shadowY, shadowZ;
     function update(world, camera, seconds) {
       grading.update(uniforms);
       const green=uniforms.reclaimed.value, yard=uniforms.salvage.value;
@@ -821,15 +827,20 @@ const Midnight = (() => {
       direction.copy(cityKey).multiplyScalar(Math.max(0,1-green-yard-desert))
         .addScaledVector(yardKey,yard).addScaledVector(desertKey,desert)
         .addScaledVector(forestKey,green-snow).addScaledVector(alpineKey,snow).normalize();
-      if (world.builds !== builds || cachedDirection.distanceToSquared(direction)>.00012) {
+      const sx=world.stream?Math.round(camera.position.x/360)*360:0;
+      const sy=world.stream?Math.round(camera.position.y/240)*240:0;
+      const sz=world.stream?world.distance-world.offset:0;
+      if (sx!==shadowX || sy!==shadowY || sz!==shadowZ || world.builds !== builds || cachedDirection.distanceToSquared(direction)>.00012) {
         cachedDirection.copy(direction);
         right.set(direction.z,0,-direction.x).normalize();
         up.crossVectors(direction,right);
-        const centerZ=-480-(world.distance-world.offset);
+        shadowX=sx;shadowY=sy;shadowZ=sz;
+        const targetZ=world.stream?-240:-480;
+        const centerZ=targetZ-(world.distance-world.offset);
         const snap=(coordinate)=>Math.round(coordinate/texel)*texel-coordinate;
-        key.target.position.set(0,0,-480)
-          .addScaledVector(right,snap(right.z*centerZ))
-          .addScaledVector(up,snap(up.z*centerZ));
+        key.target.position.set(sx,sy,targetZ)
+          .addScaledVector(right,snap(right.z*centerZ+right.x*sx+right.y*sy))
+          .addScaledVector(up,snap(up.z*centerZ+up.x*sx+up.y*sy));
         key.position.copy(key.target.position).addScaledVector(direction,1750);
         shadow.needsUpdate = true;
         builds = world.builds;
@@ -893,6 +904,7 @@ const Midnight = (() => {
             continue;
           }
           const mesh = p.type === 'steam' ? steam : glow;
+          if(mesh.count>=mesh.instanceMatrix.count)continue;
           m.makeScale(p.size,p.type === 'beacon' ? -1 : p.type === 'cold' ? 2 : 1,1).setPosition(p.x,p.y,z-p.d);
           mesh.setMatrixAt(mesh.count++, m);
         }

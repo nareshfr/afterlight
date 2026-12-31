@@ -9,7 +9,7 @@ const cityCapacity = {
 
 // X points across the route, d increases along it. Yaw turns a span in
 // plan and tilt inclines a beam in the span's vertical plane.
-function buildAfterlightCity(path, random, block, lamp, section, effect = () => {}, display = () => {}, district = null, expansion = null, desert = null, reclaimed = null) {
+function buildAfterlightCity(path, random, block, lamp, section, effect = () => {}, display = () => {}, district = null, expansion = null, desert = null, reclaimed = null, grid = null) {
   const base = -460, length = AfterlightWorld.length;
   const steel = 0x1d2830, rim = 0x586772, iron = 0x38434a, recess = 0x101921;
   const stone = [0x394852, 0x303b44, 0x48545c, 0x263642, 0x3b4952, 0x504e4a];
@@ -210,6 +210,8 @@ function buildAfterlightCity(path, random, block, lamp, section, effect = () => 
       }
     }
   }
+
+  if(grid)return grid(tower);
 
   // Paired towers have a shared podium and a glazed transfer level.
   function precinct(side, near, d, height) {

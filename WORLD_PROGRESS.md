@@ -860,3 +860,35 @@ The local branch `baseline/pre-exploration` at `befa9f9` preserves the previous 
 - **Limits** — Midnight is still a strip, X ±360, Y −145 to 350 and Z ≤ −1000 in world units. Normal velocity falls near boundaries and padded building faces while tangential motion continues. Oriented boxes approximate solid batches, so irregular shapes can stop the car early. Lights and rings are excluded. An extremely compressed chase arm hides the hull. No free streaming on the lateral axis or new mission logic.
 - **Verification** — Chrome keyboard flight covered low-speed control, climbing from Y 52 to 139, a 36° bank, switching to canopy, diving, braking to rest, ceiling recovery, reset and pause/restart. A sustained run reached 112.68 m/s (406 km/h), slowed to 1.47 m/s at an obstruction and turned back at 58 m/s with decreasing section distance. Automated tests replay identical input at 24/30/60/90/120/144 Hz, check a thin wall at 100 ms updates, reverse travel and reset. These are simulation rates, not a rendering benchmark.
 - [Banked chase](docs/validation/midnight-free-turn.jpg) · [Canopy](docs/validation/midnight-free-cockpit.jpg)
+
+## Phase 2 — Midnight spatial exploration
+
+Local baseline **experimental/midnight-free-flight** at **a7dc7a8**. Open `afterlight.html?mode=explore` or choose Midnight · Free flight from F2. The Phase 1 controls and H tuning remain available. Follow 000° from launch for about 22 seconds at full input to reach the Holographic approach. To explore sideways, brake at a crossing before turning, or rise for about 11 seconds before heading west towards the processing works or east towards the paired towers.
+
+### Space and streaming
+
+The original ten Z slabs had no lateral neighbours, used spline placement and inherited a forward-only rain volume and audio trigger. Only the experiment now uses a 9 × 9 pool of 480-unit cells. Signed integer coordinates and separate layout/detail random streams reproduce towers, bases and bridges. Absolute X stays within ±3360. Render Z rebases every 480 units while collisions, audio sources and the grid retain absolute positions. Generation looks 0.4 seconds ahead, prioritizes nearest cells and typically recycles up to two per frame. Respawn fills missing cells immediately. Whole-cell frustum checks, shared instancing and distance culling of pipes and fittings reduce work. Shadow coverage follows the camera. Rain wraps ahead of the current view in all directions.
+
+The playable envelope is 6720 × 12480 scene units, Y −320 to 620, including the northern approach. At two units per indicated metre this is approximately **3.36 × 6.24 km**, with 470 m of vertical travel. Street axes intersect every 240 indicated metres. Transfer bridges cross at Y −78 and 146. Open air above the highest roofs connects the lower passages. The service floor is at −336. Fog and outward braking increase near the limits. The northern boundary between districts at D 13440 is reversible. Crossing it changes region, audio and climate spatially, and the central avenue leads to the existing MIRA and Pelagia projections. This is a limited Holographic entrance, with no onward progression beyond it. All regular route modes retain their existing generators.
+
+### Validation
+
+- Headless Chrome with Metal on Apple M5, 1280 × 720, seed 658, real keyboard input. The longer run reached 114 m/s, crossed north, reversed past the same projections, climbed to Y 617, reached X −3358 and recovered to −2095, then descended to Y −199 in cockpit view. Another localhost run registered the Hindi PA near its bridge, reversed and returned south in cockpit at 89 m/s, then reset successfully. No browser exceptions or console errors captured. Spatial audio tests verified reverse rebasing and a change of pan across the speaker. No subjective listening test.
+- Two independent 200-seed sweeps gave 200 distinct layouts and matching aggregate digests. Tested crossing lanes at Y 52 and −180. Automated flight covered a street-level right turn and 1500+ units east, northern exit and re-entry, ceiling, floor and side recovery. Colliders matched after unloading and returning. A diagonal stress test brought the total to 938 cell builds with the same 81 groups.
+- Three 6.1 s acceleration runs per setting. Median and p95 are browser animation-frame intervals. Calls and triangles are end samples. Peak cell build includes startup and excludes GPU upload. Baseline used the same timed input and seed on the earlier layout.
+
+| Quality | Median / p95 ms | Calls | Triangles | Peak cell build ms |
+| --- | --- | ---: | ---: | ---: |
+| Phase 1 low | 16.7 / 16.7–16.8 | 69 | 153622 | — |
+| Phase 1 high | 16.7 / 16.7–16.8 | 71 | 178904 | — |
+| Grid low | 16.7 / 16.7–16.8 | 180 | 172442 | 1.4 |
+| Grid medium | 16.7 / 16.7–16.8 | 186 | 183448 | 1.2 |
+| Grid high | 16.7 / 16.7–16.8 | 186 | 197784 | 2.4 |
+
+Chrome's coarse memory estimate increased from 42 to 77 MB. After page changes settled, DevTools reported 17–27 MB used JS heap and 53–54 MB backing storage on the short trials. The separate audio-enabled return run ended at 24 MB heap and 97 MB backing storage. Renderer resources warmed up to 21 geometries and 11 textures. These are short samples, not proof of long-session memory stability. Frame pacing remained display-limited here. Higher draw counts need testing on weaker GPUs.
+
+Reuse the grid scheduler, coordinate transforms and streaming tests elsewhere. Holographic needs multi-cell ownership of unique projections. Salvage needs persistent moving carriers. Reclaimed needs continuous canal heights and reflection bounds. Whiteout and Amber require shared terrain edges and height-aware collision. The current rectangular streets and conservative box collision are prototype limitations.
+
+Design references included [Epic's spatial streaming documentation](https://dev.epicgames.com/documentation/en-us/unreal-engine/world-partition-in-unreal-engine) and [Red Blob Games on seeded map fields](https://www.redblobgames.com/maps/terrain-from-noise/).
+
+[Chase](docs/validation/midnight-grid-bridge.jpg) · [Return](docs/validation/midnight-grid-returned.jpg) · [Lower canyon](docs/validation/midnight-grid-under.jpg) · [Upper air](docs/validation/midnight-grid-west.jpg) · [Northern approach](docs/validation/midnight-grid-crossing.jpg)

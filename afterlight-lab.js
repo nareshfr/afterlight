@@ -225,8 +225,8 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
   choices.add(new Option('Automatic route','route'));
   if(exploring){
     choices.parentElement.style.display='none';
-    panel.querySelector('strong').textContent='Midnight · Free flight';
-    panel.querySelector('p').textContent='W/S drive and brake · A/D turn · Space/Ctrl climb and dive · C camera · R reset · Esc pause';
+    panel.querySelector('strong').textContent='Free flight';
+    panel.querySelector('p').textContent='W/S drive and brake · A/D turn · Space/Ctrl climb and dive · C camera · R reset · Esc pause. Fly north (000°) for Holographic.';
   }
   choices.value=district;
   choices.onchange=()=>{
@@ -492,7 +492,8 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
     }
     if(frames%3===0){
       meter.textContent=Math.round(state.travelSpeed*3.6)+' km/h   ·   '+Math.round(state.throttle*100)+
-        '% throttle   ·   '+state.acceleration.toFixed(1)+' m/s²   ·   '+fps+' FPS'+(frozen?'   ·   Frozen':'');
+        '% throttle   ·   '+(exploring?String((Math.round(-state.heading*180/Math.PI)+360)%360).padStart(3,'0')+'°':
+          state.acceleration.toFixed(1)+' m/s²')+'   ·   '+fps+' FPS'+(frozen?'   ·   Frozen':'');
     }
   }
   function pose(time){
