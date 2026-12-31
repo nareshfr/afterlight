@@ -193,7 +193,14 @@ function poseAfterlightChase(T,camera,craft,world,lead,current,config,heading,sl
 function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weather,relay=null,exploring=false){
   const config=labDefaults(exploring);
   if(relay)config.maxSpeed=relay.terminal;
-  const flight=exploring ? explorationFlight(THREE,world,config) : manualFlight(world,config);
+  function contact(event){
+    window.dispatchEvent(new CustomEvent('afterlight:'+event.type,{detail:{...event}}));
+    if(event.type!=='impact')return;
+    const scrape=event.severity==='scrape';
+    AfterlightAudio.cue(scrape?'scrape':'impact','vehicle',-event.side*.65,.42+.58*event.strength);
+    if(!scrape)FlightInterface.notice(event.severity==='severe'?'Stabilizing':'Impact');
+  }
+  const flight=exploring ? explorationFlight(THREE,world,config,contact) : manualFlight(world,config);
   const {state,held}=flight;
   const view=()=>config.views[config.preset===6?0:config.preset-1];
   const effects=createLabEffects(THREE,weather.quality);
@@ -456,7 +463,9 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
       state.motion+=(target-state.motion)*(1-Math.exp(-dt*6));
       // Let a disabled chase effect skip the framebuffer copy after fading out.
       if(Math.abs(target-state.motion)<.001)state.motion=target;
-      craft.setThrust(state.speed,0,state.hover,0,dt,{...config,...state,throttle:Math.max(state.throttle,state.boostThrust)});
+      const disruption=exploring?state.impact:0;
+      craft.setThrust(state.speed,0,state.hover,disruption,dt,{...config,...state,
+        rear:config.rear*(1-.75*disruption),throttle:Math.max(state.throttle,state.boostThrust)});
     }
     // Interpolate polar coordinates so even a half turn clears the hull.
     const weight=1-Math.exp(-dt*config.damping);
@@ -518,6 +527,11 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
       poseAfterlightChase(THREE,camera,craft,world,14,current,config,
         heading,slope,speed,state.throttle);
       if(exploring)flight.cameraArm(camera,craft,frameTime);
+    }
+    if(exploring && state.impact>.005){
+      const amount=state.motion*(config.preset===6?.55:1);
+      camera.rotateX(-.018*state.impact*amount);
+      camera.rotateZ(.014*state.kick*amount);
     }
     // Continuous sub-pixel buffeting. No random frame impulses or horizon roll.
     if(config.preset===6||config.preset===7){

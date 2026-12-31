@@ -12,22 +12,33 @@ function explorationCollider(T,geometry,matrix,section){
   const bounds=geometry.boundingBox.clone().applyMatrix4(matrix);
   bounds.min.z-=section*AfterlightWorld.length;
   bounds.max.z-=section*AfterlightWorld.length;
-  return {center,axes,half:half.toArray(),bounds};
+  const loft=geometry.userData.loft;
+  if(loft){
+    center.setFromMatrixPosition(matrix);
+    center.z-=section*AfterlightWorld.length;
+    half.setFromMatrixScale(matrix).multiplyScalar(.5);
+  }
+  const drum=geometry.type==='CylinderGeometry' && geometry.parameters.radialSegments===24;
+  return {center,axes,half:half.toArray(),bounds,
+    profile:loft?.levels || (drum?[[0,1],[1,1]]:null),round:loft?.round?20:drum?24:0};
 }
 
-function explorationFlight(T,world,config){
+function explorationFlight(T,world,config,emit=()=>{}){
   const held=new Set(),state={};
   const scale=AfterlightWorld.manualTravelScale;
   const position=new T.Vector3(), velocity=new T.Vector3(), prior=new T.Vector3();
   const offset=new T.Vector3(), ray=new T.Vector3(), cacheCenter=new T.Vector3();
   const nearby=[];
+  const collision=flightContacts(T,position,velocity,nearby,state,config,emit);
+  let builds=-1;
   const rad=Math.PI/180;
   const start=world.distance;
   const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
   const damp=(a,b,rate,h)=>a+(b-a)*(1-Math.exp(-rate*h));
   let arm=1, accumulator=0;
   function refresh(){
-    if(cacheCenter.distanceToSquared(position)<16*16)return;
+    if(builds===world.builds && cacheCenter.distanceToSquared(position)<16*16)return;
+    builds=world.builds;
     nearby.length=0;
     cacheCenter.copy(position);
     for(const {data} of world.slots){
@@ -40,6 +51,7 @@ function explorationFlight(T,world,config){
   }
   function reset(){
     held.clear();
+    collision.reset();
     world.seek(start);
     const p=world.point(14);
     position.set(p.x,p.y-2.35,-start-14);
@@ -55,35 +67,14 @@ function explorationFlight(T,world,config){
   }
   reset();
 
-  // Keep tangential momentum. Limit only the inward component as a surface
-  // approaches, then project any residual penetration out of the padded hull.
-  function contacts(){
-    for(const box of nearby){
-      offset.subVectors(position,box.center);
-      let gap=-Infinity, face=0, sign=1;
-      for(let i=0;i<3;i++){
-        const distance=offset.dot(box.axes[i]);
-        const clearance=Math.abs(distance)-box.half[i]-5;
-        if(clearance>gap){
-          gap=clearance;
-          face=i;
-          sign=distance<0?-1:1;
-        }
-      }
-      if(gap>36)continue;
-      const normal=box.axes[face];
-      const inward=-sign*velocity.dot(normal);
-      if(inward>0){
-        const allowed=Math.max(0,gap)*6;
-        if(inward>allowed)velocity.addScaledVector(normal,sign*(inward-allowed));
-      }
-      if(gap<0)position.addScaledVector(normal,-sign*gap);
-    }
+  function boundary(){
     // Keep the entire camera arm within loaded city blocks, even in reverse.
     for(const [axis,low,high] of limits){
       position[axis]=clamp(position[axis],low,high);
       const rate=world.stream ? (axis==='y'?1.4:.84) : 3;
-      velocity[axis]=clamp(velocity[axis],-rate*(position[axis]-low),rate*(high-position[axis]));
+      // The grid has a solid deck. Let the hull reach it before the hard failsafe.
+      const down=world.stream && axis==='y'?-Infinity:-rate*(position[axis]-low);
+      velocity[axis]=clamp(velocity[axis],down,rate*(high-position[axis]));
     }
   }
   const limits=world.limits ?? [['x',-360,360],['y',-145,350],['z',-Infinity,-1000]];
@@ -91,7 +82,7 @@ function explorationFlight(T,world,config){
     const brake=held.has('s');
     const steer=Number(held.has('d'))-Number(held.has('a'));
     const lift=Number(held.has(' '))-Number(held.has('control'));
-    const gas=held.has('w')&&!brake;
+    const gas=held.has('w')&&!brake && !state.recovery;
     const speed=Math.hypot(velocity.x,velocity.z)/scale;
     const ratio=speed/config.maxSpeed;
     state.throttle=damp(state.throttle,Number(gas),gas?config.rise:brake?12:config.fall,h);
@@ -116,9 +107,9 @@ function explorationFlight(T,world,config){
     velocity.y+=clamp((climb-velocity.y)*5,-response,response)*h;
     prior.copy(position);
     refresh();
-    contacts();
-    position.addScaledVector(velocity,h);
-    contacts();
+    boundary();
+    collision.advance(h);
+    boundary();
     world.seek(-position.z-14);
     state.trip+=position.distanceTo(prior)/scale;
     const horizontal=Math.hypot(velocity.x,velocity.z);
@@ -129,7 +120,7 @@ function explorationFlight(T,world,config){
     state.verticalSpeed=velocity.y;
     state.altitude=position.y;
     const lean=state.turn/rate*Math.min(1,.15+speed/65);
-    state.bank=damp(state.bank,lean*config.banking*rad,config.recovery,h);
+    state.bank=damp(state.bank,lean*config.banking*rad+state.tumble*.16,config.recovery,h);
     const pitch=Math.atan2(velocity.y,Math.max(35,horizontal));
     state.pitch=damp(state.pitch,clamp(pitch,-.45,.45)-.055*state.acceleration/config.power,6,h);
     state.hover=damp(state.hover,clamp((velocity.y-previousY)/(h*config.liftAccel)+.4*velocity.y/config.climbRate,-1,1),8,h);
@@ -173,7 +164,18 @@ function explorationFlight(T,world,config){
         exit=Math.min(exit,Math.max(a,b));
         if(enter>exit)break;
       }
-      if(enter<=exit)safe=enter;
+      if(enter>exit)continue;
+      if(!box.profile){safe=enter;continue;}
+      for(const planes of flightPlanes(T,box)){
+        let lo=enter,hi=exit;
+        for(const {n,limit} of planes){
+          const speed=n.dot(ray),gap=limit+1-n.dot(offset);
+          if(Math.abs(speed)<1e-7){if(gap<0){hi=-1;break;}}
+          else if(speed>0)hi=Math.min(hi,gap/speed);
+          else lo=Math.max(lo,gap/speed);
+        }
+        if(lo<=hi)safe=Math.min(safe,lo);
+      }
     }
     arm=Math.min(safe,damp(arm,1,5,dt));
     camera.position.copy(craft.position).addScaledVector(ray,arm);

@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const code=['assets/three','afterlight-world','afterlight-lab','afterlight-exploration']
+const code=['assets/three','afterlight-world','afterlight-lab','afterlight-contacts','afterlight-exploration']
   .map(name=>fs.readFileSync(__dirname+'/../'+name+'.js','utf8')).join('\n');
 const [T,World,defaults,create,collider]=vm.runInNewContext(code+
   '\n[THREE,AfterlightWorld,labDefaults,explorationFlight,explorationCollider]',{console});

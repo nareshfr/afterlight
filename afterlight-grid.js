@@ -5,7 +5,7 @@
 const MidnightGrid=(()=>{
   const L=AfterlightWorld.length, radius=4, side=2*radius+1;
   const exit=28*L;
-  const limits=[['x',-3360,3360],['y',-320,620],['z',-32.5*L,-6.5*L]];
+  const limits=[['x',-3360,3360],['y',-336,620],['z',-32.5*L,-6.5*L]];
   const capacities={box:320,fitting:12,shaft:10,taper:45,flare:12,citadel:6,
     pyramid:12,drum:48,pipe:16,fin:16,stack:10,light:144};
 

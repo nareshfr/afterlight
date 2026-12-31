@@ -128,6 +128,7 @@ function afterlightShapes(T, quality='high') {
     const geometry = new T.BufferGeometry();
     geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
     geometry.computeVertexNormals();
+    geometry.userData.loft={levels,round};
     return geometry;
   }
   // Concentrate the existing grid around the flight path.

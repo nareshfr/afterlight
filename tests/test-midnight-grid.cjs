@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const code=['assets/three','afterlight-world','afterlight-water','afterlight-grove',
-  'afterlight-architecture','afterlight-lab','afterlight-exploration','afterlight-city','afterlight-grid']
+  'afterlight-architecture','afterlight-lab','afterlight-contacts','afterlight-exploration','afterlight-city','afterlight-grid']
   .map(file=>fs.readFileSync(__dirname+'/../'+file+'.js','utf8')).join('\n');
 const [T,W,G,city,shape,create,config,collider]=vm.runInNewContext(code+
   '\n;[THREE,AfterlightWorld,MidnightGrid,buildAfterlightCity,afterlightShapes(THREE),explorationFlight,labDefaults(true),explorationCollider]',{console,performance});
@@ -48,7 +48,8 @@ console.log('200 distinct layouts, clear crossing streets',require('node:crypto'
 const seed=658;
 const world=G.create(seed,()=>({position:{}}),(data,path,rng,z)=>{
   const blocks=generate(seed,data.column,z,rng);
-  data.solids=blocks.filter(b=>b[0]!=='light').map(b=>solid(b,z));
+  data.solids=blocks.filter(b=>b[0]!=='light').map((b,i)=>
+    Object.assign(solid(b,z),{id:[data.column,z,i].join(':')}));
 },9420);
 const f=create(T,world,config);
 const fly=(seconds,...keys)=>{
@@ -74,9 +75,10 @@ fly(1.93,'a');fly(9,'w');
 assert.ok(f.state.x>-2500);
 f.reset();
 fly(12,'control');
-assert.ok(f.state.altitude>=-320 && f.state.altitude<-319);
+assert.ok(f.state.altitude>-335 && f.state.altitude<-333 && f.state.lastImpact.normalSpeed>15);
+const landed=f.state.altitude;
 fly(2,' ');
-assert.ok(f.state.altitude>-250);
+assert.ok(f.state.altitude-landed>70);
 assert.equal(world.slots.length,81);
 console.log(world.stats());
 
@@ -112,3 +114,26 @@ assert.ok(Math.abs(f.state.depth-9840)<12);
 fly(29/30,'d');
 fly(12,'w');
 assert.ok(f.state.x>1500 && Math.abs(f.state.depth-9840)<35);
+
+// Bank through a clean pass and then hit a different structure. Stream
+// several rows on the approach and release thrust at first contact.
+function encounter(hz){
+  f.reset();
+  f.held.add('w');
+  for(let i=0;i<12*hz;i++){
+    if(i===6*hz)f.held.add('d');
+    if(i===6*hz+hz*8/30)f.held.delete('d');
+    if(f.state.impacts)f.held.delete('w');
+    f.advance(1/hz);
+  }
+  const {impacts,nearMisses,lastPass,lastImpact,recovery}=f.state;
+  assert.equal(impacts,1);
+  assert.equal(nearMisses,1);
+  assert.ok(lastPass.speed>90 && lastPass.clearance>0 && lastPass.clearance<.5);
+  assert.notEqual(lastPass.obstacle,lastImpact.obstacle);
+  assert.equal(lastImpact.severity,'severe');
+  assert.equal(recovery,0);
+  return [lastPass,lastImpact,...f.position.toArray()];
+}
+const run=encounter(30);
+for(const hz of [60,120])assert.deepEqual(encounter(hz),run);

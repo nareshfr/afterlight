@@ -119,6 +119,7 @@
       mesh.setMatrixAt(mesh.count, matrix);
       if(exploring && kind!=='light' && kind!=='ring'){
         const solid=explorationCollider(T,mesh.geometry,matrix,section);
+        solid.id=group.column+':'+section+':'+group.solids.length;
         group.solids.push(solid);
         const {min,max}=solid.bounds;
         if(max.x-min.x>=12 && max.z-min.z>=12 && max.y>-330)group.footprints.push(solid.bounds);
