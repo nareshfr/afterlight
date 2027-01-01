@@ -50,7 +50,29 @@ function createSurveyGround(T,material,plan,seed){
       p.setXYZ(i+stride*j,east,elevation(east,n-L/2+j*step),-j*step);
     }
     p.needsUpdate=true;
-    geo.computeVertexNormals();
+    // Skip coplanar faces where the old relief was z-fighting the
+    // city deck. Preserve the regular lattice for collision sampling.
+    let count=0;
+    for(let i=0;i<indices.length;i+=3){
+      const a=indices[i],b=indices[i+1],c=indices[i+2];
+      if(Math.max(p.getY(a),p.getY(b),p.getY(c))<=-336)continue;
+      geo.index.setX(count++,a);geo.index.setX(count++,b);geo.index.setX(count++,c);
+    }
+    geo.setDrawRange(0,count);
+    geo.index.needsUpdate=true;
+    if(!count){mesh.visible=false;return;}
+    // Central differences include samples outside the cell so shared
+    // edges have identical lighting even when neighbours are recycled.
+    const normals=geo.attributes.normal??new T.Float32BufferAttribute(new Float32Array(stride*stride*3),3);
+    for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){
+      const k=i+stride*j,X=p.getX(k),Z=n-L/2+j*step;
+      const dx=(i?p.getY(k-1):elevation(X-step,Z))-(i<N?p.getY(k+1):elevation(X+step,Z));
+      const dz=(j<N?p.getY(k+stride):elevation(X,Z+step))-(j?p.getY(k-stride):elevation(X,Z-step));
+      const size=Math.hypot(dx,step*2,dz);
+      normals.setXYZ(k,dx/size,step*2/size,dz/size);
+    }
+    geo.setAttribute('normal',normals);
+    normals.needsUpdate=true;
     geo.computeBoundingSphere();
     mesh.computeBoundingSphere();
     group.relief={x:x-L/2,z:-row*L,p};

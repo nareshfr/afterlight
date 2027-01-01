@@ -2,6 +2,15 @@
 
 // World-space fields repeat at whole section boundaries. Keep their phase
 // independent of frame rate, pool index and the floating camera origin.
+// Pausable, seekable fronts. Keep the field continuous across cells and
+// district borders and independent of streaming order and render rate.
+function flightShower(seed,seconds,x,north) {
+  const phase=(seed%997)*.017+1.75+seconds*.049+x*.00042-north*.00026;
+  const moisture=Math.sin(phase)+.32*Math.cos(phase*.63+seconds*.013);
+  const t=Math.min(1,Math.max(0,(moisture-.14)/.82));
+  return t*t*(3-2*t);
+}
+
 const Midnight = (() => {
   const presets = {
     low:    { ratio: .78, shadow: 576, drops: 4096 },
@@ -43,7 +52,7 @@ const Midnight = (() => {
       falls: { value: new Float32Array(12*4) }, heights: { value:new Float32Array(12) },
       fallCount:{value:0},
       salvage:{value:0}, thaw:{value:5000}, dustExit:{value:5000},
-      winter:{value:0}, frostFront:{value:-5000}, squall:{value:0}, highCloud:{value:0},
+      winter:{value:0}, frostFront:{value:-5000}, snowfallWeight:{value:1}, squall:{value:0}, highCloud:{value:0},
       reclaimed: { value: 0 }, reclaimFront: { value: -5000 },
       velocity: { value: 0 }, streak: { value: 0 },
       // xy is integrated drift in metres, z is the current gust, w is liquid precipitation.
@@ -81,7 +90,7 @@ const Midnight = (() => {
       uniform float clock, origin, beamPower, district, districtHue, dust, dustFront, chaseView;
       uniform float velocity, streak, spans[2];
       uniform vec4 wind;
-      uniform float salvage, thaw, dustExit, reclaimed, reclaimFront, winter, frostFront, squall, highCloud;
+      uniform float salvage, thaw, dustExit, reclaimed, reclaimFront, winter, frostFront, squall, highCloud, snowfallWeight;
       uniform vec4 falls[12];
       uniform float heights[12];
       uniform int fallCount;
@@ -144,7 +153,7 @@ const Midnight = (() => {
       float keyVisibility(vec3 p,float spread) {
         vec3 q=(keyMatrix*vec4(p,1.)).xyz;
         float inside=1.-smoothstep(.42,.5,max(abs(q.x-.5),abs(q.y-.5)));
-        inside*=1.-smoothstep(445.,596.,cameraPosition.z-p.z);
+        inside*=1.-smoothstep(445.,596.,${freeFlight?"length(cameraPosition-p)":"cameraPosition.z-p.z"});
         if(inside<=0. || q.z<=0. || q.z>=1.)return .63;
         q.z-=.00034;
         float lit=texture(keyMap,q);
@@ -207,9 +216,23 @@ const Midnight = (() => {
         float curl=textureLod(grain,detail/vec2(7680.,3840.),.52).g;
         return .69*bulk+.31*curl;`}
       }
+      // A single oblique projection collapses to a line when turning along
+      // its tangent. Blend the three faces of a virtual sky dome instead.
+      float skyBank(vec3 p,vec3 ray){
+        ${freeFlight?`
+        vec3 w=ray*ray;
+        w*=w;
+        w/=w.x+w.y+w.z;
+        vec3 q=(p+vec3(3.1,0.,-1.7)*clock)/30720.;
+        q.y*=1.34;
+        float a=textureLod(grain,q.zy,.85).r;
+        float b=textureLod(grain,q.xz,.85).r;
+        float c=textureLod(grain,q.xy,.85).r;
+        return dot(w,vec3(a,b,c));`:'return cloud(p);'}
+      }
       vec3 polarSky(vec3 ray){
         vec3 p=stable(cameraPosition)+ray*2360.;
-        float density=cloud(p);
+        float density=skyBank(p,ray);
         float opening=exp(-3.3*length(ray.xy-vec2(-.31,.21)));
         vec3 grey=mix(vec3(.745,.817,.884),vec3(.397,.529,.665),smoothstep(.01,.52,ray.y));
         vec3 sky=grey+(density-.44)*.44+opening*vec3(.34,.31,.27)+squall*.09;
@@ -260,8 +283,14 @@ const Midnight = (() => {
         float clearSky=(1.-squall)*smoothstep(.27,.72,1.-streamer);
         float beam=exp(-abs(ray.x-.46*ray.y+.38)*5.6)*(highCloud+.62*clearSky);
         mist+=vec3(.22,.16,.086)*beam*smoothstep(.26,.71,humidity);
+        ${freeFlight?`
+        // Match the connected world's actual clip range, including at
+        // full winter where aerial() returns early.
+        depth*=.58+.16*squall;
+        return mix(mix(color,mist,1.-exp(-depth*strengths.y)),sky,
+                   smoothstep(1190.,${AfterlightWorld.horizon}.,d));`: `
         vec3 result=mix(color,mist,1.-exp(-depth*strengths.y));
-        return mix(result,sky,smoothstep(6400.,8550.,d));
+        return mix(result,sky,smoothstep(6400.,8550.,d));`}
       }
       ${AfterlightGrading.shader}
       vec3 amberSky(vec3 direction, float disk) {
@@ -269,15 +298,15 @@ const Midnight = (() => {
         vec3 samplePoint=stable(cameraPosition)+direction*1480.;
         float angle=length(direction-amberSun);
         float halo=exp(-angle*4.6);
-        float clouds=texture2D(grain,vec2(samplePoint.x*.47-samplePoint.y*.14,
-          samplePoint.z+2.1*samplePoint.y)/30720.+vec2(-clock*.00045,0.),1.15).r;
+        float clouds=${freeFlight?"skyBank(samplePoint,direction)":`texture2D(grain,vec2(samplePoint.x*.47-samplePoint.y*.14,
+          samplePoint.z+2.1*samplePoint.y)/30720.+vec2(-clock*.00045,0.),1.15).r`};
         float shroud=smoothstep(.16,.84,clouds);
         // Refract just the solar limb in the moving dust, never the
         // silhouettes or the flight instruments.
         float shimmer=.004*dust*sin(129.*direction.y+clock*2.2+clouds*5.);
         float ember=1.-smoothstep(.013,.029,angle+shimmer);
         vec3 air=mix(vec3(.772,.463,.241),vec3(.292,.163,.109),high);
-        float stream=mix(.5,vaporField(samplePoint),.71);
+        float stream=mix(.5,${freeFlight?"clouds":"vaporField(samplePoint)"},.71);
         float veil=.85+.19*shroud+.11*stream;
         // Forward scattering through thinner patches near the disk.
         halo*=.79+.56*stream;
@@ -291,7 +320,7 @@ const Midnight = (() => {
       vec3 skyColor(vec3 direction) {
         float altitude=smoothstep(-.12,.54,direction.y);
         vec3 p=stable(cameraPosition)+direction*1550.;
-        float overcast=cloud(p);
+        float overcast=skyBank(p,direction);
         vec3 daylight=mix(vec3(.731,.783,.839),vec3(.533,.603,.681),altitude);
         daylight+=vec3(.24,.25,.25)*(overcast-.43);
         if(reclaimed>0.){
@@ -300,6 +329,7 @@ const Midnight = (() => {
           daylight+=vec3(.53,.391,.21)*halo*gap;
         }
         if(winter>0.)daylight=mix(daylight,polarSky(direction),winter);
+        ${freeFlight?'daylight*=1.-.13*(1.-winter);':''}
         if(reclaimed>=1.)return daylight;
         float glow=exp(-3.8*length(direction.xy-vec2(.16,.12)));
         vec3 sky=mix(vec3(.214,.302,.353),vec3(.036,.083,.126),altitude);
@@ -312,7 +342,7 @@ const Midnight = (() => {
         lilac*=mix(vec3(.42,.88,1.03),vec3(1.06,.71,.95),breakLight);
         lilac+=vec3(.105,.015,.048)*glow*breakLight;
         sky=mix(sky,lilac,district);
-        float vapor=vaporField(p);
+        float vapor=${freeFlight?"overcast":"vaporField(p)"};
         float shelf=exp(-abs(direction.y-.09-.15*(overcast-.5))*6.);
         sky+=vec3(.102,.152,.194)*shelf*(vapor-.29)*(1.-district*.48);
         if(salvage>0.){
@@ -320,6 +350,7 @@ const Midnight = (() => {
           vec3 smog=mix(vec3(.63,.70,.658),vec3(.215,.34,.36),altitude);
           smog+=vec3(.46,.42,.33)*(overcast-.5)+vec3(.27,.20,.104)*windowLight;
           smog+=.15*(vapor-.5)*shelf;
+          ${freeFlight?'smog*=.89;':''}
           sky=mix(sky,smog,salvage/max(.001,1.-reclaimed));
         }
         return mix((sky+glow*vec3(.117,.173,.19))*(.913+.163*overcast),daylight,reclaimed);
@@ -535,6 +566,12 @@ const Midnight = (() => {
           optical=mix(optical,smog*strengths.y,salvage);
           mist=mix(mist,mix(vec3(.28,.394,.38),sky,.34+.66*smoothstep(120.,1080.,d)),salvage);
         }
+        ${freeFlight?`
+        // Preserve the local pools but avoid multiplying them by altitude.
+        float transmissionScale=mix(.68+.095*wind.w,.83,amber);
+        transmissionScale=mix(transmissionScale,.49,reclaimed);
+        optical*=mix(transmissionScale,.48,salvage);
+        mist*=1.-.10*max(reclaimed,salvage)*(1.-smoothstep(620.,1510.,d));`:''}
         color=mix(color,mist,1.-exp(-optical));
         if(winter>0.)color=mix(color,frozen,winter);
         return mix(color,sky,smoothstep(${AfterlightWorld.horizon-650}.,${AfterlightWorld.horizon}.,d));
@@ -711,7 +748,7 @@ const Midnight = (() => {
         eye.z-=corner.y*min(travel,max(0.,-eye.z*.17));
         eye.xy+=size*vec2(corner.x-stretch*corner.y,corner.y*(1.+.39*squall));
         flake=2.*corner;
-        opacity=fade*winter*band*(.29+.56*squall)*(1.-.68*highCloud)*(.49+seed*.51)*(closeSnow?1.14:.78);
+        opacity=fade*winter*snowfallWeight*band*(.29+.56*squall)*(1.-.68*highCloud)*(.49+seed*.51)*(closeSnow?1.14:.78);
         gl_Position=projectionMatrix*eye;
       }`,`
       varying vec2 flake;
@@ -828,7 +865,7 @@ const Midnight = (() => {
       }`, 20, true);
 
     let builds = -1, shadowX, shadowY, shadowZ;
-    function update(world, camera, seconds) {
+    function update(world, camera, seconds, climateStart=0) {
       grading.update(uniforms);
       const green=uniforms.reclaimed.value, yard=uniforms.salvage.value;
       const snow=uniforms.winter.value, desert=uniforms.dust.value;
@@ -855,7 +892,7 @@ const Midnight = (() => {
       }
       let count=0;
       for(const {data} of world.slots){
-        if(!data.visible || camera.position.z-data.position.z>1160)continue;
+        if(!data.visible || (!freeFlight && camera.position.z-data.position.z>1160))continue;
         for(const f of data.falls){
           const z=data.position.z+f.z;
           if(freeFlight ? Math.hypot(camera.position.x-f.x,camera.position.z-z)>1120 :
@@ -875,13 +912,21 @@ const Midnight = (() => {
       // Integrate the prevailing wind analytically. No per-frame drift
       // accumulation and no clock multiplied by a changing district weight.
       const gust=Math.sin(.38*seconds)+.52*Math.cos(.73*seconds);
-      const rainWeight=Math.max(0,1-(green+desert+yard))+yard*(.21+.17*Math.sin(world.distance*.003+seconds*.08));
+      const front=freeFlight?flightShower(seed,seconds,uniforms.shipPosition.value.x,world.distance):1;
+      uniforms.snowfallWeight.value=front;
+      const along=world.distance-climateStart;
+      uniforms.squall.value=freeFlight ? front*.8 :
+        T.MathUtils.smoothstep(Math.sin(along*.0021-1.6)+.23*Math.cos(seconds*.13),.32,1.2);
+      const opening=.5+.5*Math.sin(along*.00089+2.36+.32*Math.sin(world.distance*.00032));
+      uniforms.highCloud.value=snow*(1-uniforms.squall.value)*T.MathUtils.smoothstep(opening,.6,.95);
+      const rainWeight=freeFlight?front*(Math.max(0,1-green-desert-yard)+.24*yard+.38*(green-snow)):
+        Math.max(0,1-(green+desert+yard))+yard*(.21+.17*Math.sin(world.distance*.003+seconds*.08));
       const flow=uniforms.wind.value;
       flow[0]=5.2*seconds-3.8*Math.cos(.38*seconds)+Math.sin(.73*seconds);
       flow[1]=-1.7*seconds+2.4*Math.sin(.23*seconds);
       flow[2]=gust;
       flow[3]=rainWeight;
-      snowfall.visible=uniforms.winter.value>0;
+      snowfall.visible=snow*uniforms.snowfallWeight.value>0;
       dustField.visible = desert+yard > 0;
       rain.visible = uniforms.strengths.value.x>0 && rainWeight>0;
       uniforms.beamPower.value = 0;
@@ -891,7 +936,7 @@ const Midnight = (() => {
       for (const p of lamps) p.set(0,-5000,0);
       for (const { data } of world.slots) {
         const z = data.position.z, start = camera.position.z-z;
-        if (!data.visible || start > 1200 || start < -960) continue;
+        if (!data.visible || (!freeFlight && (start > 1200 || start < -960))) continue;
         if (data.lamps.length && start >= -248 && start <= 226) {
           uniforms.apron.value.set(data.apron.x, data.apron.y, z-data.apron.d);
           data.lamps.forEach((p,i) => lamps[i].set(p.x,p.y,z-p.d));
@@ -905,8 +950,9 @@ const Midnight = (() => {
             continue;
           }
           if (p.type === 'beam') {
-            const distance = start+p.d;
-            const strength = (1-T.MathUtils.smoothstep(distance,330,710))*T.MathUtils.smoothstep(distance,-65,85);
+            const distance = freeFlight?Math.hypot(camera.position.x-p.x,start+p.d):start+p.d;
+            const strength = (1-T.MathUtils.smoothstep(distance,330,710))*
+              (freeFlight?1:T.MathUtils.smoothstep(distance,-65,85));
             if (strength > uniforms.beamPower.value) {
               uniforms.beamPower.value = strength;
               beam.set(p.x,p.y,z-p.d);

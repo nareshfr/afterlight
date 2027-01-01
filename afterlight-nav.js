@@ -103,8 +103,11 @@ function midnightNavigation(world,seed,lab,blocked,hold){
         if(!list)continue;
         for(const item of list){
           const {low,high,reach,loft,ground}=item;
+          // A hull resting on the canal is inside the three-unit airframe
+          // margin. Don't let the submerged bed paint over the entire radar.
+          if(ground && high<=altitude)continue;
           if((high<altitude-3?0:low>altitude+3?1:2)!==layer || reach*s<.68 ||
-              (ground && layer===0) || Math.abs(cx-item.x)>r+reach || Math.abs(cy-item.y)>r+reach)continue;
+              Math.abs(cx-item.x)>r+reach || Math.abs(cy-item.y)>r+reach)continue;
           let {x,y,ax,ay,bx,by}=item;
           if(layer===2 && loft){
             const t=Math.max(0,Math.min(1,(altitude-low)/(high-low)));

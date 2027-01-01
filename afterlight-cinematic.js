@@ -158,7 +158,7 @@ function createLabEffects(T,quality){
     u.pane.value=glass;
     const climate=u.weather.value;
     climate[1]=air.dust.value+.14*air.salvage.value;
-    climate[2]=air.winter.value;
+    climate[2]=air.winter.value*(world.plan ? .23+.39*air.snowfallWeight.value : 1);
     u.car.value.z=0;
     if(eye){
       u.glassRay.value.multiplyMatrices(eye.matrixWorld,eye.projectionMatrixInverse);
@@ -171,7 +171,9 @@ function createLabEffects(T,quality){
         const d=Math.hypot(p.x-falls[j],dy,p.z-falls[j+2])-falls[j+3]*.5;
         spray=Math.max(spray,1-T.MathUtils.smoothstep(d,8,72));
       }
-      climate[0]=Math.min(1,air.wind.value[3]*air.strengths.value.x*(1-climate[2])+
+      // Dry glass away from falling water, even in the reservoir.
+      climate[0]=world.plan?Math.min(1,air.wind.value[3]*air.strengths.value.x+
+        .8*spray*Math.max(0,air.reclaimed.value-air.winter.value)):Math.min(1,air.wind.value[3]*air.strengths.value.x*(1-climate[2])+
         air.reclaimed.value*(1-climate[2])*(.35+.65*spray)+.24*climate[2]);
     }else{
       const car=u.car.value.copy(craft.position).project(camera);

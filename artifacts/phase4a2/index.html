@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Afterlight • Environmental QA</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:clamp(16px,3vw,48px);max-width:1550px;color:#e4f1f2;background:#09131c;font:16px/1.5 system-ui,sans-serif}
+header,nav,footer,.tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+h1{font-size:clamp(1.35rem,3vw,2.2rem);letter-spacing:-.03em;font-weight:450;margin:5px 0}
+small,output{font:12px ui-monospace,monospace;color:#a4c8d0;letter-spacing:.08em}
+nav{margin:1em 0;gap:4px}
+button,a{color:#c1e9ee;font:inherit;background:none;border:0;padding:.4em .85em;cursor:pointer}
+button{border-radius:5px}
+button:hover,a:hover{color:white;background:#213542}
+button[aria-pressed=true]{background:#b3e3e4;color:#0c202e}
+figure{margin:0;position:relative;aspect-ratio:16/9;overflow:hidden;--split:50%}
+img{width:100%;height:100%;position:absolute;inset:0;object-fit:contain}
+#old{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#bar{position:absolute;top:0;bottom:0;left:var(--split);width:1px;background:#eef}
+#bar:after{position:absolute;top:50%;left:0;transform:translate(-50%,-50%);content:'↔';padding:.2em .6em;background:#0e2135;color:#e5fbff;border-radius:1em}
+input{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:ew-resize}
+figure:focus-within{outline:2px solid #afe6ef}
+footer{font-size:.9em;margin-top:.6em;color:#9cb7c3}
+p{margin:.75em 0 0;color:#ccdde4;max-width:80ch}
+.passes{margin:2em 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:1.4em}
+.passes a{display:grid;gap:.5em;padding:0;text-decoration:none}
+.passes img{position:static;width:100%;height:auto}
+</style>
+<header><div><small>AFTERLIGHT &nbsp; / &nbsp; WORLD SURVEY &nbsp; 4A.2</small><h1>Visibility, weather and the lower city</h1></div>
+<a id="launch" href="../../afterlight.html?mode=explore">Open district ↗</a></header>
+<nav aria-label="Matched views"></nav>
+<figure>
+<img id="current" src="garden.jpg" alt="Corrected view">
+<img id="old" src="before-garden.jpg" alt="Original world">
+<div id="bar"></div><input aria-label="Share of original view" type="range" min="0" max="100" value="50">
+</figure>
+<footer><div class="tools"><button data-value="100">4A.1 · Before</button><button data-value="50">Split</button><button data-value="0">4A.2 · After</button></div>
+<span>Drag across the scene or use the arrow keys</span><output>SEED 658 · MEDIUM</output></footer>
+<p id="note"></p>
+<section class="passes" aria-label="Flight checks">
+<a href="reverse.jpg"><img loading="lazy" src="reverse.jpg" alt="Cockpit indicator in reverse">Reverse · 65 km/h</a>
+<a href="back.jpg"><img loading="lazy" src="back.jpg" alt="Angled hover jets">Reverse · chase camera</a>
+<a href="cross.jpg"><img loading="lazy" src="cross.jpg" alt="Eastbound tower crossing">Eastbound · 410 km/h</a>
+<a href="dry.jpg"><img loading="lazy" src="dry.jpg" alt="Dry canopy">Midnight · clear interval</a>
+<a href="rain.jpg"><img loading="lazy" src="rain.jpg" alt="Rain at Twin Gate">Midnight · rain</a>
+<a href="clear.jpg"><img loading="lazy" src="clear.jpg" alt="Snow flurries easing">Whiteout · low preset, snow stopped</a>
+<a href="water-old.jpg"><img loading="lazy" src="water-old.jpg" alt="Canal bed drawn over occupied layer">At water level · radar during QA</a>
+<a href="water-new.jpg"><img loading="lazy" src="water-new.jpg" alt="Channel readable after the altitude check">At water level · corrected radar</a>
+</section>
+<script>
+const views={
+  garden:['Upper gardens','Reclaimed at 169 m. Look behind the foreground roof for the next row of spires.'],
+  yard:['Loading yard','Salvage at 42 m. The crane and distant stack stand out behind the transfer bridge.'],
+  ground:['Interchange','Midnight at −167 m. Tower footings, service doors and a recessed drain beside the crossing.'],
+  basin:['Lower basin','Holographic at −167 m. Repaired slabs, guide lights and cooler service bays.'],
+  high:['Ceiling','Holographic at 310 m. The ceiling no longer multiplies haze by 3.3.'],
+  edge:['North rim','The backdrop continues past the flight limit. The former straight water cutoff is gone.'],
+  midnight:['Midnight','The Twin Gate approach begins in a clear interval on seed 658.'],
+  holographic:['Holographic','First-person approach to MIRA. Compare the layers of towers on either side of the projection.'],
+  salvage:['Salvage Wastes','Breaker dock. The lower salvage piles are now distinct from the water.'],
+  reclaimed:['Reclaimed','A narrower band of vapour sits over the channel.'],
+  whiteout:['Whiteout','Snow is active in both frames. Compare the far arches and the canopy edges.'],
+  amber:['Amber','The broken vault retains its dust colour and gains contrast against the sky.']
+};
+const get=id=>document.getElementById(id),slider=document.querySelector('input');
+function split(value){
+ slider.value=value;
+ document.querySelector('figure').style.setProperty('--split',value+'%');
+ get('bar').hidden=value==100||value==0;
+}
+slider.oninput=()=>split(slider.value);
+for(const b of document.querySelectorAll('[data-value]'))b.onclick=()=>split(b.dataset.value);
+const nav=document.querySelector('nav');
+for(const [id,[title,note]] of Object.entries(views)){
+ const b=document.createElement('button');
+ b.textContent=title;
+ nav.append(b);
+ b.onclick=()=>{
+  for(const item of nav.children)item.setAttribute('aria-pressed',String(item===b));
+  get('current').src=id+'.jpg';
+  get('old').src='before-'+id+'.jpg';
+  get('current').alt=title+' in Phase 4A.2';
+  get('old').alt=title+' in Phase 4A.1';
+  get('note').textContent=note;
+  get('launch').href='../../afterlight.html?mode=explore&seed=658&site='+({garden:'reclaimed',yard:'salvage',edge:'salvage',ground:'midnight',high:'holographic',basin:'holographic'}[id]||id);
+ };
+}
+nav.firstElementChild.click();
+</script>
+</html>

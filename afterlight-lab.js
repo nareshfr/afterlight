@@ -236,7 +236,7 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
   if(exploring){
     choices.parentElement.style.display='none';
     panel.querySelector('strong').textContent='Free flight';
-    panel.querySelector('p').textContent='W/S drive and brake · A/D turn · Space/Ctrl climb and dive · C camera · R reset · Esc pause. Fly north (000°) for Holographic. Skim bridges, pass close to towers or bank through intersections at speed. Change your line within 10 s to link passes. Hold W + Shift to spend Flow. Disable Flow in Settings for a quiet flight.';
+    panel.querySelector('p').textContent='W drive · S brake, hold to reverse · A/D turn · Space/Ctrl climb and dive · C camera · R reset · Esc pause. Fly north (000°) for Holographic. Skim bridges, pass close to towers or bank through intersections at speed. Change your line within 10 s to link passes. Hold W + Shift to spend Flow. Disable Flow in Settings for a quiet flight.';
   }
   choices.value=district;
   choices.onchange=()=>{
@@ -475,7 +475,7 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
     // Absolute airspeed prevents the lens from contracting when a new
     // checkpoint allowance raises the motor's terminal speed.
     const run=clamp((state.speed-12)/108,0,1.32);
-    const load=clamp(state.acceleration/config.power,-.85,1)*state.motion;
+    const load=clamp((state.reverse?-1:1)*state.acceleration/config.power,-.85,1)*state.motion;
     if(!frozen){
       current.load+=(load-current.load)*(1-Math.exp(-dt*3.8));
       current.speed+=((run+.30*state.boostFlash)*state.motion-current.speed)*weight;
@@ -504,7 +504,7 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
     }
     updateFlow?.();
     if(frames%3===0){
-      meter.textContent=Math.round(state.travelSpeed*3.6)+' km/h   ·   '+Math.round(state.throttle*100)+
+      meter.textContent=(state.reverse?'R ':'')+Math.round(state.travelSpeed*3.6)+' km/h   ·   '+Math.round(state.throttle*100)+
         '% throttle   ·   '+(exploring?String((Math.round(-state.heading*180/Math.PI)+360)%360).padStart(3,'0')+'°':
           state.acceleration.toFixed(1)+' m/s²')+'   ·   '+fps+' FPS'+(frozen?'   ·   Frozen':'');
     }

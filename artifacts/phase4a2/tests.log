@@ -1,0 +1,263 @@
+Chase mesh and anchored propulsion passed
+Holographic opening and replay passed
+Phase 6.5 landmark clearance, replay and climate passed across 200 seeds
+Amber transition, ruins and clearance passed across 200 seeds
+Whiteout clearance, capacity and replay passed across 200 seeds
+District previews start in place and retain their layouts and climate at long distances
+{
+  simulatedHours: 6,
+  seed: 658,
+  distance: 509852.2719673804,
+  joins: 1062,
+  slots: 10,
+  blocksChecked: 9860667
+}
+{
+  additionalSeeds: 200,
+  maxima: {
+    frozen: 102,
+    fitting: 357,
+    relay: 1,
+    box: 519,
+    taper: 101,
+    pyramid: 14,
+    flare: 13,
+    fin: 47,
+    citadel: 9,
+    shaft: 26,
+    stack: 10,
+    drum: 107,
+    pipe: 19,
+    light: 212,
+    ring: 1,
+    sand: 1,
+    mask: 1,
+    breach: 31,
+    elder: 4,
+    banyan: 2,
+    wallRoot: 4,
+    tree: 32,
+    sapling: 30,
+    snag: 6,
+    vine: 93,
+    scrub: 454,
+    flood: 1,
+    cascade: 2
+  }
+}
+✔ tests/test-afterlight.cjs (3599.289917ms)
+Airframe, finish ranges, exhaust anchors, reset and fallback passed
+Lab beacon period, independent stop signal and acceleration boost passed
+✔ tests/test-airframe.cjs (579.440041ms)
+✔ announcements follow streamed sites and share cooldowns across restarts (28.12ms)
+25 25 22 Smooth landing 1632 100 200
+40 40 22 Smooth landing 1632 100 200
+55 55 22 Smooth landing 1632 100 200
+0 40 22 Short of the runway -413 26 200
+15 40 22 Short of the runway -189 25 200
+20 40 22 Short of the runway -25 21 200
+23 40 22 Landed safely 1197 20 200
+28 40 22 Landed safely 1376 18 200
+32 40 22 Landed safely 1520 26 200
+36 40 22 Smooth landing 1632 100 200
+44 40 22 Smooth landing 1635 100 200
+48 40 22 Landed safely 1724 15 200
+52 40 22 Landed safely 1834 13 200
+62 40 22 Too far down the runway 900 11 no contact
+72 40 22 Too far down the runway 900 9 no contact
+90 40 22 Too far down the runway 900 9 no contact
+40 40 37 Landed safely 1849 100 192
+40 40 35 Landed safely 1834 100 192
+40 40 30 Landed safely 1755 100 193
+40 40 12 Landed safely 1506 100 276
+40 40 8 Landed safely 1479 100 356
+40 40 7 Landed safely 1474 100 381
+40 40 6 Hard touchdown 352 100 408
+40 40 5 Hard touchdown 349 100 434
+40 40 4 Hard touchdown 347 100 464
+40 40 0 Missed flare 342 100 600
+40 40 0 Missed flare 342 100 600
+40 40 3 Hard touchdown 344 100 497
+0 40 22 Short of the runway -413 26 200
+95 40 34 Too far down the runway 900 9 no contact
+t=>t<7?25:40 40 22 Landed safely 1632 57 200
+20 40 22 Short of the runway -25 21 200
+62 40 22 Too far down the runway 900 11 no contact
+40 40 22 Off center 513 80 200
+40 40 22 Smooth landing 1632 79 200
+✔ tests/test-approach.cjs (155.324875ms)
+Weather blends, replay and particle budgets passed across all quality modes
+Midnight weather in 600 seconds 331 dry 167 above half rain
+✔ tests/test-atmosphere.cjs (218.268458ms)
+Checkpoint rotation, cadence, assists, scoring, pause and speed allowances passed.
+✔ tests/test-category-relay.cjs (84.281333ms)
+49 offline clips, one-shot heights, warnings, thunder timing, priority, mute and reset passed
+✔ tests/test-communications.cjs (130.999458ms)
+✔ tests/test-contacts.cjs (81.503125ms)
+Free flight at 24–144 Hz [
+  -294.5564506811942,
+  317.4109139177394,
+  -12454.685331347708,
+  0.4830307132868781,
+  1701.3875290696928
+]
+✔ tests/test-exploration.cjs (743.0225ms)
+Flight Lab, 24–144 Hz travel in metres [
+  '11454.456',
+  '11454.456',
+  '11454.456',
+  '11454.431',
+  '11454.456',
+  '11454.350'
+]
+Boosted 160 sections {
+  distance: 77995.70689834838,
+  peak: 20.62939433707971,
+  indicatedMps: 156.00414555874522
+}
+✔ tests/test-flight-lab.cjs (1078.032541ms)
+✔ tests/test-grading.cjs (39.45375ms)
+200 distinct layouts, clear crossing streets 8873ed318c451fd75e83888473fadf6241203161bde51c3fcaa8b8c456612c83
+{
+  pending: 0,
+  builds: 441,
+  last: 0.6596250000000055,
+  peak: 3.924041999999986,
+  cx: 0,
+  cz: 19
+}
+Reused 81 cells over 938 builds
+Midnight weave {
+  events: [
+    {
+      type: 'flow',
+      label: 'Underpass',
+      clearance: 10.281285176936997,
+      speed: 67.09618213728764,
+      chain: 1
+    },
+    { type: 'surge' },
+    {
+      type: 'flow',
+      label: 'Overpass',
+      clearance: 2.3765101727508084,
+      speed: 127.68316891547438,
+      chain: 2
+    },
+    {
+      type: 'flow',
+      label: 'Underpass',
+      clearance: 3.7668150580546684,
+      speed: 120.76742688733528,
+      chain: 3
+    }
+  ],
+  exitSpeed: 130.11706743830987,
+  trip: 750.5172669106013,
+  reserve: 5
+} without surge 88.49657226082498 645.5393611280551
+✔ tests/test-midnight-grid.cjs (3078.518167ms)
+full 25 normal takeoff rotate climb cruise descent glide cue roundout rollout 231.7 Smooth landing
+full 40 normal takeoff rotate climb cruise descent glide cue roundout rollout 231.8 Smooth landing
+full 55 normal takeoff rotate climb cruise descent glide cue roundout rollout 231.9 Smooth landing
+cruise 40 emergency cruise 27.1 Recovery missed
+full 40 emergency takeoff rotate climb cruise 105.9 Recovery missed
+full 40 assist takeoff rotate climb cruise descent glide cue roundout rollout 231.8 Smooth landing
+full 40 correct takeoff rotate climb cruise descent glide cue roundout rollout 231.8 Smooth landing
+full 25 miss takeoff rotate 45.1 Missed rotation
+full 40 idle takeoff 12.0 Takeoff aborted
+full 40 noClimb takeoff rotate climb 47.3 Altitude lost
+full 40 noCruise takeoff rotate climb cruise 97.8 Altitude lost
+landing 40 normal glide cue roundout rollout 60.9 Smooth landing
+cruise 40 normal cruise 60.0 Cruise complete
+cruise 25 normal cruise 60.0 Cruise complete
+cruise 25 normal cruise 60.0 Cruise complete
+cruise 25 normal cruise 60.0 Cruise complete
+cruise 25 normal cruise 60.0 Cruise complete
+cruise 25 normal cruise 60.0 Cruise complete
+cruise 25 normal cruise 60.0 Cruise complete
+cruise 25 normal cruise 60.0 Cruise complete
+cruise 25 normal cruise 60.0 Cruise complete
+cruise 40 normal cruise 60.0 Cruise complete
+cruise 40 normal cruise 60.0 Cruise complete
+cruise 40 normal cruise 60.0 Cruise complete
+cruise 40 normal cruise 60.0 Cruise complete
+cruise 40 normal cruise 60.0 Cruise complete
+cruise 40 normal cruise 60.0 Cruise complete
+cruise 40 normal cruise 60.0 Cruise complete
+cruise 40 normal cruise 60.0 Cruise complete
+cruise 55 normal cruise 60.0 Cruise complete
+cruise 55 normal cruise 60.0 Cruise complete
+cruise 55 normal cruise 60.0 Cruise complete
+cruise 55 normal cruise 60.0 Cruise complete
+cruise 55 normal cruise 60.0 Cruise complete
+cruise 55 normal cruise 60.0 Cruise complete
+cruise 55 normal cruise 60.0 Cruise complete
+cruise 55 normal cruise 60.0 Cruise complete
+1000 schedules passed 736 distinct sequences
+Replay, report, and 500 generated ATC passages passed
+✔ tests/test-route.cjs (2440.4115ms)
+Salvage 200 seeds 200 distinct, ships 1520 peaks {
+  box: 157,
+  taper: 18,
+  fitting: 148,
+  light: 19,
+  drum: 28,
+  flare: 4,
+  pipe: 3
+} a8f43bdfe062e45340ef209a40131ad493f109b9e0a43c74ee6ff506d72e2303
+✔ tests/test-salvage.cjs (12143.144625ms)
+647 populated cells 26109 instances 10571 plan footprints
+cross 0 -6180 amber > midnight > holographic > salvage 6103 410 0 306
+cross 0 6180 salvage > holographic > midnight > amber 6103 410 0 306
+cross -6180 0 whiteout > holographic > reclaimed 6103 410 0 315
+cross 6180 0 reclaimed > holographic > whiteout 6103 410 0 315
+cross -3400 -2030 midnight > whiteout > holographic 1953 410 0 162
+cross 3400 -2030 midnight > reclaimed > holographic 1953 410 0 162
+cross -2030 3400 holographic > salvage 1953 410 0 153
+cross -2030 -3400 midnight > amber 1953 410 0 153
+cross -5520 -2440 midnight > whiteout > holographic 2383 410 0 177
+cross 5520 -2440 midnight > reclaimed > holographic 2383 410 0 177
+cross -2440 5520 holographic > salvage 2383 410 0 171
+cross -2440 -5520 midnight > amber 2383 410 0 171
+cross -3400 2030 holographic > whiteout > midnight 1953 410 0 162
+cross 3400 2030 holographic > reclaimed > midnight 1953 410 0 162
+cross 2030 3400 holographic > salvage 1953 410 0 153
+cross 2030 -3400 midnight > amber 1953 410 0 153
+cross -5520 2440 holographic > whiteout > midnight 2383 410 0 177
+cross 5520 2440 holographic > reclaimed > midnight 2383 410 0 177
+cross 2440 5520 holographic > salvage 2383 410 0 171
+cross 2440 -5520 midnight > amber 2383 410 0 171
+direct 30 25.1 410 2318 0 2070 171 null height 52 52 screened 0.0
+direct 60 25.083333333333332 410 2316 0 2066 171 null height 52 52 screened 0.0
+direct 120 25.083333333333332 410 2316 0 2066 171 null height 52 52 screened 0.0
+roof 30 25.1 419 2395 0 2070 171 null height 462 67 screened 6.4
+cut 30 29.166666666666668 410 2781 21 2078 206 null height 52 52 screened 12.8
+west 30 28.766666666666666 410 2735 -20 2078 207 null height 52 52 screened 16.0
+east 30 29.3 410 2796 26 2078 225 null height 52 52 screened 14.8
+return 9433.401700090837 1.89349200684513 423 0
+brake 111.9545824540358 192.9324582683994 3.4
+turn radius metres 131.58741592994681 altitude 308.621394380727
+hit 132.69706266681595 1 {
+  type: 'impact',
+  obstacle: '0:20:32',
+  speed: 23.997040324888662,
+  normalSpeed: 23.997040324888662,
+  strength: 0.509185235767518,
+  side: -0,
+  severity: 'direct'
+}
+high tuning 486 [ 'amber', 'midnight', 'holographic', 'salvage' ]
+terrain 0 -5520 -120.30944061279297 -117.36385627603931 1
+terrain -5520 0 -100.35778045654297 -96.46990090054992 1
+reverse contact -104.10489999998988 1
+✔ tests/test-signal-world.cjs (6918.322875ms)
+✔ tests/test-typing-speed.cjs (31.829292ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12283.201583

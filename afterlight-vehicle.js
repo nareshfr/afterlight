@@ -173,8 +173,8 @@ function createAfterlightVehicle(T, weather) {
     const motion=input?.cinematic ? (input.motion??1) : 0;
     const surgeBoost=motion*Math.max(0,acceleration)*throttle;
     const pressure=motion*throttle*Math.min(1.3,speed/120);
-    const demand=.055+.25*run+.22*throttle+.60*acceleration+.14*surgeBoost+.14*pressure+correction*.08;
-    const hover=.57+.36*climb+instability*.16+.13*Math.abs(input?.bank||0);
+    const demand=input?.reverse ? .035 : .055+.25*run+.22*throttle+.60*acceleration+.14*surgeBoost+.14*pressure+correction*.08;
+    const hover=.57+(input?.reverse ? .13*throttle : 0)+.36*climb+instability*.16+.13*Math.abs(input?.bank||0);
     const damp=1-Math.exp(-dt*(demand<thrust.value?3.2:6));
     thrust.value+=(T.MathUtils.clamp(demand,.025,1)*(input?.rear??1)-thrust.value)*damp;
     lift.value+=(T.MathUtils.clamp(hover,.22,.94)*(input?.vertical??1)-lift.value)*damp;
@@ -188,7 +188,7 @@ function createAfterlightVehicle(T, weather) {
       const length=forward?(.5+power*5)*trail.value:1+power*1.65;
       const port=forward?drivePort:liftPort;
       jet.scale.set(imported?(forward?2.04:2.48):(forward?3.6:2.99),length,1);
-      jet.rotation.x=forward?(imported?-1.44:-1.465):-.12-.58*run;
+      jet.rotation.x=forward?(imported?-1.44:-1.465):(input?.reverse ? .31*throttle : -.12-.58*run);
       jet.position.y=port[1]-length*.5*Math.cos(jet.rotation.x);
       jet.position.z=port[2]-length*.5*Math.sin(jet.rotation.x);
     }

@@ -35,6 +35,13 @@ function buildEstuary(plan,region) {
       if(row)mass('box',side*(edge-79),-42,u-230,158,35,steel);
     }
   }
+  // Continue only the visible water outside the navigable rim. The
+  // original ninth row ended just 460 units past the flight boundary.
+  for(let row=9;row<12;row++){
+    const u=3030+row*460,edge=width(u),tiles=Math.ceil(edge/240);
+    const tile=2*edge/tiles;
+    for(let j=0;j<tiles;j++)add('flood',(j+.5)*tile-edge,-59,u,tile,1,460,bed);
+  }
   for(let i=-6;i<=6;i++){
     const lip=i*200;
     mass('box',lip,-46,2800,200,48,steel);

@@ -30,7 +30,11 @@ for(const [x,z] of [[0,-3800],[-4180,0]]){
   const a=new T.Group(),b=new T.Group();
   a.column=col;b.column=col+1;
   ground.build(a,row);ground.build(b,row);
-  for(let j=0;j<=12;j++)assert.equal(a.relief.p.getY(12+j*13),b.relief.p.getY(j*13));
+  for(let j=0;j<=12;j++){
+    assert.equal(a.relief.p.getY(12+j*13),b.relief.p.getY(j*13));
+    for(const axis of ['getX','getY','getZ'])
+      assert.equal(a.bank.geometry.attributes.normal[axis](12+j*13),b.bank.geometry.attributes.normal[axis](j*13));
+  }
   ground.build(a,25+10);assert.equal(a.relief,null);
 }
 // All cells, including the unreachable fog skirt, must fit their batches.
@@ -186,9 +190,10 @@ run('east',[[0,-2150],[880,-1530],[1310,-520],[1100,760],[560,1580],[0,2100]]);
   frames(53,'w');
   assert.ok(f.state.haze>.99 && f.state.depth>18470);
   assert.ok(!world.slots.some(s=>s.id===20));
-  frames(1,'s');
-  frames(1.94,'a','s');
-  frames(.6,'s');
+  for(let i=0;i<150 && f.state.speed>.01;i++)step('s');
+  assert.ok(f.state.speed<=.01);
+  frames(1.94,'a');
+  frames(.6);
   for(let i=0;i<1600&&f.state.depth>9435;i++){
     const err=Math.atan2(Math.sin(Math.PI-f.state.heading),Math.cos(Math.PI-f.state.heading));
     const steer=err-f.state.x*.006-f.state.turn*.14;
@@ -261,4 +266,49 @@ for(const [x,n] of [[0,-5520],[-5520,0]]){
   assert.ok(f.state.impacts && f.state.altitude>=y && f.state.altitude<y+18);
   for(let i=0;i<140;i++)step([' ']);
   assert.ok(f.state.altitude>y+55);
+}
+
+// Gear changes require a real stop. Reverse across a streamed cell, brake
+// with W, then retrace through the same rebase on forward thrust.
+function gears(hz){
+  const {f,step}=flight(0,-1324);
+  const run=(sec,keys)=>{for(let i=0;i<sec*hz;i++)step(keys,hz);};
+  run(2,'w');
+  let last=f.state.depth;
+  for(let i=0;i<2*hz&&!f.state.reverse;i++){
+    step('s',hz);
+    if(!f.state.reverse)assert.ok(f.state.depth>=last-1e-7);
+    last=f.state.depth;
+  }
+  assert.ok(f.state.reverse && f.state.speed<.1);
+  run(8,'s');
+  assert.ok(f.state.speed>17.9 && f.state.speed<=18);
+  assert.ok(f.state.depth<10560 && !f.state.impacts);
+  run(2,'w');
+  assert.ok(!f.state.reverse && f.state.speed>10);
+  run(4,'w');
+  return [f.state.depth,f.state.speed,f.state.trip];
+}
+const reference=gears(60);
+for(const hz of [24,30,120,144]){
+  // Allow one input frame of difference at gear selection.
+  gears(hz).forEach((v,i)=>assert.ok(Math.abs(v-reference[i])<2));
+}
+{
+  const {f,step}=flight(0,-1324);
+  for(let i=0;i<90;i++)step('sd');
+  assert.ok(f.state.reverse && f.state.bank>0 && Math.abs(f.state.x)>1);
+  for(let i=0;i<90;i++)step('');
+  assert.ok(!f.state.reverse && f.state.speed<.01);
+}
+// Back into the southern gate shoulder. It must stop the tail, let the
+// player pull away and never report repeated impacts while S stays held.
+{
+  const {f,step}=flight(0,-2284,-Math.PI/2);
+  for(let i=0;i<240;i++)step('s');
+  console.log('reverse contact',f.state.x,f.state.impacts);
+  assert.ok(f.state.x< -80 && f.state.x> -116 && f.state.impacts===1);
+  const hit=f.state.x;
+  for(let i=0;i<60;i++)step('w');
+  assert.ok(f.state.x>hit+18 && !f.state.reverse && f.state.impacts===1);
 }

@@ -27,6 +27,21 @@ function createSignalPlan(seed,site,shapes,lazy=false){
     const height=h*Math.abs(Math.cos(tilt))+w*Math.abs(Math.sin(tilt));
     c.extent=Math.max(c.extent,Math.max(Math.abs(x-L*Math.round(x/L)),Math.abs(n-c.base-L/2))+Math.hypot(width,d)/2);
     if(role||width<9 || d<9 || ['light','cascade','ring','tree','scrub','vine','elder','flood'].includes(kind))return;
+    // Reinforced footings on the existing city cores. Work from the
+    // surveyed mass (including yaw), never a second random placement.
+    // The collar is solid. Its inset service lights are flush detail.
+    if(!tilt && y-h/2<=-336 && y+h/2>-250 && Math.min(w,d)>=63 &&
+       (kind==='shaft'||kind==='citadel'||kind==='box') && urban(x,n)){
+      const high=16+Math.floor(Math.abs(x*.31+n*.63)%15);
+      block('box',x,-337+high/2,n,w+10,high+2,d+10,0x354653,yaw);
+      block('box',x,-335+high,n,w+12,2,d+12,0x151f29,yaw);
+      const lamp=n>0?0x88def6:0xffbc76;
+      for(const side of [-1,1]){
+        const offset=side*(w/2+6);
+        block('light',x+offset*Math.cos(yaw),-335+high,n+offset*Math.sin(yaw),
+          .32,.59,d*.41,lamp,yaw);
+      }
+    }
     // The chart can slice sloping shoulders at the current flight level.
     // Only references to the shared profiles are retained.
     const loft=!tilt && shapes?.[kind].userData.loft;

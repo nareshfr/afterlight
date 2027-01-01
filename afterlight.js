@@ -143,7 +143,10 @@
       group.resolveSolids=resolveSolids;
       (group.proxies??=[]).length=0;
       group.occupied=[];
-      for(const batch of Object.values(group.batches))batch.userData.extent=null;
+      for(const batch of Object.values(group.batches)){
+        batch.userData.extent=null;
+        batch.userData.structural=false;
+      }
     }
     const batches = group.batchList ??= Object.values(group.batches);
     for (const mesh of batches) mesh.count = 0;
@@ -162,7 +165,10 @@
       matrix.scale(size.set(w, h, depth)).setPosition(x, y, -d);
       mesh.setMatrixAt(mesh.count, matrix);
       if(exploring && kind!=='light' && kind!=='ring' && kind!=='flood' && kind!=='cascade' && !mesh.geometry.attributes.growth){
-        if(!role)group.proxies.push(mesh,mesh.count);
+        if(!role){
+          group.proxies.push(mesh,mesh.count);
+          if(Math.max(w,h,depth)>45 && Math.min(w,h,depth)>5)mesh.userData.structural=true;
+        }
         if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();
         const box=mesh.geometry.boundingBox;
         const bounds=(mesh.userData.scratch??=box.clone()).copy(box).applyMatrix4(matrix);
@@ -368,7 +374,7 @@
         data.renderOrder=1+distance/480;
         for(const mesh of data.occupied){
           const fine=mesh===data.batches.fitting || mesh===data.batches.pipe;
-          const limit=mesh===data.batches.vine ? (quality==='low'?340:quality==='medium'?520:750) :
+          const limit=mesh.userData.structural ? horizon : mesh===data.batches.vine ? (quality==='low'?340:quality==='medium'?520:750) :
             mesh.material===foliage ? (quality==='low'?570:quality==='medium'?980:1400) :
             fine && data.extent<420 ? (quality==='low'?490:890) :
             data.extent<420 && mesh===data.batches.drum && quality!=='high' ? (quality==='low'?650:950) : horizon;
@@ -466,7 +472,7 @@
       salvage: air.salvage.value, projection: air.district.value,
       rain: air.wind.value[3]*Math.min(1.4,air.strengths.value.x),
       autopilot: !!relay?.locked,
-      gust: air.wind.value[2], squall: air.squall.value, falls, carrier, distance:world.distance
+      snowfall: air.snowfallWeight.value, gust: air.wind.value[2], squall: air.squall.value, falls, carrier, distance:world.distance
     });
   }
   const initialMist=weather.uniforms.strengths.value.y;
@@ -475,14 +481,12 @@
     const air=weather.uniforms;
     const front=AfterlightRoute.climate(world,air,locked);
     if(exploring){
-      plan.climate(lab.stats().x,world.distance+14-plan.origin,air);
-      air.strengths.value.y=initialMist*(1+2.3*(lab.stats().haze||0));
+      const {x,haze}=lab.stats();
+      plan.climate(x,world.distance+14-plan.origin,air);
+      air.strengths.value.y=initialMist*(1+.14*haze);
     }
     const cold=air.winter.value;
-    air.squall.value=T.MathUtils.smoothstep(Math.sin((world.distance-front)*.0021-1.6)+.23*Math.cos(elapsed*.13),.32,1.2);
     const reservoir=terrain?.(world,cold>0,!!locked);
-    const opening=.5+.5*Math.sin((world.distance-front)*.00089+2.36+.32*Math.sin(world.distance*.00032));
-    air.highCloud.value=cold*(1.-air.squall.value)*T.MathUtils.smoothstep(opening,.6,.95);
     const far=cold>0 && !exploring?9100:horizon+50;
     if(camera.far!==far){camera.far=far;camera.updateProjectionMatrix();}
     const here = world.point(0), gaze = world.point(100);
@@ -529,7 +533,7 @@
       weather.uniforms.streak.value=lab.streak;
     }
     visibleSections();
-    weather.update(world, camera, elapsed);
+    weather.update(world, camera, elapsed, front);
     freight?.update(world,camera);
     if(wastes)wastes.update(world,camera,elapsed);
     installations.update(world, camera, elapsed, displaysEnabled);
@@ -637,7 +641,10 @@
         return { navigation:navigation?.stats(), grid:world.stats?.(), broadcast:AfterlightAudio.broadcast(),
           speakers:world.slots.filter(slot=>slot.data.broadcast).map(({id,data})=>({
             region:data.broadcast.region, distance:id*AfterlightWorld.length+data.broadcast.d
-          })), region:exploring?world.region:locked?previewKey:AfterlightRoute.region(world.distance), salvage:weather.uniforms.salvage.value, camera:pilot?(cockpitActive?'cockpit':'chase'):undefined, lab:lab?.stats(), particles:weather.particleCounts(), pilot: pilot?.stats(), whiteout:weather.uniforms.winter.value, reclaimed: weather.uniforms.reclaimed.value, dust: weather.uniforms.dust.value, district: weather.uniforms.district.value, seed, speed, quality, elapsed, fov: camera.fov, distance: world.distance, sections: world.slots.length,
+          })), region:exploring?world.region:locked?previewKey:AfterlightRoute.region(world.distance), salvage:weather.uniforms.salvage.value, camera:pilot?(cockpitActive?'cockpit':'chase'):undefined, lab:lab?.stats(),
+          rainWeight:weather.uniforms.wind.value[3],
+          snowWeight:weather.uniforms.snowfallWeight.value*weather.uniforms.winter.value,
+          particles:weather.particleCounts(), pilot: pilot?.stats(), whiteout:weather.uniforms.winter.value, reclaimed: weather.uniforms.reclaimed.value, dust: weather.uniforms.dust.value, district: weather.uniforms.district.value, seed, speed, quality, elapsed, fov: camera.fov, distance: world.distance, sections: world.slots.length,
           visibleSections: world.slots.filter(({data})=>data.visible).length, builds: world.builds, sources: weather.uniforms.signCount.value, ...memory, programs: programs.length, calls: render.calls+mirrorCalls, triangles: render.triangles+mirrorTriangles, mirrorCalls };
       }
     };

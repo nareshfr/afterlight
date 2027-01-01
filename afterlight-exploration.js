@@ -39,7 +39,7 @@ function explorationFlight(T,world,config,emit=()=>{}){
   const start=world.distance;
   const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
   const damp=(a,b,rate,h)=>a+(b-a)*(1-Math.exp(-rate*h));
-  let arm=1, accumulator=0;
+  let arm=1, accumulator=0, stopped=0;
   function refresh(){
     if(builds===world.builds && cacheCenter.distanceToSquared(position)<16*16)return;
     builds=world.builds;
@@ -66,9 +66,10 @@ function explorationFlight(T,world,config,emit=()=>{}){
     world.stream?.(position,velocity,true);
     accumulator=0;
     arm=1;
+    stopped=0;
     cacheCenter.set(Infinity,0,0);
     refresh();
-    Object.assign(state,{speed:0,travelSpeed:0,trip:0,throttle:0,braking:0,acceleration:0,
+    Object.assign(state,{reverse:false,speed:0,travelSpeed:0,trip:0,throttle:0,braking:0,acceleration:0,
       heading:world.plan?.startHeading??Math.atan2(p.x-world.point(784).x,770),turn:0,bank:0,pitch:0,yaw:0,hover:0,
       x:position.x,depth:-position.z,haze:0,motion:0,sideSpeed:0,boostFlash:0,boostThrust:0,boundary:0,altitude:position.y,verticalSpeed:0});
   }
@@ -98,11 +99,21 @@ function explorationFlight(T,world,config,emit=()=>{}){
   }
   const limits=world.limits ?? [['x',-360,360],['y',-145,350],['z',-Infinity,-1000]];
   function integrate(h){
-    const brake=held.has('s');
+    const back=held.has('s'),forward=held.has('w');
     const steer=Number(held.has('d'))-Number(held.has('a'));
     const lift=Number(held.has(' '))-Number(held.has('control'));
-    const gas=held.has('w')&&!brake && !state.recovery;
     const speed=Math.hypot(velocity.x,velocity.z)/scale;
+    // Grip aims at the tail only after the horizontal motion has stopped.
+    // Vertical flight, wall sliding and collision impulses don't select gears.
+    const request=world.plan && back && !forward && !state.recovery;
+    stopped=request && speed<.001?stopped+h:0;
+    if(speed<.001 && (state.reverse?!request:stopped>=.18)){
+      state.reverse=!state.reverse;
+      state.throttle=state.braking=0;
+    }
+    const reverse=state.reverse;
+    const brake=reverse?forward:back;
+    const gas=!state.recovery && (reverse?back&&!forward:forward&&!back);
     const ratio=speed/config.maxSpeed;
     state.throttle=damp(state.throttle,Number(gas),gas?config.rise:brake?12:config.fall,h);
     state.braking=damp(state.braking,Number(brake),9,h);
@@ -114,13 +125,18 @@ function explorationFlight(T,world,config,emit=()=>{}){
     const grip=config.grip+config.assist*4;
     // Rotate the velocity towards the nose without losing speed on each tick.
     const course=Math.atan2(-velocity.x,-velocity.z);
-    const error=state.heading-course;
+    const error=state.heading+(reverse?Math.PI:0)-course;
     const bearing=course+Math.atan2(Math.sin(error),Math.cos(error))*(1-Math.exp(-grip*h));
-    const rolling=Math.max(0,speed-h*(config.coast*speed*(1-config.assist)+state.braking*config.brake));
-    const surge=flow?.thrust(h,gas,brake) || 0;
+    const drag=reverse?(gas?0:9):config.coast*speed*(1-config.assist);
+    const rolling=Math.max(0,speed-h*(drag+state.braking*config.brake));
+    const surge=flow?.thrust(h,gas&&!reverse,brake||reverse) || 0;
     const limit=Math.min(150,config.maxSpeed*1.25);
     const boost=surge*42*clamp((limit-speed)/24,0,1);
-    const drive=brake?0:config.power*state.throttle*(1-ratio*ratio)*(1+.36*ratio)+boost;
+    // The short reverse envelope stops on release, even at full cruise assist.
+    const reverseLimit=Math.min(18,config.maxSpeed);
+    const drive=brake?0:reverse?
+      (gas?-Math.min(config.power,11)*state.throttle*(1-(speed/reverseLimit)**2):0):
+      config.power*state.throttle*(1-ratio*ratio)*(1+.36*ratio)+boost;
     velocity.x=-scale*(rolling*Math.sin(bearing)+drive*h*sin);
     velocity.z=-scale*(rolling*Math.cos(bearing)+drive*h*cos);
     const climb=lift*config.climbRate;
@@ -143,9 +159,9 @@ function explorationFlight(T,world,config,emit=()=>{}){
     state.altitude=position.y;
     flow?.sense(h,prior,touched);
     const lean=state.turn/rate*Math.min(1,.15+speed/65);
-    state.bank=damp(state.bank,lean*config.banking*rad+state.tumble*.16,config.recovery,h);
+    state.bank=damp(state.bank,lean*(reverse?-1:1)*config.banking*rad+state.tumble*.16,config.recovery,h);
     const pitch=Math.atan2(velocity.y,Math.max(35,horizontal));
-    state.pitch=damp(state.pitch,clamp(pitch,-.45,.45)-.055*state.acceleration/config.power,6,h);
+    state.pitch=damp(state.pitch,(reverse?-1:1)*(clamp(pitch,-.45,.45)-.055*state.acceleration/config.power),6,h);
     state.hover=damp(state.hover,clamp((velocity.y-previousY)/(h*config.liftAccel)+.4*velocity.y/config.climbRate,-1,1),8,h);
   }
   function advance(dt){

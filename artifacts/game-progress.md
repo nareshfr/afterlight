@@ -21,3 +21,7 @@ The connected free-flight prototype replaces the repeated grid in the live explo
 ## Phase 4A.1 • Expanded world and streaming
 
 The [survey](phase4a1/final-evidence.md) and [interactive comparisons](phase4a1/index.html) supersede the earlier dimensions for free flight. The two cities retain their centre and gain diagonal approaches to two crossings per peripheral bank. The outer environment generators now run inside the shared survey. The current 6.48 km diameter is experimental. Gameplay rules remain unchanged.
+
+## Phase 4A.2 · Environmental QA and reverse
+
+[Review and limitations](phase4a2/final-evidence.md) · [Before and after](phase4a2/index.html) · [Timings](phase4a2/timings.json)

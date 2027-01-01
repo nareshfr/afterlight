@@ -386,7 +386,42 @@ function afterlightMaterials(T, weather) {
       light+=vec3(.90,.77,.55)*sun*(.08+1.02*facing);
       return (base*light+sheen*vec3(.71,.8,.86))*ao;
     }
+    ${weather.freeFlight?`
+    // Continuous wet service apron below the towers. Joints are world
+    // aligned, with staggered repairs and drains along the main crossings.
+    vec3 serviceDeck(vec3 eye){
+      vec2 p=stable(world).xz;
+      float channel=min(abs(p.x),abs(p.y+12000.));
+      vec2 asphalt=p/vec2(24.,16.);
+      asphalt.x+=.5*mod(floor(asphalt.y),2.);
+      vec2 dist=(.5-abs(fract(asphalt)-.5))*vec2(24.,16.);
+      vec2 pixel=max(fwidth(p),vec2(.001));
+      vec2 cut=(1.-smoothstep(vec2(.026),.08+pixel,dist))*min(vec2(1.),.13/pixel);
+      float slab=hash(floor(asphalt));
+      vec3 stain=texture2D(grain,p/960.).rgb;
+      vec2 grit=texture2D(grain,p/45.).rg-.5;
+      vec2 s=abs(p.x)<abs(p.y+12000.)?p:p.yx;
+      float width=max(.03,fwidth(channel));
+      float slots=1.-smoothstep(.52,.58+width,abs(channel-17.));
+      float joint=max(cut.x,cut.y);
+      float ribs=.5+.5*cos(s.y*12.56637)*(1.-smoothstep(.13,.52,fwidth(s.y)));
+      float wear=smoothstep(.12,.69,stain.r+.67*grit.x);
+      float stripe=1.-smoothstep(.13,.18+width,abs(channel-15.));
+      float puddle=smoothstep(.39,.69,.56*stain.g+.44*stain.b+.12*grit.x+.12*wind.w);
+      float fresnel=pow(1.-clamp(eye.y,0.,1.),3.);
+      vec3 lamp=mix(vec3(.87,.55,.24),vec3(.45,.77,1.),district);
+      vec3 pavement=vec3(.108,.142,.166)*(.62+.28*slab+.29*stain.r+.38*grit.x);
+      pavement+=lamp*stripe*wear*.34*min(1.,.35/width);
+      pavement*=1.-.42*joint-slots*(.56+.21*ribs);
+      vec3 sheen=mix(vec3(.11,.21,.26),vec3(.23,.19,.36),district);
+      float sky=visibleSky(world+vec3(0.,1.,0.));
+      vec3 reflection=sheen*fresnel*(.3+.55*puddle+.22*grit.y);
+      float marker=(1.-smoothstep(.6,1.+fwidth(s.y),abs(mod(s.y+16.,32.)-16.)));
+      reflection+=lamp*marker*exp(-abs(channel-18.)*1.7)*(.4+puddle)*min(1.,.35/width);
+      return (pavement*(1.-.5*puddle)+reflection)*(.54+.46*sky);
+    }`:''}
     vec3 facade(vec3 eye) {
+      ${weather.freeFlight?'if(abs(extent.x-480.)<.1 && abs(extent.z-480.)<.1 && world.y< -335.9)return serviceDeck(eye);':''}
       vec3 n = normalize(surface);
       bool roof = axis.y > .68;
       vec2 uv = roof ? panel.xz : vec2(axis.x>axis.z ? panel.z : panel.x, panel.y);
@@ -671,6 +706,23 @@ function afterlightMaterials(T, weather) {
       }
       spill+=bay*mix(cavity,1.,district);
       vec3 cityColor=pigment*(.57+.43*smoothstep(-234.,115.,world.y))+emission+spill*(.71+albedo);
+      ${weather.freeFlight?`
+      // Break up the dark, formerly blank bottom storeys with recessed
+      // loading bays, fluted shutters and occasional lintel lights.
+      if(!roof && world.y< -258. && width>25. && extent.y>13.){
+        float bay=abs(mod(uv.x+10.,20.)-10.);
+        float sill=world.y+336.;
+        float lintel=extent.y<40.?6.:42.;
+        float edge=1.-smoothstep(6.,6.3+pixel.x,bay);
+        float door=edge*smoothstep(lintel-12.,lintel-11.,sill)*(1.-smoothstep(lintel-1.,lintel,sill));
+        float lit=step(.34,hash(vec2(floor((uv.x+10.)/20.),key)));
+        vec3 lamp=mix(vec3(1.,.54,.19),vec3(.45,.77,1.),district);
+        vec3 shutter=vec3(.065,.098,.124)*(.85+.21*cos(sill*10.)*detail+.38*stain);
+        cityColor=mix(cityColor,shutter,door);
+        cityColor+=lamp*edge*lit*(.14*exp(-abs(lintel-sill)*.27)+
+          .95*(1.-smoothstep(.15,.26+pixel.y,abs(lintel-sill)))*min(1.,.52/max(.01,pixel.y)));
+        cityColor*=.46+.54*smoothstep(0.,5.,sill);
+      }`:''}
       if(amber>0.)cityColor=mix(cityColor,ruin(n,uv,visibility,grit,stain,mottling),amber);
       if(green>0.)cityColor=mix(cityColor,reclaimedConcrete(n,eye,uv,visibility,detail),green);
       return mix(cityColor,tintYard,salvage);

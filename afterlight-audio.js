@@ -283,7 +283,7 @@ const AfterlightAudio = (() => {
   }
 
   function update({world,camera,region,travelSpeed,suppressed,drive, cockpit, speed, throttle, acceleration, bank, braking,
-    winter, dust, reclaimed, salvage, projection, rain, gust, squall, falls, carrier, distance, autopilot}) {
+    winter, dust, reclaimed, salvage, projection, rain, gust, squall, snowfall=1, falls, carrier, distance, autopilot}) {
     if (!graph || document.hidden || graph.context.state === 'closed') return;
     const t = graph.context.currentTime;
     if (t-lastUpdate < .045) return;
@@ -323,7 +323,7 @@ const AfterlightAudio = (() => {
     strength(air, (.09+.14*winter+.10*dust+.085*salvage)*openAir, .7);
     smooth(air.filter.frequency, 380+330*winter+175*dust-130*forest, .7);
     strength(graph.rain, rain*(.17+.10*bustle)*(cockpit?.74:1), .65);
-    strength(snow, winter*(.10+.39*squall)*(.75+.14*gust)*openAir, .7);
+    strength(snow, snowfall*winter*(.10+.39*squall)*(.75+.14*gust)*openAir, .7);
     smooth(snow.filter.frequency, 385+435*squall+55*gust, .7);
     strength(sand, dust*(.10+.28*bustle)+salvage*.07*bustle, .7);
     smooth(sand.filter.frequency, 750+250*bustle+180*gust, .65);

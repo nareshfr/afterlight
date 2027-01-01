@@ -52,3 +52,7 @@ The original results above describe the earlier grid. See the [connected-world s
 ## Phase 4A.1
 
 [World report and limitations](phase4a1/final-evidence.md) · [Compare views](phase4a1/index.html) · [Route checks](phase4a1/routes.log) · [Browser data](phase4a1/timings.json)
+
+## Phase 4A.2 · Environmental QA and reverse
+
+[Review and limitations](phase4a2/final-evidence.md) · [Before and after](phase4a2/index.html) · [Timings](phase4a2/timings.json)

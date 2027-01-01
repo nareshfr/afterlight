@@ -1,0 +1,136 @@
+{
+  "version": 1,
+  "runId": "world42",
+  "captures": [
+    {
+      "mode": "desktop",
+      "state": "before-midnight",
+      "report": "artifacts/phase4a2/before-midnight.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "before-ground",
+      "report": "artifacts/phase4a2/before-ground.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "before-basin",
+      "report": "artifacts/phase4a2/before-basin.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "before-high",
+      "report": "artifacts/phase4a2/before-high.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "before-garden",
+      "report": "artifacts/phase4a2/before-garden.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "before-yard",
+      "report": "artifacts/phase4a2/before-yard.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "before-edge",
+      "report": "artifacts/phase4a2/before-edge.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "before-whiteout",
+      "report": "artifacts/phase4a2/before-whiteout.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "before-amber",
+      "report": "artifacts/phase4a2/before-amber.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "before-reclaimed",
+      "report": "artifacts/phase4a2/before-reclaimed.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "before-salvage",
+      "report": "artifacts/phase4a2/before-salvage.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "before-holographic",
+      "report": "artifacts/phase4a2/before-holographic.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "midnight",
+      "report": "artifacts/phase4a2/midnight.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "ground",
+      "report": "artifacts/phase4a2/ground.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "basin",
+      "report": "artifacts/phase4a2/basin.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "high",
+      "report": "artifacts/phase4a2/high.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "garden",
+      "report": "artifacts/phase4a2/garden.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "yard",
+      "report": "artifacts/phase4a2/yard.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "edge",
+      "report": "artifacts/phase4a2/edge.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "whiteout",
+      "report": "artifacts/phase4a2/whiteout.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "amber",
+      "report": "artifacts/phase4a2/amber.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "reclaimed",
+      "report": "artifacts/phase4a2/reclaimed.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "salvage",
+      "report": "artifacts/phase4a2/salvage.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "holographic",
+      "report": "artifacts/phase4a2/holographic.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "reverse",
+      "report": "artifacts/phase4a2/reverse.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "rain",
+      "report": "artifacts/phase4a2/rain.json"
+    }
+  ]
+}
