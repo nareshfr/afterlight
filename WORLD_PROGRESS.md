@@ -994,3 +994,7 @@ Verification passed all 16 Node test files, 20 bidirectional route checks, both 
 ## Phase 4A.2 · Environmental QA and reverse
 
 The user approved the prior connected geography. This correction pass stays in free flight and awaits visual review. [Compare 12 matched views](artifacts/phase4a2/index.html) · [Changes, browser measurements and limits](artifacts/phase4a2/final-evidence.md). The deck, tower footings, atmosphere, weather, reservoir edge and radar slice have been checked. Hold S after braking to reverse, then W to pull forward. All 16 Node suites passed. The long northbound run maintained the 30 FPS cap with a modest increase in GPU p95. Whiteout still showed uneven frame spacing.
+
+## Phase 4B · Private shared flight
+
+[Local play and deployment](docs/multiplayer.md) · [Test results](artifacts/phase4b/final-evidence.md). Recovery point experimental/signal-qa at 7cb4d90. Private sessions use authoritative controller inputs and server collision geometry. Four Chrome processes tested formation, independent streaming, reset, pause, reconnection and roster changes. Matched solo frame interval p95 remained 33.4 ms. No competitive systems or public deployment. Real WAN play and user review remain open.

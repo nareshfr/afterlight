@@ -25,3 +25,8 @@ The [survey](phase4a1/final-evidence.md) and [interactive comparisons](phase4a1/
 ## Phase 4A.2 · Environmental QA and reverse
 
 [Review and limitations](phase4a2/final-evidence.md) · [Before and after](phase4a2/index.html) · [Timings](phase4a2/timings.json)
+
+## Phase 4B · Private free flight
+Acceptance before edits — join via code or invitation, identify the other pilot at Twin Gate and on both maps, fly the arterial route in formation, separate and regroup across stream boundaries. Require server-simulated input, responsive local controls, bounded remote motion through jitter, safe reconnect, isolated rooms and unchanged offline modes. Compare real Chrome sessions against solo. No player contact or match rules. Baseline experimental/signal-qa 7cb4d90.
+
+Phase 4B implemented. Four independent browsers joined, two flew the arterial route and the late pair tested altitude, radar, failure recovery and leave. [Verification and remaining checks](phase4b/final-evidence.md). No external deployment or human WAN session. Next verification is a second-device flight.

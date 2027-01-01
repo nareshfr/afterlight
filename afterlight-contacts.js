@@ -212,5 +212,15 @@ function flightContacts(T,position,velocity,nearby,state,config,emit){
     }
     return touched;
   }
-  return {advance,reset};
+  // Preserve the retrace vector if a correction arrives during recovery.
+  function checkpoint(){
+    return quiet||repulse?[quiet,repulse,away.x,away.y,away.z]:null;
+  }
+  function restore(data){
+    reset();
+    if(!data)return;
+    [quiet,repulse]=data;
+    away.fromArray(data,2);
+  }
+  return {advance,reset,checkpoint,restore};
 }

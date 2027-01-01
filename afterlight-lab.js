@@ -365,7 +365,9 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
     get('freeze').textContent=frozen?'Unfreeze':'Freeze';
   }
   get('freeze').onclick=()=>freeze(!frozen);
+  let network;
   function reset(){
+    if(network && !network.reset())return;
     flight.reset();
     current.lag=current.lead=current.roll=current.speed=current.load=head.x=head.y=0;
     craft.resetThrust();
@@ -456,7 +458,8 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
         config.maxSpeed=relay.terminal;
         if(relay.locked)release();
       }
-      flight.advance(dt,relay?.cruise ?? null,relay?.boostFraction ?? 0);
+      if(network)network.input(dt);
+      else flight.advance(dt,relay?.cruise ?? null,relay?.boostFraction ?? 0);
       if(!exploring){
         const here=world.point(14), ahead=world.point(24), far=world.point(34);
         const rise=state.speed**2*(far.y-2*ahead.y+here.y)/100;
@@ -549,7 +552,8 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
     effects(renderer,air,camera,world,craft,config,state,config.preset===6?cockpit.eye:null);
     if(config.preset===6 && !isPaused())cockpit.render(renderer);
   }
-  return {craft,step,pose,interior,reset,release,
+  return {craft,step,pose,interior,reset,release,flight,
+    connect(session){network=session;panel.remove();},
     prepare(renderer){cockpit.prepare(renderer);effects.prepare(renderer,camera);},
     get speed(){return state.speed;},get frozen(){return frozen;},
     get streak(){return config.cinematic?(current.speed+.48*state.boostFlash*state.motion)*config.airflow*(weather.quality==='low'?.65:1):0;},

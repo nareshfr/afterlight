@@ -1,0 +1,11 @@
+{
+  "seconds": 30.02431325,
+  "pilots": 4,
+  "inputsEach": 881,
+  "snapshotsPerSecond": 19.617434546983354,
+  "gapP95Ms": 51.85529099999985,
+  "serverCorePercent": 8.5402586185714,
+  "serverRssMiB": 93.859375,
+  "downBytesPerSecond": 41842.42249071259,
+  "upBytesPerSecond": 1763.104440032446
+}

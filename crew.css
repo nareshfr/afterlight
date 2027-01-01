@@ -1,0 +1,166 @@
+/* Fit the extra flight choice in the existing launch bar. */
+body[data-mode="play"] #pilot-panel .menu-list:has(#crew-entry) {
+  grid-template-columns: 1.08fr 1fr 1.1fr 1fr .77fr;
+  width: min(910px,calc(100% - 40px));
+}
+@media (max-width: 680px) {
+  body[data-mode="play"] #pilot-panel .menu-list:has(#crew-entry) {
+    grid-template-columns: 1fr 1fr;
+    bottom: max(14px,env(safe-area-inset-bottom));
+  }
+  body[data-mode="play"] #pilot-panel .menu-list:has(#crew-entry) #pilot-action { grid-column: 1 / -1; }
+}
+
+body.crew-lobby {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  overflow: auto;
+  color: var(--optical-white);
+  background: linear-gradient(90deg,#06101cf5,#06101cb8 37%,#06101c0d 85%),
+              url(assets/districts/midnight.jpg) center/cover #07131d;
+  padding: max(16px,env(safe-area-inset-top)) var(--gutter) max(20px,env(safe-area-inset-bottom));
+}
+#crew-back {
+  align-self: start;
+  padding-block: 12px;
+  font-size: .9rem;
+  color: var(--optical-steel);
+}
+#crew-back span:first-child { margin-right: 6px; }
+#crew-back:hover { color: white; }
+.crew-lobby main { width: min(100%,400px); margin-block: auto; padding-block: 20px; }
+.crew-lobby header {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font: .68rem/1.5 var(--optical-display);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--optical-light);
+}
+.crew-lobby header svg { width: 28px; margin-right: 4px; }
+.crew-lobby h1 { font: clamp(1.5rem,5vw,2.65rem)/1.3 var(--optical-display); margin: 16px 0 10px; }
+.crew-lobby p { margin: 0; color: var(--optical-steel); max-width: 36ch; }
+#crew-form { display: grid; gap: 8px; margin-top: 14px; }
+#crew-form label { margin-top: 14px; font-weight: 550; }
+#crew-form label span { color: var(--optical-steel); font-size: .8rem; margin-left: 6px; font-weight: 400; }
+#crew-form input,#crew-manual {
+  width: 100%;
+  min-width: 0;
+  border-radius: 7px;
+  border: 1px solid #c6e7f35e;
+  background: #0c1928cc;
+  padding: 12px 14px;
+}
+#crew-code:not(:placeholder-shown) { font: 500 1rem/1.45 Plex,monospace; letter-spacing: .16em; text-transform: uppercase; }
+#crew-form input::placeholder { color: #a8bdcd; }
+#crew-form input:hover { border-color: #c6e7f39c; }
+#crew-form [aria-invalid] { border-color: var(--error); }
+#crew-form button { margin-top: 18px; justify-content: space-between; }
+#crew-submit { font-weight: inherit; }
+#crew-warning { min-height: 2.9em; color: var(--error); font-size: .88rem; max-width: none; }
+.crew-lobby :focus-visible,#crew-panel :focus-visible { outline: 2px solid var(--optical-light); outline-offset: 2px; }
+@media (max-width: 840px) {
+  body.crew-lobby { background-image: linear-gradient(#06101cc9,#06101ca1),url(assets/districts/midnight.jpg); }
+  .crew-lobby main { align-self: center; }
+}
+@media (max-height: 550px) {
+  .crew-lobby main { padding-block: 4px; }
+  .crew-lobby header { display: none; }
+  .crew-lobby h1,#crew-form,#crew-form label,#crew-form button { margin-top: 4px; }
+}
+
+/* In free flight the room sits opposite pause, above the music controls. */
+#crew-panel {
+  position: fixed;
+  top: max(12px,env(safe-area-inset-top));
+  right: max(14px,env(safe-area-inset-right));
+  z-index: 4;
+  max-width: calc(100vw - 28px);
+  font: 500 .84rem/1.4 Geist,sans-serif;
+  color: var(--optical-white);
+  text-align: right;
+}
+body:has(dialog[open],#music-panel:not([hidden])) #crew-panel { visibility: hidden; }
+#crew-toggle,#crew-actions {
+  background: var(--optical-glass);
+  border: 1px solid var(--optical-edge);
+  border-radius: 9px;
+  box-shadow: 0 4px 16px #02091440;
+}
+#crew-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 6px 12px;
+  gap: 10px;
+}
+#crew-toggle::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border: solid var(--optical-light);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+#crew-panel[data-state=online] #crew-status::before {
+  content: "Room ";
+  color: var(--optical-steel);
+  font: 500 .82rem Geist,sans-serif;
+  letter-spacing: normal;
+}
+#crew-toggle[aria-expanded=true]::after { transform: translateY(2px) rotate(225deg); }
+#crew-toggle:is(:hover,[aria-expanded=true]) { border-color: var(--optical-light); }
+#crew-panel[data-state=online] #crew-status { font: 500 .88rem Plex,monospace; letter-spacing: .06em; }
+#crew-count { color: #a6efe2; font-variant-numeric: tabular-nums; }
+#crew-panel[data-state=error] #crew-status,#crew-error { color: #ffc4ad; }
+#crew-actions {
+  margin: 6px 0 0 auto;
+  width: min(205px,100%);
+  padding: 6px;
+  text-align: left;
+  max-height: calc(100dvh - 140px);
+  overflow: auto;
+}
+#crew-actions button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  text-align: left;
+  padding: 7px 10px;
+  border-radius: 6px;
+}
+#crew-actions button:is(:hover,:focus-visible) { background: #b5e2ee26; }
+#crew-invite:not([hidden]) + #crew-leave { border-top: 1px solid var(--optical-edge); border-radius: 0 0 6px 6px; }
+#crew-feedback:empty { display: none; }
+#crew-actions p { padding: 7px 10px; margin: 0; overflow-wrap: anywhere; }
+#crew-feedback { color: var(--optical-light); }
+#crew-manual { padding: 6px; }
+body:has(#crew-actions:not([hidden])) #view-notice { visibility: hidden; }
+@media (max-width: 800px) {
+  #crew-panel[data-state=online] #crew-status::before { content: none; }
+  body:has(#crew-actions:not([hidden])) #flight-flow { visibility: hidden; }
+}
+@media (max-width: 759px) {
+  body:has(#crew-panel) #flight-radar { top: 72px; }
+  body:has(#crew-panel) .preview-controls { top: max(12px,env(safe-area-inset-top)); left: max(12px,env(safe-area-inset-left)); }
+  body:has(#crew-panel) #view-notice { max-width: calc(100vw - 168px); }
+}
+@media (max-width: 680px) {
+  body:has(#crew-panel) .music-controls { bottom: max(46px,env(safe-area-inset-bottom)); }
+  #crew-actions { max-height: calc(100dvh - 164px); }
+}
+@media (max-width: 620px) and (max-height: 460px) {
+  body:has(#crew-panel) #flight-flow { top: 72px; }
+  body:has(#crew-panel) #view-notice { top: 55px; max-width: 128px; }
+}
+@media (max-width: 650px) and (orientation: portrait) {
+  body:has(#crew-panel) #flight-flow { top: max(216px,26vh); }
+}
+@media (max-width: 390px) {
+  #crew-toggle { padding-inline: 8px; gap: 6px; }
+  #crew-count { font-size: .76rem; }
+  body:has(#crew-panel) #enable-sound { max-width: 72px; font-size: .65rem; }
+}

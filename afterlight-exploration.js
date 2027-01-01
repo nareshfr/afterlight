@@ -222,5 +222,43 @@ function explorationFlight(T,world,config,emit=()=>{}){
     // Keep a compressed camera out of the visible hull when reversing against a wall.
     if(ray.length()*arm<6)craft.visible=false;
   }
-  return {state,held,reset,advance,position,cameraArm,flow};
+  // Keep the fixed-step remainder and actual world velocity for reconnection.
+  // Cameras, view preferences and render origins are local to each pilot.
+  function snapshot(){
+    const out={contact:collision.checkpoint(),vx:velocity.x,vz:velocity.z,accumulator,stopped,reserve:state.flow.reserve};
+    for(const k of flightControls.fields)out[k]=state[k];
+    return out;
+  }
+  function restore(p){
+    collision.restore(p.contact);
+    flow.reset();
+    accumulator=p.accumulator;
+    stopped=p.stopped;
+    state.flow.reserve=p.reserve;
+    for(const k of flightControls.fields)state[k]=p[k];
+    state.travelSpeed=p.speed;
+    position.set(p.x,p.altitude,-p.depth);
+    velocity.set(p.vx,p.verticalSpeed,p.vz);
+    world.seek(p.depth-14);
+    world.stream(position,velocity);
+    cacheCenter.set(Infinity,0,0);
+    refresh();
+    arm=1;
+  }
+  return {state,held,reset,advance,position,cameraArm,flow,snapshot,restore};
 }
+
+const flightControls={
+  keys:['w','s','a','d',' ','control','shift'],
+  fields:'x altitude depth heading pitch bank turn throttle braking reverse speed acceleration hover sideSpeed verticalSpeed boostFlash boostThrust impact tumble kick recovery trip'.split(' '),
+  mask(flight){
+    let bits=flight.state.flow.enabled?0:128;
+    this.keys.forEach((k,i)=>{if(flight.held.has(k))bits|=1<<i;});
+    return bits;
+  },
+  apply(flight,bits){
+    flight.held.clear();
+    this.keys.forEach((k,i)=>{if(bits&(1<<i))flight.held.add(k);});
+    flight.flow.setEnabled(!(bits&128));
+  }
+};

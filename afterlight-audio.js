@@ -377,5 +377,27 @@ const AfterlightAudio = (() => {
       '#district-choices input,#settings-page input:is([type="radio"],[type="checkbox"]),#flight-motion,#music-panel select'
     )) controlCue('ui-tap');
   });
-  return {cue, playback, update, broadcast:()=>graph?.announcements.stats(), get ready(){return !!graph;}};
+  // One quiet, pooled motor per nearby hull. Routing through motion
+  // applies existing vehicle controls, master, pause and visibility fades.
+  function peer(){
+    let motor,level,pan;
+    return (distance,side,speed,load)=>{
+      if(!graph)return;
+      if(!motor){
+        if(distance>220)return;
+        const ctx=graph.context;
+        motor=ctx.createOscillator();
+        level=ctx.createGain();
+        level.gain.value=0;
+        pan=ctx.createStereoPanner();
+        motor.type='triangle';
+        motor.connect(level).connect(pan).connect(graph.motion);
+        motor.start();
+      }
+      smooth(motor.frequency,64+speed*.55+load*23);
+      smooth(level.gain,.032*(.4+.6*load)*Math.max(0,1-distance/220)**2);
+      smooth(pan.pan,Math.min(1,Math.max(-1,side)));
+    };
+  }
+  return {peer, cue, playback, update, broadcast:()=>graph?.announcements.stats(), get ready(){return !!graph;}};
 })();

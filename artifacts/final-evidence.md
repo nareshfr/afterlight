@@ -56,3 +56,7 @@ The original results above describe the earlier grid. See the [connected-world s
 ## Phase 4A.2 · Environmental QA and reverse
 
 [Review and limitations](phase4a2/final-evidence.md) · [Before and after](phase4a2/index.html) · [Timings](phase4a2/timings.json)
+
+## Phase 4B · Private rooms
+
+[Browser captures, corrections, load measurements and limitations](phase4b/final-evidence.md) · [Hosting and local setup](../docs/multiplayer.md)

@@ -1,0 +1,19 @@
+{
+  "mode": "desktop",
+  "state": "lobby",
+  "requestedState": "lobby",
+  "appliedState": "lobby",
+  "screenshotPath": "artifacts/phase4b/lobby.jpg",
+  "runId": "final4b",
+  "result": {
+    "ok": true,
+    "metrics": {
+      "colorEntropyBits": 3.5037318685076153,
+      "dominantColorShare": 0.24537037037038267
+    }
+  },
+  "renderBudget": {},
+  "lab": {},
+  "consoleErrors": [],
+  "pageErrors": []
+}

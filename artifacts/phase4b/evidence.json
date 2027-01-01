@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "runId": "final4b",
+  "captures": [
+    {
+      "mode": "desktop",
+      "state": "lobby",
+      "report": "artifacts/phase4b/lobby.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "formation",
+      "report": "artifacts/phase4b/formation.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "cockpit",
+      "report": "artifacts/phase4b/cockpit.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "map",
+      "report": "artifacts/phase4b/map.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "crossing",
+      "report": "artifacts/phase4b/crossing.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "four",
+      "report": "artifacts/phase4b/four.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "roster",
+      "report": "artifacts/phase4b/roster.json"
+    }
+  ]
+}

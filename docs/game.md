@@ -3,7 +3,7 @@
 
 **Direction** is the agreed design for this version. **Prototype** marks proposed rules to make the first match playable. **Experimental** marks untested tuning, dimensions and layout choices. **Later** means outside the first multiplayer test. This document describes intended behaviour. Check the repository for implementation status.
 
-**Current task — world layout.** Build and validate the connected map in free flight. The match rules below explain what the geography needs to support. Multiplayer, scoring and special abilities belong to separate passes.
+**Current implementation — Phase 4B.** [Private shared free flight](multiplayer.md) supports up to four pilots in the connected world. The match rules below are design proposals. Signal ownership, interception, deliveries and scoring remain future work.
 
 ## 1. The game
 

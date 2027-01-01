@@ -12,6 +12,7 @@
   const checkpoints = params.get('mode') === 'play';
   const playing = params.get('mode') === 'typing';
   const exploring = flightLabEnabled && params.get('mode')==='explore';
+  const online=exploring && params.get("shared")==="1";
   const manual = exploring || checkpoints || flightLabEnabled && params.get('mode') === 'lab';
   const startId = params.get('start-district');
   const routeStart = Object.hasOwn(AfterlightRoute.starts, startId) ? AfterlightRoute.starts[startId] : 0;
@@ -22,7 +23,7 @@
     ? afterlightDistricts[previewKey] : null;
   const holographic = exploring || !locked || locked.holographic;
   const polar = !locked || locked.whiteout;
-  const seed = Math.trunc(setting('seed', 658, 0, 0xffffffff));
+  const seed = online?658:Math.trunc(setting('seed', 658, 0, 0xffffffff));
   const speed = setting('speed', 24, 1, 120);
   let renderer;
   try {
@@ -67,7 +68,7 @@
     distant.set(mat, fade);
   }
 
-  const plan=exploring?createSignalPlan(seed,params.get('site'),shapes,true):null;
+  const plan=exploring?createSignalPlan(seed,online?null:params.get('site'),shapes,true):null;
   // Ask the driver for programs as the first relevant cell enters the
   // prediction ring. Keep this out of initial layout and off the draw path.
   const prepared=new Set();
@@ -318,16 +319,17 @@
     lab.prepare(renderer);
     if(exploring){
       FlightInterface.setRestart(()=>{lab.reset();paused=false;updatePlayback();});
-      FlightInterface.notice('W / S speed · A / D turn · Space / Ctrl altitude · H tune');
+      FlightInterface.notice('W / S speed · A / D turn · Space / Ctrl altitude '+(online?'· M map':'· H tune'));
     }
   }
   let bank=0, followSpeed=0, drift=0, priorLift=0, climb=0, baseFov=46;
   let chartOpen=false, nextFrame=0;
   const navigation=exploring?midnightNavigation(world,seed,lab,()=>paused||waitingForPreview,open=>{
     chartOpen=open;
-    lab.release();
+    if(open)lab.release();
     updatePlayback();
   }):null;
+  const shared=online?sharedFlight(T,scene,camera,weather,world,lab,navigation):null;
   const frameLimit=document.querySelector('#fps-limit');
   const scaleControl=document.querySelector('#render-scale');
   let autoScale=1, samples=0, misses=0, windowStart=0;
@@ -533,10 +535,12 @@
       weather.uniforms.streak.value=lab.streak;
     }
     visibleSections();
-    weather.update(world, camera, elapsed, front);
+    const skyTime=shared?.seconds()??elapsed;
+    weather.update(world, camera, skyTime, front);
+    shared?.draw();
     freight?.update(world,camera);
     if(wastes)wastes.update(world,camera,elapsed);
-    installations.update(world, camera, elapsed, displaysEnabled);
+    installations.update(world, camera, skyTime, displaysEnabled);
     const canal=(!exploring || quality==='high' && camera.position.y<160) && cold<1 && (air.reclaimed.value>0 || air.salvage.value>0) && world.slots.some(({data})=>
       data.visible && data.batches.flood?.visible && camera.position.z-data.position.z<920);
     if(canal || (cold===1 && reservoir))mirror(camera,cold===1 ? -111 : -59);
@@ -632,13 +636,14 @@
       seek(distance, seconds = 0) {
         if (!Number.isFinite(seconds) || seconds < 0) throw RangeError('Invalid weather time');
         if (!Number.isFinite(distance) || distance < 0 || distance > Number.MAX_SAFE_INTEGER) throw RangeError('Invalid preview distance');
+        if(online)return;
         elapsed = seconds;
         world.seek(distance);
         draw();
       },
       stats() {
         const { memory, render, programs } = renderer.info;
-        return { navigation:navigation?.stats(), grid:world.stats?.(), broadcast:AfterlightAudio.broadcast(),
+        return { network:shared?.stats(), navigation:navigation?.stats(), grid:world.stats?.(), broadcast:AfterlightAudio.broadcast(),
           speakers:world.slots.filter(slot=>slot.data.broadcast).map(({id,data})=>({
             region:data.broadcast.region, distance:id*AfterlightWorld.length+data.broadcast.d
           })), region:exploring?world.region:locked?previewKey:AfterlightRoute.region(world.distance), salvage:weather.uniforms.salvage.value, camera:pilot?(cockpitActive?'cockpit':'chase'):undefined, lab:lab?.stats(),

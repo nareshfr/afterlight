@@ -137,6 +137,12 @@ function midnightNavigation(world,seed,lab,blocked,hold){
       }
     }
   }
+  let pilots,lastChart=0;
+  function pilotMark(c,x,y,heading){
+    c.save();c.translate(x,y);c.rotate(-heading);
+    c.beginPath();c.moveTo(0,-6);c.lineTo(4,5);c.lineTo(0,3);c.lineTo(-4,5);c.closePath();
+    c.strokeStyle='#0a1b26';c.lineWidth=2;c.stroke();c.fillStyle=gold;c.fill();c.restore();
+  }
   function update(time){
     radar.hidden=!enabled.checked;
     if(radar.hidden||chart.open||time-last<.048&&time>=last)return;
@@ -162,6 +168,25 @@ function midnightNavigation(world,seed,lab,blocked,hold){
     for(const [,x,n] of marks){
       const dx=(x-p.x)*s,dy=(-n-south)*s;
       if(Math.hypot(dx,dy)<r-5)circle(c,dx,dy,2.5,white,true);
+    }
+    if(pilots){
+      // Let a tight formation resolve around the ownship arrow. Anchor
+      // displaced markers with a thin leader, and pin distant ones to the rim.
+      const used=[];
+      for(const other of pilots()){
+        const dx=(other.x-p.x)*s,dy=(p.depth-other.depth)*s;
+        const a=Math.atan2(dy,dx),length=Math.hypot(dx,dy);
+        const reach=Math.max(17,Math.min(length,r-10));
+        let x,y;
+        for(const step of [0,1,-1,2,-2]){
+          const theta=a+step*13/reach;
+          x=reach*Math.cos(theta);y=reach*Math.sin(theta);
+          if(!used.some(([u,v])=>Math.hypot(x-u,y-v)<11))break;
+        }
+        used.push([x,y]);
+        if(length<r && Math.hypot(x-dx,y-dy)>3)line(c,dx,dy,x,y,'#ffce8577');
+        pilotMark(c,x,y,other.heading);
+      }
     }
     c.fillStyle=white;c.font='bold 11px Geist, sans-serif';c.textAlign='center';c.fillText('N',0,-r+20);
     c.restore();
@@ -244,6 +269,29 @@ function midnightNavigation(world,seed,lab,blocked,hold){
       caption(title,u,v,color);
     }
     c.font='500 13px Geist,sans-serif';
+    if(pilots){
+      const used=[];
+      for(const other of pilots()){
+        const x=ox+other.x*s,y=oy+(origin-other.depth)*s;
+        if(y<72||y>h-66||x<0||x>w)continue;
+        const d=Math.round((other.altitude-p.altitude)/units);
+        const name=other.name+(Math.abs(d)>5?'  '+(d>0?'↑':'↓')+Math.abs(d)+' m':'');
+        const width=c.measureText(name).width/2+6;
+        const tx=Math.max(width,Math.min(w-width,x));
+        let ty=y-20;
+        for(const k of [-22,22,-43,43,-64,64,-85,85]){
+          if(y+k>68 && y+k<h-60 &&
+            !labels.some(([a,b,v])=>tx+width>a && tx-width<b && Math.abs(y+k-v)<17) &&
+            !used.some(([u,v,b])=>Math.abs(tx-u)<width+b && Math.abs(y+k-v)<18)){
+            ty=y+k;break;
+          }
+        }
+        used.push([tx,ty,width]);
+        line(c,x,y,tx,ty,'#ffce8588');
+        pilotMark(c,x,y,other.heading);
+        caption(name,tx,ty,gold);
+      }
+    }
     vehicle(c,px,py,-p.heading);
     // North-up overview. The bar follows the zoom in indicated metres.
     const metres=[1000,500,200,100,50,20].find(m=>m*units*s<Math.min(125,w*.3))||10;
@@ -292,5 +340,7 @@ function midnightNavigation(world,seed,lab,blocked,hold){
     }else return;
     e.stopImmediatePropagation();
   },true);
-  return {update,stats:()=>({angle,range,zoom,open:chart.open,enabled:enabled.checked})};
+  return {update,get open(){return chart.open;},track(fn){pilots=fn;},refresh(){
+    if(chart.open && performance.now()-lastChart>180){lastChart=performance.now();drawMap();}
+  },stats:()=>({angle,range,zoom,open:chart.open,enabled:enabled.checked})};
 }

@@ -10,6 +10,10 @@ After the flight, close the report to see the final frame, or select Replay to w
 
 Choose **Afterlight** for the futuristic typing run. Select **Start run** and type the displayed transmission. Correct keys build speed, lift and stability. Press Backspace after an error and continue at the highlighted character. Escape pauses or resumes. A depleted drive ends the run and shows your results. Select **Ambient preview** before starting, or open `afterlight.html` directly, for the vehicle-free traversal.
 
+## Afterlight private rooms
+
+Run `npm ci` then `npm start` on Node 22 or 24. Open [Private Room](http://127.0.0.1:8787/crew.html), enter a temporary pilot name and create a room. Share the invitation from the upper right. Up to four pilots can fly together. For separate devices use the [LAN and hosting guide](docs/multiplayer.md). Solo [connected free flight](afterlight.html?mode=explore) still works without the server.
+
 ## Development
 
 The game uses plain JavaScript and a bundled Three.js renderer. Run the flight, audio and six-hour simulated Afterlight checks with Node.js.
