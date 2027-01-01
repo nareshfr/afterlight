@@ -92,7 +92,7 @@ function amberStonework(T) {
 // All profiles fit the same unit bounds used by the route clearance tests.
 // Sweep a chamfered plan through a series of setbacks. Return walls at
 // the recessed bays give the flutes real parallax at grazing angles.
-function afterlightShapes(T, quality='high') {
+function afterlightShapes(T, quality='high', freeFlight=false) {
   function loft(levels, fluted = false, round = false) {
     const side = fluted ? [
       [-.39, .5], [-.32, .5], [-.29, .465], [-.26, .425], [-.14, .425],
@@ -144,6 +144,10 @@ function afterlightShapes(T, quality='high') {
     ...amberStonework(T),
     ...reclaimedGrowth(T), cascade: reclaimedCascade(T),
     box: cube, light: cube, fitting: cube,
+    ...(freeFlight?{
+      dune: loft([[0,1],[.32,.83,.88,.03],[.64,.61,.69,.07],[.87,.36,.45,.10],[.97,.19,.28,.12],[1,.04,.10,.13]],false,true),
+      peak: loft([[0,1],[.45,.62,.8,-.06],[.75,.36,.59,-.12],[.88,.3,.34,-.11],[1,.045,.23,-.18]]),
+    }:{}),
     relay: loft([[0,.86],[.5,.66],[.69,.46],[.78,.46],[.84,.69],[.98,.82],[1,.9]],false,true),
     sand, flood: new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),
     frozen: loft([[0,.05],[.13,.24,.31,.025],[.26,.45,.5,-.02],[.59,.61,.53],
@@ -421,7 +425,7 @@ function afterlightMaterials(T, weather) {
         tintYard=iron;
       }
       float green=reclaimedAt(world);
-      float frost=smoothstep(-820.,0.,frostFront-world.z)*smoothstep(0.,360.,thaw+world.z);
+      float frost=${weather.freeFlight?'winter':'smoothstep(-820.,0.,frostFront-world.z)*smoothstep(0.,360.,thaw+world.z)'};
       if(frost>0.){
         vec2 p=uv+extent.xy*.73;
         vec3 grainy=texture2D(grain,p/215.).rgb;
@@ -880,5 +884,33 @@ function afterlightMaterials(T, weather) {
   });
   flood.onBeforeRender=bindShadow;
   const foliage = reclaimedFoliage(T,weather,varyings,vertexShader);
-  return { carving: material(false,true), concrete: material(false), lights: material(true), sand, foliage, flood };
+  // The outer banks use the same loft meshes for rendering and collision.
+  // World-aligned sediment and snow avoid facade panels on sloping ground.
+  const terrainRock=weather.freeFlight && new T.ShaderMaterial({
+    uniforms,vertexShader,fragmentShader:atmosphere+varyings+`
+      uniform sampler2D reliefMap;
+      void main(){
+        vec3 q=stable(world),n=normalize(surface);
+        vec3 sight=world-cameraPosition;
+        float d=length(sight);
+        vec2 coord=q.xz+vec2(.41,.53)*q.y;
+        vec3 rock=texture2D(reliefMap,coord/195.).rgb-.5;
+        vec3 bed=texture2D(grain,coord/830.).rgb-.5;
+        float wash=texture2D(grain,coord/82.).b-.5;
+        float band=sin(.087*q.y+bed.g*4.+.8*rock.b);
+        float ripple=sin(.7*q.x+3.7*q.z+7.*wash)*(1.-smoothstep(15.,155.,d));
+        float powder=smoothstep(.21,.72,n.y+.25*rock.g+.21*bed.b+.08*wash);
+        n=normalize(n+.32*rock+.12*bed);
+        float light=max(0.,dot(n,keyDirection))*surfaceVisibility(world+n*.88);
+        vec3 ice=mix(vec3(.21,.27,.33),vec3(.88,.931,.97),powder);
+        vec3 soil=mix(tint,vec3(.91,.63,.39),.54*powder)*(.97+.04*ripple);
+        vec3 color=mix(tint*vec3(.59,.68,.77),soil,dust);
+        color=mix(color,ice,winter);
+        color*=(.57+.54*light)*(.97+.22*bed.g+.14*wash+.15*rock.r+.047*band);
+        color=aerial(color,sight/d,d);
+        gl_FragColor=vec4(graded(color,gl_FragCoord.xy/viewport.xy),1.);
+      }`
+  });
+  if(terrainRock)terrainRock.onBeforeRender=bindShadow;
+  return { terrainRock, carving: material(false,true), concrete: material(false), lights: material(true), sand, foliage, flood };
 }

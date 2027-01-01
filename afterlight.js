@@ -38,13 +38,13 @@
   const viewport = new T.Vector3();
   const quality = Object.hasOwn(Midnight.presets, FlightInterface.quality) ? FlightInterface.quality : 'high';
   document.body.dataset.quality=quality;
-  const shapes = afterlightShapes(T,quality);
+  const shapes = afterlightShapes(T,quality,exploring);
   const weather = Midnight.create(T, renderer, scene, viewport, quality, seed, exploring);
   weather.uniforms.chaseView.value=playing||manual?1:0;
   weather.uniforms.strengths.value.set(
     setting('rain', 1, 0, 2), setting('mist', 1, .5, 1.5), setting('glow', 1, 0, 1.5)
   );
-  const { concrete, lights, sand, carving, foliage, flood } = afterlightMaterials(T, weather);
+  const { terrainRock, concrete, lights, sand, carving, foliage, flood } = afterlightMaterials(T, weather);
 
   const wastes = (!locked || locked.salvage) && createSalvageWastes(T,weather,quality,shapes,seed);
   const terrain=polar?alpineTerrain(T,scene,weather,quality,seed):null;
@@ -67,16 +67,17 @@
     distant.set(mat, fade);
   }
 
+  const plan=exploring?createSignalPlan(seed,params.get('site'),shapes):null;
   function allocate() {
     const group = new T.Group();
     group.batches = {};
-    for (const [kind, capacity] of Object.entries(exploring ? MidnightGrid.capacities : cityCapacity)) {
+    for (const [kind, capacity] of Object.entries(plan?.capacities ?? cityCapacity)) {
       const material = shapes[kind].attributes.growth ? foliage :
-        kind === 'cascade' ? cascade : kind === 'flood' ? flood : kind === 'mask' ? carving :
+        kind === 'peak' || kind === 'dune' ? terrainRock : kind === 'cascade' ? cascade : kind === 'flood' ? flood : kind === 'mask' ? carving :
         kind === 'sand' ? sand : kind === 'light' || kind === 'ring' ? lights : concrete;
       const mesh = new T.InstancedMesh(shapes[kind], material, capacity);
       mesh.userData.solid = material;
-      mesh.castShadow = material === carving || (material === concrete && kind !== 'fitting');
+      mesh.castShadow = material === terrainRock || material === carving || (material === concrete && kind !== 'fitting');
       if (material === foliage && quality !== 'low') {
         mesh.castShadow = true;
         mesh.customDepthMaterial = foliage.depth;
@@ -85,7 +86,7 @@
       if (['box','taper','shaft','flare','fin'].includes(kind)) mesh.layers.enable(1);
       group.batches[kind] = mesh;
       mesh.setColorAt(0, tint);
-      group.add(mesh);
+      if(!exploring)group.add(mesh);
     }
     group.lamps = [];
     group.effects = [];
@@ -98,7 +99,7 @@
   function rebuild(group, path, random, section) {
     if(exploring){
       group.solids=[];
-      group.footprints=[];
+      group.occupied=[];
       for(const batch of Object.values(group.batches))batch.userData.extent=null;
     }
     const batches = group.batchList ??= Object.values(group.batches);
@@ -117,12 +118,11 @@
       if (tilt) matrix.multiply(pitch.makeRotationZ(tilt));
       matrix.scale(size.set(w, h, depth)).setPosition(x, y, -d);
       mesh.setMatrixAt(mesh.count, matrix);
-      if(exploring && kind!=='light' && kind!=='ring'){
+      if(exploring && kind!=='light' && kind!=='ring' && kind!=='flood' && kind!=='cascade' && !mesh.geometry.attributes.growth){
         const solid=explorationCollider(T,mesh.geometry,matrix,section);
         solid.id=group.column+':'+section+':'+group.solids.length;
         group.solids.push(solid);
-        const {min,max}=solid.bounds;
-        if(max.x-min.x>=12 && max.z-min.z>=12 && max.y>-330)group.footprints.push(solid.bounds);
+
         if(mesh.userData.extent)mesh.userData.extent.union(solid.bounds);
         else mesh.userData.extent=solid.bounds.clone();
       }
@@ -130,11 +130,11 @@
       else mesh.setColorAt(mesh.count,tint.setHex(color));
       // The Amber generator emits terrain first. First major collapse
       // anchors a drift, with priority given to the carved landmark.
-      if(kind==='mask' || (kind==='breach' && !driftAnchor)){
+      if(!exploring && (kind==='mask' || (kind==='breach' && !driftAnchor))){
         group.batches.sand.setColorAt(0,tint.setRGB(x,d,kind==='mask'?1:.75));
         driftAnchor=true;
       }
-      if (kind==='cascade')group.falls.push({x,y:y-h/2,z:-d+depth*.24,w,h});
+      if (kind==='cascade')group.falls.push({x:x+Math.sin(yaw)*depth*.24,y:y-h/2,z:-d+Math.cos(yaw)*depth*.24,w,h});
       if (kind === 'ring') group.apron = { x, y, d };
       if (kind === 'light') {
         const beacon = color === 0xe65d3a || color === 0xe55839;
@@ -153,11 +153,14 @@
       group.broadcast={region:site.name,x,y,d,maxLead:firstStation ? 540 : 1620};
     }
     if(exploring){
-      const display=(...args)=>installations.place(group,...args);
-      buildAfterlightCity(path,random,place,null,section,effect,display,null,null,null,null,
-        tower=>MidnightGrid.layout(seed,group.column,section,tower,place,display,(x,y,d)=>{
-          group.broadcast={region:section===29?'holographic':'midnight',x,y,d,maxLead:1620};
-        }));
+      const cell=plan.cell(group.column,section);
+      place('box',group.column*480,-342,240,480,12,480,0x19252b);
+      if(cell){
+        for(const args of cell.blocks)place(...args);
+        for(const args of cell.displays)installations.place(group,...args);
+        group.effects.push(...cell.effects);
+        group.broadcast=cell.broadcast && {...cell.broadcast};
+      }
     }else if(site.name==='whiteout'){
       group.foundation=Whiteout.build(site.section,seed,path,place,speaker);
     } else if(site.name==='salvage'){
@@ -181,6 +184,14 @@
     if(!exploring)group.batches.flood.visible = group.batches.flood.count > 0;
     if (group.batches.scrub?.count || site.name==='reclaimed') foliage.ensureLeaves();
     for (const mesh of batches) {
+      if(exploring){
+        // A pooled cell pays scene traversal only for the kits it uses.
+        if(!mesh.count && mesh.parent)group.remove(mesh);
+        if(mesh.count){
+          if(!mesh.parent)group.add(mesh);
+          group.occupied.push(mesh);
+        }else mesh.visible=false;
+      }
       if (!mesh.count) continue;
       // A culled batch can be recycled again before it reaches the GPU.
       // Discard any pending range and upload only the populated prefix.
@@ -192,8 +203,8 @@
       mesh.computeBoundingSphere();
     }
   }
-  const initialDistance = locked?.distance ?? (checkpoints ? 8750 : routeStart);
-  const world = (exploring ? MidnightGrid : AfterlightWorld).create(seed, allocate, rebuild, initialDistance);
+  const initialDistance = plan?plan.origin+plan.startNorth-14:locked?.distance ?? (checkpoints ? 8750 : routeStart);
+  const world = (exploring ? MidnightGrid : AfterlightWorld).create(seed, allocate, rebuild, initialDistance,plan);
   let elapsed = 0;
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
   let paused = (checkpoints && preference.matches) || playing || (!manual && preference.matches);
@@ -299,16 +310,16 @@
       camera.updateMatrixWorld();
       projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
       for(const {data} of world.slots){
-        const x=data.column*480,z=data.position.z;
-        const distance=Math.hypot(Math.max(0,Math.abs(x-camera.position.x)-264),
-          Math.max(0,Math.abs(z-240-camera.position.z)-268));
-        data.visible=distance<horizon && (distance<540 || intersectsCell(x,z-240));
+        const x=data.column*480,z=data.position.z,r=data.extent;
+        const distance=Math.hypot(Math.max(0,Math.abs(x-camera.position.x)-r),
+          Math.max(0,Math.abs(z-240-camera.position.z)-r));
+        data.visible=distance<horizon && (distance<540 || intersectsCell(x,z-240,130,r,600,r));
         if(!data.visible)continue;
         data.renderOrder=1+distance/480;
-        for(const mesh of data.batchList){
+        for(const mesh of data.occupied){
           const fine=mesh===data.batches.fitting || mesh===data.batches.pipe;
-          const limit=fine ? (quality==='low'?490:890) :
-            mesh===data.batches.drum && quality!=='high' ? (quality==='low'?650:950) : horizon;
+          const limit=fine && data.extent<420 ? (quality==='low'?490:890) :
+            data.extent<420 && mesh===data.batches.drum && quality!=='high' ? (quality==='low'?650:950) : horizon;
           mesh.visible=mesh.count>0 && distance<limit;
           const extent=mesh.userData.extent;
           if(mesh.visible && distance>540 && extent){
@@ -412,10 +423,7 @@
     const air=weather.uniforms;
     const front=AfterlightRoute.climate(world,air,locked);
     if(exploring){
-      const north=world.distance+14-MidnightGrid.exit;
-      const h=holographicClimate(Math.max(0,north));
-      air.district.value=h.strength*AfterlightRoute.ramp((north+840)/960);
-      air.districtHue.value=h.hue;
+      plan.climate(lab.stats().x,world.distance+14-plan.origin,air);
       air.strengths.value.y=initialMist*(1+2.3*(lab.stats().haze||0));
     }
     const cold=air.winter.value;
@@ -423,7 +431,7 @@
     const reservoir=terrain?.(world,cold>0,!!locked);
     const opening=.5+.5*Math.sin((world.distance-front)*.00089+2.36+.32*Math.sin(world.distance*.00032));
     air.highCloud.value=cold*(1.-air.squall.value)*T.MathUtils.smoothstep(opening,.6,.95);
-    const far=cold>0?9100:horizon+50;
+    const far=cold>0 && !exploring?9100:horizon+50;
     if(camera.far!==far){camera.far=far;camera.updateProjectionMatrix();}
     const here = world.point(0), gaze = world.point(100);
     camera.position.set(here.x, here.y, -world.offset);
@@ -472,7 +480,7 @@
     weather.update(world, camera, elapsed);
     if(wastes)wastes.update(world,camera,elapsed);
     installations.update(world, camera, elapsed, displaysEnabled);
-    const canal=cold<1 && (air.reclaimed.value>0 || air.salvage.value>0) && world.slots.some(({data})=>
+    const canal=(!exploring || quality==='high' && camera.position.y<160) && cold<1 && (air.reclaimed.value>0 || air.salvage.value>0) && world.slots.some(({data})=>
       data.visible && data.batches.flood.visible && camera.position.z-data.position.z<920);
     if(canal || (cold===1 && reservoir))mirror(camera,cold===1 ? -111 : -59);
     else air.mirrorStrength.value=0;

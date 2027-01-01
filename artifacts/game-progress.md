@@ -13,3 +13,7 @@ Acceptance requires a clean route, no passive earnings on the default straight, 
 
 ## Completed prototype
 The loop now also rewards fast banked exits into perpendicular streets. A turn offers an alternative to climbing on the opening approach. Weaving is easiest to discover, while a deliberate tower skim needs the most precision. Guidance anticipates climb inertia and gives a general change-of-level cue for a distant vertical step. It leaves approach selection to the pilot. The existing map, restart and opt-out were checked using keyboard and pointer input. No outstanding asset jobs. Test results, remaining limits and the player-review question are in [final evidence](final-evidence.md).
+
+## Phase 4A • One geography
+
+The connected free-flight prototype replaces the repeated grid in the live exploration path. [World survey](phase4a/final-evidence.md) and [matched gallery](phase4a/index.html) record layout decisions, route comparisons, browser and controller checks, and open questions. The separate Phase 4 Flow baseline is preserved. User review pending.

@@ -1,6 +1,6 @@
 'use strict';
 
-// Chart coordinates are X and -depth, in absolute scene units. Positive
+// The chart uses absolute X and local south (origin − depth). Positive
 // canvas Y points south. One indicated metre spans two scene units.
 function midnightNavigation(world,seed,lab,blocked,hold){
   const $=id=>document.getElementById(id);
@@ -10,23 +10,37 @@ function midnightNavigation(world,seed,lab,blocked,hold){
       <canvas></canvas>
       <header><small>District map</small><h2>Midnight</h2><p></p></header>
       <button id="map-close">Resume · M</button>
+      <div id="map-key"><span>Above</span><span>At altitude</span><span>Below</span></div>
       <footer><div id="map-readout"></div>
         <div><button id="map-fit">Overview</button><button id="map-out" aria-label="Zoom out">−</button><button id="map-in" aria-label="Zoom in">+</button></div>
       </footer>
     </dialog>`);
   const radar=$('flight-radar'),chart=$('flight-map'),enabled=$('radar-enabled');
   const mini=radar.querySelector('canvas'),full=chart.querySelector('canvas');
-  const limits=world.limits, L=AfterlightWorld.length, units=AfterlightWorld.manualTravelScale;
-  const [,west,east]=limits[0], [,north,south]=limits[2];
-  const exit=-MidnightGrid.exit;
+  const units=AfterlightWorld.manualTravelScale;
+  const {radius,origin,marks,footprints,throat,width,slope}=world.plan;
   const aqua='#93f3ed',gold='#ffc684',white='#edfaff';
-  const marks=[
-    [0,exit,'Holographic',gold],
-    [76,-(22*L+116),'Relay bridge',white],
-    [-4*L,-19.5*L,'Western works',white],
-    [3*L,-(19*L+364),'Twin gate',white],
+  const districts=[
+    ['salvage',0,-3350,'#19363a','#b3decd'],
+    ['reclaimed',3640,-545,'#10373a','#a9edce'],
+    ['amber',0,3730,'#412e27','#ffcc9b'],
+    ['whiteout',-3640,-545,'#293e54','#d3e7ff'],
+    ['holographic',0,-740,'#211e39','#e0d4ff'],
+    ['midnight',0,1770,'#0b2132','#b4e8ff']
   ];
-  let radarScale=1,angle=0,range=490,last=-1,zoom=1,overview,focus;
+  // Store oriented footprint half-axes once. Radar queries only nearby bins.
+  const bins=new Map(),cell=AfterlightWorld.length;
+  let padding=0;
+  for(const [x,n,w,d,yaw=0,low,high,kind,loft] of footprints){
+    const key=Math.floor(x/cell)*256+Math.floor(-n/cell);
+    if(!bins.has(key))bins.set(key,[]);
+    const a=Math.cos(yaw)*.5,b=Math.sin(yaw)*.5;
+    const reach=Math.hypot(w,d)*.5;
+    padding=Math.max(padding,reach);
+    bins.get(key).push({x,y:-n,ax:a*w,ay:-b*w,bx:b*d,by:a*d,low,high,reach,loft,
+      ground:kind==='dune' || high<=-59 && Math.max(w,d)>350});
+  }
+  let radarScale=1,angle=0,range=490,last=-1,zoom=1,focus;
   function surface(canvas){
     const w=canvas.clientWidth,h=canvas.clientHeight;
     const ratio=Math.min(devicePixelRatio,canvas===mini?2:1.5);
@@ -51,19 +65,67 @@ function midnightNavigation(world,seed,lab,blocked,hold){
     c.beginPath();c.moveTo(0,-10);c.lineTo(7,8);c.lineTo(0,5);c.lineTo(-7,8);c.closePath();
     c.strokeStyle='#09212b';c.lineWidth=3;c.stroke();c.fillStyle=aqua;c.fill();c.restore();
   }
-  function edges(c,s){
-    c.lineWidth=1.4/s;c.strokeStyle='#9fc9e2ab';c.setLineDash([5/s,4/s]);
-    c.strokeRect(west,north,east-west,south-north);c.setLineDash([]);
-    line(c,west,exit,east,exit,gold,1.4/s);
+  function rim(c){
+    c.beginPath();c.arc(0,0,radius,0,2*Math.PI);
   }
-  function localBlocks(c,s,p,r){
-    // Reuse the same world-space collision bounds as the vehicle.
-    for(const {data} of world.slots){
-      if(Math.abs(data.column*L-p.x)>r+L || Math.abs(data.position.z-world.distance+world.offset-L/2+p.depth)>r+L)continue;
-      for(const {min,max} of data.footprints){
-        if(max.x<p.x-r || min.x>p.x+r || max.z<-p.depth-r || min.z>-p.depth+r)continue;
-        c.fillStyle=min.y<=p.altitude+5&&max.y>=p.altitude-5?'#6997ac':'#294453';
-        c.fillRect(min.x,min.z,max.x-min.x,max.z-min.z);
+  function geography(c,s,miniature){
+    c.save();rim(c);c.clip();
+    if(!miniature){
+      c.fillStyle=districts[4][3];c.fillRect(-radius,-radius,2*radius,radius);
+      c.fillStyle=districts[5][3];c.fillRect(-radius,0,2*radius,radius);
+    }
+    c.setLineDash([4/s,4/s]);
+    line(c,-throat,0,throat,0,'#efcf998c',1/s);
+    const outer=width+(radius-throat)*slope;
+    for(let i=0;i<4;i++){
+      c.beginPath();c.moveTo(-outer,-radius);c.lineTo(-width,-throat);
+      c.lineTo(width,-throat);c.lineTo(outer,-radius);
+      if(!miniature){c.fillStyle=districts[i][3];c.fill();}
+      c.lineWidth=1/s;c.strokeStyle=districts[i][4]+'99';c.stroke();
+      c.rotate(Math.PI/2);
+    }
+    c.restore();rim(c);c.strokeStyle='#b9eaffad';c.lineWidth=1.2/s;c.stroke();
+  }
+  function blocks(c,cx,cy,r,altitude,s){
+    const extent=r+padding;
+    const minX=Math.floor((cx-extent)/cell),maxX=Math.floor((cx+extent)/cell);
+    const minY=Math.floor((cy-extent)/cell),maxY=Math.floor((cy+extent)/cell);
+    // Draw the active height slice last so an overpass never masks its supports.
+    for(let layer=0;layer<3;layer++){
+      c.beginPath();
+      for(let i=minX;i<=maxX;i++)for(let j=minY;j<=maxY;j++){
+        const list=bins.get(i*256+j);
+        if(!list)continue;
+        for(const item of list){
+          const {low,high,reach,loft,ground}=item;
+          if((high<altitude-3?0:low>altitude+3?1:2)!==layer || reach*s<.68 ||
+              (ground && layer===0) || Math.abs(cx-item.x)>r+reach || Math.abs(cy-item.y)>r+reach)continue;
+          let {x,y,ax,ay,bx,by}=item;
+          if(layer===2 && loft){
+            const t=Math.max(0,Math.min(1,(altitude-low)/(high-low)));
+            const levels=loft.levels;
+            let k=1;
+            while(k<levels.length-1 && t>levels[k][0])k++;
+            const [l,w,d=w,shift=0]=levels[k-1],[u,v,e=v,offset=0]=levels[k];
+            const f=(t-l)/(u-l),width=w+(v-w)*f,depth=d+(e-d)*f;
+            const move=2*(shift+(offset-shift)*f);
+            x+=ax*move;y+=ay*move;
+            ax*=width;ay*=width;bx*=depth;by*=depth;
+          }
+          if(loft?.round){
+            c.moveTo(x+ax,y+ay);
+            c.ellipse(x,y,Math.hypot(ax,ay),Math.hypot(bx,by),Math.atan2(ay,ax),0,Math.PI*2);
+          }else{
+            c.moveTo(x-ax-bx,y-ay-by);c.lineTo(x+ax-bx,y+ay-by);
+            c.lineTo(x+ax+bx,y+ay+by);c.lineTo(x-ax+bx,y-ay+by);
+          }
+          c.closePath();
+        }
+      }
+      if(layer===1){
+        c.strokeStyle='#e7b17fa6';c.lineWidth=1/s;c.stroke();
+      }else{
+        c.fillStyle=layer?'#96cee4a6':'#7195b14a';c.fill();
       }
     }
   }
@@ -76,19 +138,22 @@ function midnightNavigation(world,seed,lab,blocked,hold){
     angle+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt*14));
     range+=((415+Math.min(p.speed,120)*2.9)*radarScale-range)*(1-Math.exp(-dt*3));
     const {c,w,h}=surface(mini),r=w/2-5,s=r/range;
+    if(r<=0)return;
     c.save();c.translate(w/2,w/2);
     circle(c,0,0,r,'#071823cc',true);c.clip();
-    c.save();c.rotate(angle);c.scale(s,s);c.translate(-p.x,p.depth);
-    localBlocks(c,s,p,range);edges(c,s);c.restore();
+    c.save();c.rotate(angle);c.scale(s,s);c.translate(-p.x,p.depth-origin);
+    geography(c,s,true);rim(c);c.clip();
+    blocks(c,p.x,origin-p.depth,range,p.altitude,s);c.restore();
     circle(c,0,0,r*.52,'#cbf6ff45');circle(c,0,0,r-1,'#abe3ee85');
     c.rotate(angle);
-    for(const [x,y,,color] of marks){
-      const dx=(x-p.x)*s,dy=(y+p.depth)*s,d=Math.hypot(dx,dy);
-      if(color===gold){
-        c.save();c.rotate(Math.atan2(dx,-dy));
-        line(c,-5,-r+8,0,-r+3,gold,2);line(c,0,-r+3,5,-r+8,gold,2);c.restore();
-      }
-      if(d<r-5)circle(c,dx,dy,3,color,true);
+    const south=origin-p.depth;
+    if(Math.hypot(p.x,south)>range){
+      c.save();c.rotate(Math.atan2(-p.x,south));
+      line(c,-5,-r+8,0,-r+3,gold,2);line(c,0,-r+3,5,-r+8,gold,2);c.restore();
+    }
+    for(const [,x,n] of marks){
+      const dx=(x-p.x)*s,dy=(-n-south)*s;
+      if(Math.hypot(dx,dy)<r-5)circle(c,dx,dy,2.5,white,true);
     }
     c.fillStyle=white;c.font='bold 11px Geist, sans-serif';c.textAlign='center';c.fillText('N',0,-r+20);
     c.restore();
@@ -96,63 +161,81 @@ function midnightNavigation(world,seed,lab,blocked,hold){
     c.font='12px Geist, sans-serif';c.fillStyle=white;c.textAlign='center';
     c.fillText('ALT  '+Math.round(p.altitude/units)+' m',w/2,h-5);
   }
-  // Build the district overview once from the generator's plan. Unloaded
-  // blocks use their principal footprints without constructing Three meshes.
-  function plan(){
-    const shapes=[];
-    for(let i=west/L;i<=east/L;i++)for(let j=Math.floor(-south/L);j<-north/L;j++){
-      MidnightGrid.layout(seed,i,j,(_,x,h,d,w,b)=>shapes.push([x,-j*L-d,w,b,h]),
-        (kind,x,y,d,w,h,b,_,yaw)=>{
-          if(kind==='shaft'||(kind==='box'&&w>200&&h>10&&b<L))
-            shapes.push([x,-j*L-d,yaw?b:w,yaw?w:b,y+h/2]);
-        },()=>{},()=>{});
-    }
-    return shapes;
-  }
+
   function drawMap(){
     if(!chart.open)return;
-    const p=lab.stats(),{c,w,h}=surface(full),compact=w<760;
-    const middle=(north+south)/2;
-    const s=Math.min((w-42)/(east-west),(h-(compact?206:106))/(south-north))*zoom;
-    if(s<=0)return;
-    const cx=w/2,cy=h/2+(compact?14:0);
-    const follow=zoom>1?1:0;
-    const ox=cx-p.x*s*follow,oy=cy-(middle*(1-follow)-p.depth*follow)*s;
-    const px=ox+p.x*s,py=oy-p.depth*s;
+    const p=lab.stats(),{c,w,h}=surface(full);
+    const compact=w<760||h<=520;
+    const cx=w/2,cy=h/2+(compact?14:0),south=origin-p.depth;
+    const fit=Math.min(w-(compact?44:380),h-(compact?178:100))/2;
+    if(fit<=0)return;
+    const s=fit*zoom/radius;
+    const ox=cx-(zoom>1?p.x*s:0),oy=cy-(zoom>1?south*s:0);
+    const px=ox+p.x*s,py=oy+south*s;
     c.save();c.translate(ox,oy);c.scale(s,s);
-    c.beginPath();c.rect(west,north,east-west,south-north);c.clip();
-    c.fillStyle='#0c2230';c.fillRect(west,north,east-west,south-north);
-    c.fillStyle='#78558344';c.fillRect(west,north,east-west,exit-north);
-    overview??=plan();
-    for(const [x,y,a,b,top] of overview){
-      c.fillStyle=top>295?'#53768a':top>175?'#3c6074':'#28485c';
-      c.fillRect(x-a/2,y-b/2,a,b);
-    }
-    if(zoom>=4)localBlocks(c,s,p,1700);
+    geography(c,s,false);rim(c);c.clip();
+    blocks(c,(cx-ox)/s,(cy-oy)/s,zoom===1?radius:Math.hypot(w,h)/s/2,p.altitude,s);
     c.restore();
     if(zoom>1){
       const wash=c.createLinearGradient(0,0,0,h);
       for(const [at,color] of [[0,'#06101cf5'],[.21,'#06101c00'],[.79,'#06101c00'],[1,'#06101ce8']])wash.addColorStop(at,color);
       c.fillStyle=wash;c.fillRect(0,0,w,h);
     }
-    c.save();c.translate(ox,oy);c.scale(s,s);edges(c,s);c.restore();
-    c.font='500 13px Geist, sans-serif';c.textBaseline='middle';
-    for(const [x,y,name,color] of marks){
-      const u=ox+x*s,v=oy+y*s;
-      if(u<0||u>w||v<0||v>h)continue;
-      if(Math.hypot(px-u,py-v)<17)continue;
-      const side=x<0||name==='Relay bridge'?-1:1;
-      const end=compact||zoom>1?u+side*18:cx+side*((east-west)*s/2+28);
-      if(end<8 || end>w-8 || compact && v<96 || v>h-62)continue;
-      circle(c,u,v,4,color,true);
-
-      line(c,u,v,end,v,color);
-      const width=c.measureText(name).width+10;
-      const align=end<width?1:end>w-width?-1:side;
-      c.textAlign=align<0?'right':'left';
-      c.strokeStyle='#081725';c.lineWidth=4;c.strokeText(name,end+align*6,v);
-      c.fillStyle=color;c.fillText(name,end+align*6,v);
+    c.textBaseline='middle';c.textAlign='center';c.lineJoin='round';
+    const labels=[],titles=[];
+    const gutter=!compact && zoom===1;
+    function caption(text,u,v,color){
+      c.strokeStyle='#071421e0';c.lineWidth=4;c.strokeText(text,u,v);
+      c.fillStyle=color;c.fillText(text,u,v);
     }
+    if(zoom===1){
+      c.font='500 12px Geist,sans-serif';
+      caption('N',cx,cy-fit-18,white);
+      for(const [id,x,y,,color] of districts){
+        const u=ox+x*s,v=oy+y*s;
+        const title=id==='salvage'?'Salvage Wastes':afterlightDistricts[id].label;
+        c.font=(compact?'600 11px Geist':'11px Michroma')+',sans-serif';
+        const font=c.font;
+        const len=c.measureText(title).width;
+        const dy=Math.abs(px-u)<len/2+12&&Math.abs(py-v)<23?29:0;
+        titles.push([title,u,v+dy,color,font]);
+        labels.push([u-len/2-4,u+len/2+4,v+dy]);
+      }
+    }
+    c.font='500 13px Geist,sans-serif';
+    labels.push([px-18,px+18,py]);
+    for(const sign of [-1,1]){
+      const points=marks.filter(([,x])=>(x<0?-1:1)===sign).sort((a,b)=>b[2]-a[2]);
+      let prev=Math.max(135,cy-fit)-24;
+      const cap=h-(sign===-1?188:105);
+      const gap=Math.min(24,(cap-prev)/points.length);
+      for(let i=0;i<points.length;i++){
+        const [name,x,n]=points[i],u=ox+x*s,v=oy-n*s;
+        if(u<5||u>w-5||v<15||v>h-40)continue;
+        const conflict=labels.some(([a,b,y])=>u>a&&u<b&&Math.abs(y-v)<12);
+        if(!conflict)circle(c,u,v,3,white,true);
+        if(gutter){
+          const end=cx+sign*(fit+19);
+          const y=Math.max(prev+gap,Math.min(v,cap-(points.length-i-1)*gap));
+          prev=y;
+          c.textAlign=sign<0?'right':'left';
+          line(c,u,v,end-sign*14,y,'#cbe6f354');
+          line(c,end-sign*14,y,end,y,'#cbe6f3c7');
+          caption(name,end+sign*6,y,white);
+        }else if(zoom>1 && v>114 && v<h-86){
+          const len=c.measureText(name).width;
+          const start=u+12+len>w-8?u-len-12:u+12;
+          if(start<6 || labels.some(([a,b,y])=>start<b&&start+len>a&&Math.abs(y-v)<20))continue;
+          c.textAlign='left';caption(name,start,v,white);labels.push([start,start+len,v]);
+        }
+      }
+    }
+    c.textAlign='center';
+    for(const [title,u,v,color,font] of titles){
+      c.font=font;
+      caption(title,u,v,color);
+    }
+    c.font='500 13px Geist,sans-serif';
     vehicle(c,px,py,-p.heading);
     // North-up overview. The bar follows the zoom in indicated metres.
     const metres=[1000,500,200,100,50,20].find(m=>m*units*s<Math.min(125,w*.3))||10;
@@ -162,10 +245,10 @@ function midnightNavigation(world,seed,lab,blocked,hold){
       for(const x of [bx,bx+bar])line(c,x,by-4,x,by+1,white);
       c.textAlign='left';c.fillStyle=white;c.fillText(metres+' m',bx,by-17);
     }
-    const dist=Math.hypot(p.x,p.depth+exit);
-    const bearing=degrees(Math.atan2(-p.x,-(p.depth+exit)));
-    chart.querySelector('h2').textContent=world.region==='midnight'?'Midnight':'Holographic';
-    chart.querySelector('header p').textContent='North crossing  ·  '+(dist/units/1000).toFixed(2)+' km  ·  '+bearing;
+    const dist=Math.hypot(p.x,south);
+    const bearing=degrees(Math.atan2(-p.x,south));
+    chart.querySelector('h2').textContent=world.region==='salvage'?'Salvage Wastes':afterlightDistricts[world.region].label;
+    chart.querySelector('header p').textContent=dist<10?'City crossing':'City crossing  ·  '+(dist/units/1000).toFixed(2)+' km  ·  '+bearing;
     $('map-readout').textContent=degrees(-p.heading)+'   /   ALT '+Math.round(p.altitude/units)+' m';
     $('map-in').disabled=zoom>=8;$('map-out').disabled=zoom<=1;
   }

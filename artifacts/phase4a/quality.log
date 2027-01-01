@@ -1,0 +1,73 @@
+survey low midnight 95 0 0
+{
+  n: 143,
+  frame: [ 33.3, 33.4 ],
+  cpu: [ 0.8, 1.7 ],
+  gpu: [ 3.75, 8.24 ],
+  width: 1280,
+  calls: 94,
+  tri: 35950,
+  mirror: 0,
+  rain: 4096,
+  peak: 2.100000023841858,
+  builds: 90,
+  geo: 21,
+  tex: 9,
+  d: 9571.360307870678
+}
+map {
+  angle: 0,
+  range: 541.405153076907,
+  zoom: 1,
+  open: true,
+  enabled: true
+}
+survey high reclaimed 180 35 0
+{
+  n: 142,
+  frame: [ 33.3, 33.4 ],
+  cpu: [ 0.7, 1.5 ],
+  gpu: [ 6.58, 9.62 ],
+  width: 1280,
+  calls: 198,
+  tri: 233684,
+  mirror: 40,
+  rain: 0,
+  peak: 5.899999976158142,
+  builds: 81,
+  geo: 22,
+  tex: 11,
+  d: 11329.303367984086
+}
+map {
+  angle: 0,
+  range: 537.599540758018,
+  zoom: 1,
+  open: true,
+  enabled: true
+}
+survey medium holographic 115 0 0
+{
+  n: 143,
+  frame: [ 33.3, 33.4 ],
+  cpu: [ 1.5, 3.6 ],
+  gpu: [ 6.35, 7.49 ],
+  width: 1280,
+  calls: 135,
+  tri: 54758,
+  mirror: 0,
+  rain: 9216,
+  peak: 0.3999999761581421,
+  builds: 90,
+  geo: 23,
+  tex: 10,
+  d: 13429.303367984086
+}
+map {
+  angle: 0,
+  range: 536.4991692903507,
+  zoom: 1,
+  open: true,
+  enabled: true
+}
+[]

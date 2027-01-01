@@ -1,0 +1,80 @@
+{
+  "mode": "desktop",
+  "state": "midnight",
+  "requestedState": "midnight",
+  "appliedState": "midnight",
+  "screenshotPath": "artifacts/phase4a/midnight.jpg",
+  "runId": "world4a",
+  "result": {
+    "ok": true,
+    "metrics": {
+      "colorEntropyBits": 4.182199667327957,
+      "dominantColorShare": 0.1851851851851929
+    }
+  },
+  "renderBudget": {
+    "calls": 95,
+    "triangles": 103306,
+    "textures": 8,
+    "geometries": 20
+  },
+  "lab": {
+    "tumble": 0,
+    "impact": 0,
+    "kick": 0,
+    "recovery": 0,
+    "impacts": 0,
+    "nearMisses": 0,
+    "lastImpact": null,
+    "lastPass": null,
+    "boostThrust": 0,
+    "boostFlash": 0,
+    "flow": {
+      "best": 0,
+      "capacity": 5,
+      "linkTime": 10,
+      "reserve": 0,
+      "chain": 0,
+      "left": 0,
+      "passes": 0,
+      "active": false,
+      "feedback": "",
+      "show": 0,
+      "target": {
+        "side": -1,
+        "aligned": false,
+        "setup": true,
+        "delta": 32,
+        "distance": 78
+      },
+      "elapsed": 4.579166666666727,
+      "enabled": true,
+      "inside": true
+    },
+    "speed": 44.8080646859145,
+    "travelSpeed": 44.8080646859145,
+    "trip": 63.37562157787761,
+    "throttle": 0.9960141313078721,
+    "braking": 0,
+    "acceleration": 15.788228112509389,
+    "heading": 0,
+    "turn": 0,
+    "bank": 0,
+    "pitch": -0.0516684231431242,
+    "yaw": 0,
+    "hover": 0,
+    "x": 0,
+    "depth": 9560.751243155755,
+    "haze": 0,
+    "motion": 1,
+    "sideSpeed": 0,
+    "boundary": 0,
+    "altitude": 52.48,
+    "verticalSpeed": 0,
+    "preset": 7,
+    "frozen": false
+  },
+  "region": "midnight",
+  "consoleErrors": [],
+  "pageErrors": []
+}

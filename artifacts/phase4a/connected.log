@@ -1,0 +1,50 @@
+errors []
+{
+  n: 186,
+  frame: [ 33.3, 33.4 ],
+  cpu: [ 2.1, 4.3 ],
+  gpu: [ 5.52, 9.22 ],
+  width: 1280,
+  calls: 97,
+  tri: 103036,
+  mirror: 0,
+  rain: 9216,
+  peak: 1.300000011920929,
+  builds: 90,
+  geo: 20,
+  tex: 8,
+  d: 9931.855697865616
+}
+{
+  usedSize: 16380540,
+  totalSize: 17793024,
+  embedderHeapUsedSize: 2078568,
+  backingStorageSize: 46988410
+}
+{
+  n: 186,
+  frame: [ 33.3, 50 ],
+  cpu: [ 1.8, 3.6 ],
+  gpu: [ 5.45, 8.42 ],
+  width: 1280,
+  calls: 97,
+  tri: 103036,
+  mirror: 0,
+  rain: 9216,
+  peak: 1.300000011920929,
+  builds: 108,
+  geo: 20,
+  tex: 8,
+  d: 9934.612589370248
+}
+{
+  usedSize: 16502840,
+  totalSize: 17530880,
+  embedderHeapUsedSize: 1513432,
+  backingStorageSize: 46988371
+}
+map midnight 0 9434 52.48 96 104636 0
+chase midnight 0 9434 52.48 96 104636 0
+low midnight 0 9434 -70.65916193978602 106 50460 0
+sky midnight 0 9434 446.4711797028194 89 45712 0
+[]

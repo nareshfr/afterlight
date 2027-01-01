@@ -44,3 +44,7 @@ All ended at 171 calls, 174920 triangles, 18 geometries, eight textures and 90 b
 `node --test tests/*.cjs` passed all 15 files. [The real-grid replay](../tests/test-midnight-grid.cjs) checks 30/60/120 Hz inputs against the 240 Hz controller, both reward routes, disabled equivalence, empty-trigger protection, brake priority, reserve expiry behaviour, scrape loss, direct impact and a close pass followed by severe contact. Surge changed travel by 105.0 indicated metres over ten seconds. Release speed was 130.12 vs 88.50 m/s. The trip meter uses the game's two scene units per indicated metre.
 
 Focused visual review on the skill's 0–3 scale, limited to changed surfaces. Reward readability went from absent to 2 with clearance and charge feedback. Motion feedback went from 2 to 2 with existing vehicle and lens response. HUD fit went from 2 to 2 with a clear centre in both views and compact layout. Performance evidence remained 3 with an alternating baseline. The art, car, obstacles, world, materials and lighting were held fixed. No wider graphics reassessment or asset work.
+
+## Phase 4A update
+
+The original results above describe the earlier grid. See the [connected-world survey](phase4a/final-evidence.md) and [comparison gallery](phase4a/index.html) for the current exploration build.

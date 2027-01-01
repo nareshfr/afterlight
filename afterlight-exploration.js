@@ -46,8 +46,9 @@ function explorationFlight(T,world,config,emit=()=>{}){
     nearby.length=0;
     cacheCenter.copy(position);
     for(const {data} of world.slots){
-      if(world.stream && (Math.abs(data.column*480-position.x)>400 ||
-        Math.abs(data.position.z-240-(position.z+world.distance-world.offset))>400))continue;
+      const reach=(data.extent??270)+112;
+      if(world.stream && (Math.abs(data.column*480-position.x)>reach ||
+        Math.abs(data.position.z-240-(position.z+world.distance-world.offset))>reach))continue;
       for(const box of data.solids){
         if(box.bounds.distanceToPoint(position)<108)nearby.push(box);
       }
@@ -73,6 +74,18 @@ function explorationFlight(T,world,config,emit=()=>{}){
   reset();
 
   function boundary(){
+    if(world.plan){
+      const {origin,radius}=world.plan;
+      const r=Math.hypot(position.x,position.z+origin)||1;
+      const x=position.x/r,z=(position.z+origin)/r;
+      // Only soften outward motion. A tangential pass or inward turn stays free.
+      const excess=Math.max(0,r-radius);
+      position.x-=x*excess;
+      position.z-=z*excess;
+      const outward=Math.max(0,x*velocity.x+z*velocity.z-.84*Math.max(0,radius-r));
+      velocity.x-=x*outward;
+      velocity.z-=z*outward;
+    }
     // Keep the entire camera arm within loaded city blocks, even in reverse.
     for(const [axis,low,high] of limits){
       position[axis]=clamp(position[axis],low,high);
@@ -146,7 +159,7 @@ function explorationFlight(T,world,config,emit=()=>{}){
       flow.guide();
       state.x=position.x;
       state.depth=-position.z;
-      let edge=0;
+      let edge=world.plan?Math.max(0,1-(world.plan.radius-Math.hypot(position.x,position.z+world.plan.origin))/360):0;
       for(const [axis,low,high] of limits){
         const gap=Math.min(position[axis]-low,high-position[axis]);
         edge=Math.max(edge,1-gap/(axis==='y'?82:360));

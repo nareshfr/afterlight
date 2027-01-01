@@ -79,7 +79,7 @@ function addAfterlightDistrictLinks() {
     lab.textContent = 'Flight Lab';
     const explore=document.createElement('a');
     explore.href='afterlight.html?mode=explore';
-    explore.textContent='Midnight · Free flight';
+    explore.textContent='Connected world · Free flight';
     testing.append(explore,lab);
   }
   testing.hidden = false;

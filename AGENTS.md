@@ -1,5 +1,7 @@
 ## Futuristic world development
 
+Read [docs/game.md](docs/game.md) when planning or changing Afterlight's world, flight gameplay, navigation or Signal Run. It records the current game direction and labels proposed or experimental rules. Check `WORLD_PROGRESS.md` and the implementation before describing any of those rules as shipped. Follow the user's latest instructions if they revise the document.
+
 Read [FUTURISTIC_PLAYABLE_PLAN.md](FUTURISTIC_PLAYABLE_PLAN.md), [FUTURISTIC_RENDERING_PLAN.md](FUTURISTIC_RENDERING_PLAN.md) and the current status in WORLD_PROGRESS.md before starting. These plans supersede the environmental phase sequence. Review gameplay changes from the chase camera during a run.
 
 Start each phase by reading the complete `futuristic world version.md`, then `WORLD_PROGRESS.md`. Open the relevant images in `visuals ref/` (including `mock/`) and inspect the actual implementation files. Revisit the specification for significant design decisions. Preserve the original document and the working Flight experience.

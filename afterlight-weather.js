@@ -172,13 +172,16 @@ const Midnight = (() => {
         return smoothstep(-.47,.9,bank)*smoothstep(.14,.73,sky);
       }
       float reclaimedAt(vec3 p) {
+        if(${freeFlight})return reclaimed;
         return smoothstep(0.,${ReclaimedDistrict.frontEnd-ReclaimedDistrict.frontStart}.,reclaimFront-p.z)*smoothstep(0.,600.,thaw+p.z);
       }
       float amberAt(vec3 p) {
+        if(${freeFlight})return dust;
         return smoothstep(0.,${AmberExpanse.dustEnd-AmberExpanse.dustStart}.,dustFront-p.z)*smoothstep(0.,1440.,dustExit+p.z);
       }
       const vec3 amberSun=vec3(.238,.116,-.964);
       float amberAlong(vec3 ray,float d) {
+        ${freeFlight?"return dust;":""}
         if(dustFront < -2200.) return 0.;
         vec3 eye=cameraPosition;
         return (amberAt(eye+ray*d*.18)+amberAt(eye+ray*d*.53)+amberAt(eye+ray*d*.86))/3.;
@@ -688,11 +691,13 @@ const Midnight = (() => {
         float swirl=sin(clock*(.48+.32*start.y)+seed*53.);
         float drag=.62+seed*.53;
         vec3 push=vec3(wind.x*drag+swirl*1.7,-clock*(1.+seed*1.9)+.6*swirl,wind.y*drag);
-        vec3 p=mod(start*span+push-stable(cameraPosition)+span*.5,span)-span*.5;
-        p.z-=span.z*.5;
-        float depth=-p.z/span.z;
+        vec3 forward=${freeFlight?'-vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z)':'vec3(0.,0.,-1.)'};
+        vec3 centre=forward*span.z*.5;
+        vec3 p=mod(start*span+push-stable(cameraPosition)-centre+span*.5,span)-span*.5+centre;
+        float depth=dot(p,forward)/span.z;
         float fade=smoothstep(.05,.21,depth)*(1.-smoothstep(.73,.99,depth));
-        fade*=1.-smoothstep(.39,.5,max(abs(p.x/span.x),abs(p.y/span.y)));
+        fade*=1.-smoothstep(.39,.5,max(abs((p.x-centre.x)/span.x),abs((p.y-centre.y)/span.y)));
+        if(${freeFlight})fade*=1.-smoothstep(.4,.5,abs((p.z-centre.z)/span.z));
         vec3 q=stable(cameraPosition)+p;
         float eddy=sin(clock*.45+q.z*.0327249235+.06*q.y);
         float band=.78+.22*sin(q.z*.0163624617+q.y*.071-clock*.54);
@@ -726,11 +731,14 @@ const Midnight = (() => {
         start.x=closeGrain?position.x/.34:(position.x-.34)/.66;
         float drag=closeGrain?2.2+start.y:1.2+.77*start.y;
         vec3 push=vec3(wind.x*drag,clock*(.21+(start.z-.5)*2.),wind.y*drag);
-        vec3 r=mod(start*size+push-stable(cameraPosition)+size*vec3(.5,.5,0.),size)
-          -size*vec3(.5,.5,1.);
-        float depth=-r.z/size.z;
+        vec3 forward=${freeFlight?'-vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z)':'vec3(0.,0.,-1.)'};
+        vec3 centre=forward*size.z*.5;
+        vec3 local=mod(start*size+push-stable(cameraPosition)-centre+size*.5,size)-size*.5;
+        vec3 r=local+centre;
+        float depth=dot(r,forward)/size.z;
         float fade=smoothstep(.045,.19,depth)*(1.-smoothstep(.74,1.,depth));
-        fade*=1.-smoothstep(.38,.5,max(abs(r.x/size.x),abs(r.y/size.y)));
+        fade*=1.-smoothstep(.38,.5,max(abs(local.x/size.x),abs(local.y/size.y)));
+        if(${freeFlight})fade*=1.-smoothstep(.4,.5,abs(local.z/size.z));
         float gust=.54+.46*sin(clock*.43+position.z*26.+(cameraPosition.y+r.y)*.065);
         r.y+=gust*3.;
         vec4 view=viewMatrix*vec4(cameraPosition+r,1.);
@@ -850,7 +858,9 @@ const Midnight = (() => {
         if(!data.visible || camera.position.z-data.position.z>1160)continue;
         for(const f of data.falls){
           const z=data.position.z+f.z;
-          if(camera.position.z-z>1120 || z-camera.position.z>100)continue;
+          if(freeFlight ? Math.hypot(camera.position.x-f.x,camera.position.z-z)>1120 :
+             camera.position.z-z>1120 || z-camera.position.z>100)continue;
+          if(count>=uniforms.heights.value.length)break;
           const sites=uniforms.falls.value;
           sites[4*count]=f.x;
           sites[4*count+1]=f.y;
@@ -915,7 +925,7 @@ const Midnight = (() => {
       return { rain:rain.visible?settings.drops:0, dust:dustField.visible?settings.drops:0,
         snow:snowfall.visible?settings.drops:0, steam:steam.count, halos:glow.count };
     }
-    return { uniforms, atmosphere, update, bindShadow, quality, particleCounts, ratio: settings.ratio };
+    return { freeFlight, uniforms, atmosphere, update, bindShadow, quality, particleCounts, ratio: settings.ratio };
   }
   return { presets, create };
 })();

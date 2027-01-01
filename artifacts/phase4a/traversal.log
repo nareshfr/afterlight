@@ -1,0 +1,66 @@
+load []
+map midnight 0 9434 52.48 96 104636 0
+zoom midnight 0 9434 52.48 96 104636 0
+-1640 midnight 357 0 0 0 0 0
+hall midnight 0 10373.643366495484 52.48 87 100680 0
+-155 midnight 406 0 0 0 0.2952833028735405 0
+crossing midnight 0 11859.851912938391 52.48 112 51100 0
+640 holographic 409 0 0 1 1 0
+arcade holographic 0 12668.251300445818 52.48 135 61164 0
+1830 holographic 410 0 3 2 0.8870936552773524 0
+mira holographic 0 13844.819043940392 52.48 140 114436 0
+2940 salvage 410 0 0 1 0.23437048437355382 0.6713378904380461
+front salvage 0 14969.447321222044 52.48 158 74522 0
+3690 salvage 410 0 0 0 0 1
+breaker salvage 0 15699.043632610694 52.48 91 112950 0
+traverse 0 {
+  n: 969,
+  frame: [ 33.3, 33.4 ],
+  cpu: [ 1.8, 3.8 ],
+  gpu: [ 5.23, 8.65 ],
+  width: 1280,
+  calls: 90,
+  tri: 112230,
+  mirror: 0,
+  rain: 9216,
+  peak: 1.2999999523162842,
+  builds: 198,
+  geo: 24,
+  tex: 12,
+  d: 15700.243830888543
+}
+{
+  usedSize: 16244960,
+  totalSize: 17809408,
+  embedderHeapUsedSize: 2208312,
+  backingStorageSize: 48684779
+}
+-1640 midnight 357 0 0 0 0 0
+-155 midnight 406 0 0 0 0.3004911431638947 0
+640 holographic 409 0 0 1 1 0
+1830 holographic 410 0 5 2 0.8845377187969511 0
+2940 salvage 410 0 0 1 0.2526661845702918 0.6458559773768856
+3690 salvage 410 0 0 0 0 1
+traverse 1 {
+  n: 968,
+  frame: [ 33.3, 33.4 ],
+  cpu: [ 1.3, 3 ],
+  gpu: [ 5.23, 8.23 ],
+  width: 1280,
+  calls: 91,
+  tri: 112950,
+  mirror: 0,
+  rain: 9216,
+  peak: 1.2999999523162842,
+  builds: 396,
+  geo: 24,
+  tex: 12,
+  d: 15688.843681506378
+}
+{
+  usedSize: 16011388,
+  totalSize: 16859136,
+  embedderHeapUsedSize: 1978152,
+  backingStorageSize: 48864503
+}
+[]

@@ -970,3 +970,13 @@ Credit adds 0.45 s for clearance under 4 m, 0.35 s at 85 m/s and 0.30 s per addi
 **Validation.** All 15 test files passed. The ten-second seed 658 weave gave identical pass events, speed and distance at 30, 60 and 120 Hz. Spending 1.3 s of reserve yielded 468 vs 319 km/h at release, and 750.5 vs 645.5 indicated metres by ten seconds. Holding W and Shift alone for 26 s earned nothing. A turn to the east at street height earned one banked pass at each test frequency. Browser keyboard play linked three spans with both cameras and no impacts, then tested a banked turn, map suspension, restart, compact layout and opting out. Alternating Chrome runs of Phase 3 and Phase 4 held 33.3/33.4 ms median/p95 at the 30 fps cap. See the evidence for workload variation.
 
 **Limits.** Bridge cues estimate a vertical line and cannot certify a safe path around intervening structures or predict later input. The detectors assume Midnight's street grid and transfer decks. Bridge gaps use approximate projected hull dimensions. Other districts will need equivalent geometry descriptors and qualification rules. Best links are per browser and include lab tuning. No long-session thermal or player enjoyment claims.
+
+## Phase 4A — Connected free-flight world
+
+[Play from Twin Gate](afterlight.html?mode=explore&seed=658) · [Before and after](artifacts/phase4a/index.html) · [World survey, timings, sources and limits](artifacts/phase4a/final-evidence.md)
+
+Free flight now follows the [Signal Run world direction](docs/game.md). A 4.8 km diameter survey joins Midnight to Holographic. North, east, south and west bypasses run through Salvage Wastes, Reclaimed, Amber and Whiteout. The map, streamed architecture, contact proxies, announcements and regional climate share world coordinates. The older grid remains available for regression tests. The separate linear experiences still use their existing generators. No new match rules or game modes.
+
+The default Twin Gate to MIRA test took 25.1 s direct or 28.8–29.3 s on the flanks, with more visual cover on the flanks. Both directions of all four bypasses passed the controller tests. Two northbound browser runs crossed the divide and reached Salvage at 410 km/h. The matched Medium end sample fell from 171 to 97 draws and from 174,920 to 103,036 triangles. Frame p95 was unchanged on both paired samples. All 16 Node test files passed.
+
+The scale is experimental. Simplified perimeter terrain, conservative contact shapes, rooftop balance, hardware thermals and human pursuit tests remain open. Ready for user review.

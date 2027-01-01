@@ -1,0 +1,33 @@
+373 populated cells 12442 instances 5618 plan footprints
+cross 0 -4550 amber > midnight > holographic > salvage 4454 410 0 252
+cross 0 4550 salvage > holographic > midnight > amber 4454 410 0 252
+cross -4570 0 whiteout > holographic > reclaimed 4454 410 0 252
+cross 4570 0 reclaimed > holographic > whiteout 4454 410 0 252
+cross -3400 -2030 midnight > whiteout > holographic 1953 410 0 162
+cross 3400 -2030 midnight > reclaimed > holographic 1953 410 0 162
+cross -2030 3400 holographic > salvage 1953 410 0 153
+cross -2030 -3400 midnight > amber 1953 410 0 153
+cross -3400 2030 holographic > whiteout > midnight 1953 410 0 162
+cross 3400 2030 holographic > reclaimed > midnight 1953 410 0 162
+cross 2030 3400 holographic > salvage 1953 410 0 153
+cross 2030 -3400 midnight > amber 1953 410 0 153
+direct 30 25.1 410 2318 0 2070 171 null height 52 52 screened 0.0
+direct 60 25.083333333333332 410 2316 0 2066 171 null height 52 52 screened 0.0
+direct 120 25.083333333333332 410 2316 0 2066 171 null height 52 52 screened 0.0
+roof 30 25.1 419 2395 0 2070 171 null height 462 67 screened 6.4
+cut 30 29.166666666666668 410 2781 21 2078 206 null height 52 52 screened 12.8
+west 30 28.766666666666666 410 2735 -20 2078 207 null height 52 52 screened 16.0
+east 30 29.3 410 2796 26 2078 225 null height 52 52 screened 14.8
+return 9434.789755129048 2.0870258548797085 351 0
+brake 111.9545824540358 192.9324582683994 3.4
+turn radius metres 131.58741592994681 altitude 308.621394380727
+hit 132.69706266681595 1 {
+  type: 'impact',
+  obstacle: '0:20:28',
+  speed: 23.997040324888662,
+  normalSpeed: 23.997040324888662,
+  strength: 0.509185235767518,
+  side: -0,
+  severity: 'direct'
+}
+high tuning 486 [ 'amber', 'midnight', 'holographic', 'salvage' ]

@@ -85,7 +85,7 @@ function createFlightFlow(world,config,state,position,velocity,held,emit){
     return state.boostThrust;
   }
 
-  // Crossing streets form a half-cell lattice. Enter along a street,
+  // Enter along a surveyed street (or legacy half-cell lattice),
   // bank inside its junction, then clear a perpendicular exit in motion.
   function senseCorner(prior){
     const step=world.junctionSpacing;
@@ -93,14 +93,17 @@ function createFlightFlow(world,config,state,position,velocity,held,emit){
       corner=null;
       return;
     }
-    const x=Math.round(position.x/step)*step,z=Math.round(position.z/step)*step;
+    const junction=corner?.junction || world.plan?.junctions.find(j=>
+      Math.abs(position.x-j.x)<=88 && Math.abs(position.z-j.z)<=88);
+    if(world.plan && !junction)return;
+    const x=junction?.x??Math.round(position.x/step)*step,z=junction?.z??Math.round(position.z/step)*step;
     const dx=Math.abs(position.x-x),dz=Math.abs(position.z-z);
     if(!corner){
       if(dx>88 || dz>88)return;
       const fromX=Math.abs(prior.x-x)>88;
       if(!fromX && Math.abs(prior.z-z)<=88)return;
       if((fromX?dz:dx)>30 || Math.abs(velocity[fromX?'z':'x'])>.42*Math.abs(velocity[fromX?'x':'z']))return;
-      corner={fromX,start:clock,bank:0};
+      corner={junction,fromX,start:clock,bank:0};
     }
     corner.bank=Math.max(corner.bank,Math.abs(state.bank));
     if(clock-corner.start>4){corner=null;return;}

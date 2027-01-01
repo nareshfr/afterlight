@@ -79,7 +79,8 @@ const MidnightGrid=(()=>{
     }
   }
 
-  function create(seed,allocate,rebuild,start){
+  function create(seed,allocate,rebuild,start,plan=null){
+    let east=plan?.startX||0;
     const slots=Array.from({length:side*side},()=>({data:allocate()}));
     const mod=i=>(i%side+side)%side;
     const at=(x,z)=>slots[mod(z)*side+mod(x)];
@@ -96,7 +97,8 @@ const MidnightGrid=(()=>{
       slot.id=z;
       slot.col=x;
       slot.data.column=x;
-      slot.data.span=z*L>=exit?null:span(x,z,AfterlightWorld.randomStream(seed^Math.imul(x,0x27d4eb2d),z)());
+      slot.data.extent=plan?.cell(x,z)?.extent??270;
+      slot.data.span=plan?plan.cell(x,z)?.span:z*L>=exit?null:span(x,z,AfterlightWorld.randomStream(seed^Math.imul(x,0x27d4eb2d),z)());
       slot.data.position.z=base-z*L;
       rebuild(slot.data,null,AfterlightWorld.randomStream(seed^Math.imul(x,0x85ebca6b),z),z);
       builds++;
@@ -104,6 +106,7 @@ const MidnightGrid=(()=>{
       peak=Math.max(peak,last);
     }
     function stream(position,velocity,reset=false){
+      east=position.x;
       const x=Math.round((position.x+velocity.x*.4)/L);
       const z=Math.floor((-position.z-velocity.z*.4)/L);
       if(x!==cx || z!==cz || reset){
@@ -130,10 +133,12 @@ const MidnightGrid=(()=>{
       }
     }
     seek(start);
-    stream({x:0,z:-start-14},{x:0,z:0},true);
-    return {slots,seek,stream,limits,junctionSpacing:L/2,point:()=>({x:0,y:54.83}),
+    stream({x:east,z:-start-14},{x:0,z:0},true);
+    const bounds=plan?[['x',-plan.radius,plan.radius],limits[1],
+      ['z',-plan.origin-plan.radius,-plan.origin+plan.radius]]:limits;
+    return {slots,seek,stream,limits:bounds,plan,junctionSpacing:L/2,point:()=>({x:plan?.startX||0,y:54.83}),
       get distance(){return distance;},get offset(){return distance-base;},
-      get builds(){return builds;},get region(){return distance+14>=exit?'holographic':'midnight';},
+      get builds(){return builds;},get region(){return plan?plan.region(east,distance+14-plan.origin):distance+14>=exit?'holographic':'midnight';},
       stats:()=>({pending:pending.length,builds,last,peak,cx,cz})};
   }
   return {create,layout,capacities,limits,exit};

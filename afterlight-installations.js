@@ -337,7 +337,7 @@ function afterlightInstallations(T, weather, onReady, holographic) {
         // Retire the opening lights after their falloff clears the camera,
         // before the next Midnight sign needs a slot.
         const [r,g,b,radius] = colors[source.name];
-        if (projections[source.name] && z-camera.position.z > radius) continue;
+        if (!world.plan && projections[source.name] && z-camera.position.z > radius) continue;
         const distance = camera.position.distanceToSquared(
           signLocations.value[count].set(source.x,source.y,z)
         );

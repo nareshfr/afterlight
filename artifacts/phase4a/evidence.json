@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "runId": "world4a",
+  "captures": [
+    {
+      "mode": "desktop",
+      "state": "before-map",
+      "report": "artifacts/phase4a/before-map.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "before-chase",
+      "report": "artifacts/phase4a/before-chase.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "before-low",
+      "report": "artifacts/phase4a/before-low.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "before-sky",
+      "report": "artifacts/phase4a/before-sky.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "map",
+      "report": "artifacts/phase4a/map.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "chase",
+      "report": "artifacts/phase4a/chase.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "low",
+      "report": "artifacts/phase4a/low.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "sky",
+      "report": "artifacts/phase4a/sky.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "holographic",
+      "report": "artifacts/phase4a/holographic.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "salvage",
+      "report": "artifacts/phase4a/salvage.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "whiteout",
+      "report": "artifacts/phase4a/whiteout.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "reclaimed",
+      "report": "artifacts/phase4a/reclaimed.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "amber",
+      "report": "artifacts/phase4a/amber.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "midnight",
+      "report": "artifacts/phase4a/midnight.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "zoom",
+      "report": "artifacts/phase4a/zoom.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "hall",
+      "report": "artifacts/phase4a/hall.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "crossing",
+      "report": "artifacts/phase4a/crossing.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "arcade",
+      "report": "artifacts/phase4a/arcade.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "mira",
+      "report": "artifacts/phase4a/mira.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "front",
+      "report": "artifacts/phase4a/front.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "breaker",
+      "report": "artifacts/phase4a/breaker.json"
+    }
+  ]
+}

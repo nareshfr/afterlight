@@ -10,7 +10,7 @@ body:has(dialog[open]) #flight-radar{display:none}
 #flight-map canvas{position:absolute;inset:0;width:100%;height:100%}
 #flight-map header,#map-close,#flight-map footer{position:absolute;top:5vh;left:4vw}
 #flight-map header small,#map-readout{font:12px var(--optical-display);letter-spacing:.07em;color:var(--optical-light)}
-#flight-map h2{font:clamp(22px,2.5vw,42px) var(--optical-display);margin:8px 0}
+#flight-map h2{font:clamp(21px,2.3vw,32px) var(--optical-display);margin:8px 0}
 #flight-map header p{font:14px Geist,sans-serif;color:#ffc684;margin:0}
 #flight-map footer{top:auto;bottom:5vh;right:4vw;display:flex;justify-content:space-between;align-items:center}
 #flight-map button{font:15px Geist,sans-serif;border:1px solid var(--optical-edge);background:#142a3bea;border-radius:8px;color:var(--optical-white);min-width:42px;min-height:42px;padding:6px 14px}
@@ -24,4 +24,14 @@ body:has(dialog[open]) #flight-radar{display:none}
   #flight-map h2{margin:3px 0;font-size:18px}
   #flight-map header p,#map-readout{font-size:11px}
   #flight-radar{width:104px;top:56px}
+}
+#map-key{position:absolute;left:4vw;bottom:calc(5vh + 100px);display:grid;gap:5px;font:12px Geist,sans-serif;color:#d0e7ec}
+#map-key span::before{content:"";display:inline-block;width:10px;height:8px;box-sizing:border-box;margin-right:8px;border:1px solid #e7b17f}
+#map-key span:nth-child(2)::before{background:#96cee4a6;border:none}
+#map-key span:nth-child(3)::before{background:#7195b14a;border:none}
+@media(max-width:759px),(max-height:520px){#map-key{display:none}}
+@media(max-width:420px){
+  #flight-map h2{font-size:15px}
+  #flight-map header p,#map-readout{font-size:10px}
+  #map-readout{max-width:96px}
 }
