@@ -347,6 +347,44 @@ function salvageKit(T,shapes) {
   return [0,1,2,3,4,5].map(kit);
 }
 
+function salvageMetal(T,weather,uniforms){
+  const metal=new T.ShaderMaterial({
+    uniforms,
+    vertexShader:`
+      attribute vec3 oxide;
+      varying vec3 site,face,paint;
+      void main(){
+        mat4 m=modelMatrix;
+        #ifdef USE_INSTANCING
+          m*=instanceMatrix;
+        #endif
+        site=(m*vec4(position,1.)).xyz;
+        face=normalize(mat3(m)*normal);
+        paint=oxide;
+        gl_Position=projectionMatrix*viewMatrix*vec4(site,1.);
+      }`,
+    fragmentShader:weather.atmosphere+`
+      varying vec3 site,face,paint;
+      void main(){
+        vec3 v=site-cameraPosition;
+        float d=length(v);
+        vec3 ray=v/d,n=normalize(face);
+        vec3 p=stable(site);
+        vec2 uv=abs(n.y)>.65?p.xz:vec2(abs(n.x)>.72?p.z:p.x,p.y);
+        vec3 erosion=texture2D(grain,uv/vec2(170.,960.)).rgb;
+        float sky=clamp(n.y*.52+.48,0.,1.);
+        float key=max(0.,dot(n,keyDirection));
+        float shine=pow(max(0.,dot(reflect(ray,n),keyDirection)),17.);
+        vec3 color=paint*(.24+.42*sky+.54*key)*(.54+.58*erosion.r+.19*erosion.b);
+        color+=vec3(.46,.52,.50)*(.37*shine+.066*sky);
+        if(paint.g>.66)color=paint*1.85;
+        gl_FragColor=vec4(graded(aerial(color,ray,d)+shaft(ray,d),gl_FragCoord.xy/viewport.xy),1.);
+      }`
+  });
+  metal.onBeforeRender=weather.bindShadow;
+  return metal;
+}
+
 function createSalvageWastes(T,weather,quality,shapes,seed){
   const low=quality==='low', high=quality==='high';
   const columns=low?78:high?138:110, rows=low?32:high?72:52;
@@ -398,40 +436,8 @@ function createSalvageWastes(T,weather,quality,shapes,seed){
         gl_FragColor=vec4(graded(aerial(color,ray,d),gl_FragCoord.xy/viewport.xy),1.);
       }`
   });
-  const metal=new T.ShaderMaterial({
-    uniforms,
-    vertexShader:`
-      attribute vec3 oxide;
-      varying vec3 site,face,paint;
-      void main(){
-        mat4 m=modelMatrix;
-        #ifdef USE_INSTANCING
-          m*=instanceMatrix;
-        #endif
-        site=(m*vec4(position,1.)).xyz;
-        face=normalize(mat3(m)*normal);
-        paint=oxide;
-        gl_Position=projectionMatrix*viewMatrix*vec4(site,1.);
-      }`,
-    fragmentShader:weather.atmosphere+`
-      varying vec3 site,face,paint;
-      void main(){
-        vec3 v=site-cameraPosition;
-        float d=length(v);
-        vec3 ray=v/d,n=normalize(face);
-        vec3 p=stable(site);
-        vec2 uv=abs(n.y)>.65?p.xz:vec2(abs(n.x)>.72?p.z:p.x,p.y);
-        vec3 erosion=texture2D(grain,uv/vec2(170.,960.)).rgb;
-        float sky=clamp(n.y*.52+.48,0.,1.);
-        float key=max(0.,dot(n,keyDirection));
-        float shine=pow(max(0.,dot(reflect(ray,n),keyDirection)),17.);
-        vec3 color=paint*(.24+.42*sky+.54*key)*(.54+.58*erosion.r+.19*erosion.b);
-        color+=vec3(.46,.52,.50)*(.37*shine+.066*sky);
-        if(paint.g>.66)color=paint*1.85;
-        gl_FragColor=vec4(graded(aerial(color,ray,d)+shaft(ray,d),gl_FragCoord.xy/viewport.xy),1.);
-      }`
-  });
-  ground.onBeforeRender=metal.onBeforeRender=weather.bindShadow;
+  const metal=salvageMetal(T,weather,uniforms);
+  ground.onBeforeRender=weather.bindShadow;
   // Each carrier carries a fixed batch of ground-hugging downwash billows
   // and a much smaller shower of tumbling fragments beneath the hopper.
   const spray=new T.BufferGeometry(), points=[];

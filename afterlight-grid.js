@@ -92,10 +92,16 @@ const MidnightGrid=(()=>{
       base=origin;
       for(const slot of slots)if(slot.id!==undefined)slot.data.position.z=base-slot.id*L;
     }
+    let revision;
+    const stamp=(x,z)=>{
+      const c=plan?.cell(x,z);
+      return c?c.blocks.length+c.displays.length+c.effects.length+(c.freight?.length||0)+(c.broadcast?1:0):0;
+    };
     function fill(slot,x,z){
       const then=performance.now();
       slot.id=z;
       slot.col=x;
+      slot.stamp=stamp(x,z);
       slot.data.column=x;
       slot.data.extent=plan?.cell(x,z)?.extent??270;
       slot.data.span=plan?plan.cell(x,z)?.span:z*L>=exit?null:span(x,z,AfterlightWorld.randomStream(seed^Math.imul(x,0x27d4eb2d),z)());
@@ -109,12 +115,14 @@ const MidnightGrid=(()=>{
       east=position.x;
       const x=Math.round((position.x+velocity.x*.4)/L);
       const z=Math.floor((-position.z-velocity.z*.4)/L);
-      if(x!==cx || z!==cz || reset){
+      const version=plan?.ensure(position.x,-position.z-plan.origin);
+      if(x!==cx || z!==cz || reset || revision!==version){
+        revision=version;
         cx=x;cz=z;
         pending=[];
         for(let i=x-radius;i<=x+radius;i++)for(let j=z-radius;j<=z+radius;j++){
           const slot=at(i,j);
-          if(slot.col!==i || slot.id!==j){
+          if(slot.col!==i || slot.id!==j || slot.stamp!==stamp(i,j)){
             const dx=i*L-position.x,dz=(j+.5)*L+position.z;
             pending.push({slot,i,j,priority:dx*dx+dz*dz});
           }

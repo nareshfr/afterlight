@@ -2,31 +2,31 @@
 
 // The survey is fixed for a seed. Streaming is a cache over that survey,
 // never a source of random numbers, roads, climate or landmark positions.
-function createSignalPlan(seed,site,shapes){
-  const L=AfterlightWorld.length,origin=12000,radius=4800;
+function createSignalPlan(seed,site,shapes,lazy=false){
+  const L=AfterlightWorld.length,origin=12000,radius=6480;
   const cells=new Map(),capacities={box:1},marks=[],footprints=[];
-  const starts=new Map([['midnight',[0,-2566]],['holographic',[0,1300]],
+  const starts=new Map([['south',[0,-6180]],['west',[-6180,0,-Math.PI/2]],['midnight',[0,-2566]],['holographic',[0,1300]],
     ['salvage',[0,3040]],['reclaimed',[3400,-800]],['whiteout',[-3400,-800]],['amber',[0,-4250]]]);
-  const [startX,startNorth]=starts.get(site)||starts.get('midnight');
+  const [startX,startNorth,startHeading=0]=starts.get(site)||starts.get('midnight');
   const cell=(col,row)=>cells.get(col*256+row);
   function owner(x,n){
     const col=Math.round(x/L),row=Math.floor((origin+n)/L);
     let target=cell(col,row);
     if(!target){
-      target={base:row*L-origin,blocks:[],effects:[],displays:[],counts:{box:1},extent:L/2};
+      target={base:row*L-origin,blocks:[],effects:[],displays:[],freight:[],counts:{box:1},extent:L/2};
       cells.set(col*256+row,target);
     }
     return target;
   }
-  function block(kind,x,y,n,w,h,d,color,yaw=0,tilt=0){
+  function block(kind,x,y,n,w,h,d,color,yaw=0,tilt=0,role){
     const c=owner(x,n);
-    c.blocks.push([kind,x,y,n-c.base,w,h,d,color,yaw,tilt]);
+    c.blocks.push([kind,x,y,Math.max(0,n-c.base),w,h,d,color,yaw,tilt,role]);
     c.counts[kind]=(c.counts[kind]||0)+1;
     capacities[kind]=Math.max(capacities[kind]||0,c.counts[kind]);
     const width=w*Math.abs(Math.cos(tilt))+h*Math.abs(Math.sin(tilt));
     const height=h*Math.abs(Math.cos(tilt))+w*Math.abs(Math.sin(tilt));
     c.extent=Math.max(c.extent,Math.max(Math.abs(x-L*Math.round(x/L)),Math.abs(n-c.base-L/2))+Math.hypot(width,d)/2);
-    if(width<9 || d<9 || ['light','cascade','ring','tree','scrub','vine','elder','flood'].includes(kind))return;
+    if(role||width<9 || d<9 || ['light','cascade','ring','tree','scrub','vine','elder','flood'].includes(kind))return;
     // The chart can slice sloping shoulders at the current flight level.
     // Only references to the shared profiles are retained.
     const loft=!tilt && shapes?.[kind].userData.loft;
@@ -67,7 +67,7 @@ function createSignalPlan(seed,site,shapes){
   }
 
   // Signed distance to the nearer of the throat and flared side walls.
-  const throat=2800,width=950,slope=.29;
+  const throat=2800,width=1220,slope=.34;
   function inset(x,n){
     const along=Math.max(Math.abs(x),Math.abs(n)),across=Math.min(Math.abs(x),Math.abs(n));
     return Math.min(along-throat,(width+slope*(along-throat)-across)/Math.hypot(1,slope));
@@ -86,10 +86,44 @@ function createSignalPlan(seed,site,shapes){
     air.districtHue.value=h.hue;
   }
   const mark=(name,x,n)=>marks.push([name,x,n]);
-  const survey={seed,block,tower,display,speaker,mark,bridge,urban};
+  function freight(x,y,n,type,size,yaw,lean){
+    const c=owner(x,n);
+    c.freight.push([x,y,n-c.base,type,size,yaw,lean]);
+  }
+  function effect(type,x,y,n,size){
+    const c=owner(x,n);
+    c.effects.push({type,x,y,d:n-c.base,size});
+  }
+  const survey={seed,block,tower,display,speaker,mark,bridge,urban,freight,effect,radius,width,slope,throat};
+  const pending=new Map([['salvage',buildEstuary],['reclaimed',buildEstuary],
+    ['whiteout',buildHighland],['amber',buildHighland]]);
+  let revision=0;
+  function prepare(id){
+    if(!pending.has(id))return;
+    // A region owns its random stream, including any city-kit towers.
+    serial=100000*(1+['salvage','reclaimed','whiteout','amber'].indexOf(id));
+    pending.get(id)(survey,id);
+    pending.delete(id);
+    revision++;
+  }
+  function finish(){for(const id of pending.keys())prepare(id);}
+  function approaching(u,v){
+    // Closest point on the flared edge (or on the flat mouth).
+    const t=Math.max(0,(u-throat+slope*(v-width))/(1+slope*slope));
+    return Math.hypot(Math.max(0,throat+t-u),Math.max(0,v-width-slope*t))<2450;
+  }
+  function ensure(x,n){
+    // Load the approaching bank outside the 1800-unit fog limit. Idle
+    // preparation is optional. Fast turns/hidden tabs never depend on it.
+    if(pending.size){
+      if(approaching(Math.abs(n),Math.abs(x)))prepare(n>0?'salvage':'amber');
+      if(approaching(Math.abs(x),Math.abs(n)))prepare(x>0?'reclaimed':'whiteout');
+    }
+    return revision;
+  }
   buildMetropolis(survey);
-  buildPerimeter(survey);
-  return {origin,radius,region,climate,cell,marks,footprints,capacities,startX,startNorth,
+  if(lazy)ensure(startX,startNorth);else finish();
+  return {ensure,finish,prepare,pending,origin,radius,region,climate,cell,marks,footprints,capacities,startX,startNorth,startHeading,
     throat,width,slope,junctions:[[0,-2400],[0,-350],[0,0],[-900,0],[1200,0],
-      [3400,0],[-3400,0],[0,-3400],[0,3400]].map(([x,n])=>({x,z:-origin-n}))};
+      [3400,0],[-3400,0],[0,-3400],[0,3400],[5520,0],[-5520,0],[0,5520],[0,-5520]].map(([x,n])=>({x,z:-origin-n}))};
 }

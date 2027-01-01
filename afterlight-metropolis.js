@@ -30,6 +30,17 @@ function buildMetropolis(plan){
     street(78,[3350*s,-1700],[2650*s,-2480],[1920*s,-2400],[1450*s,-3400]);
     street(64,[-1850,2500*s],[-300,2810*s],[1270,2710*s],[2240,1910*s]);
   }
+  // The rim expressways join at four diagonal saddles. They leave the
+  // old centre intact and give the outer crossings a second approach.
+  for(const s of [-1,1]){
+    street(95,[5520*s,-3000],[5520*s,3000]);
+    street(95,[-3000,5520*s],[3000,5520*s]);
+    for(const t of [-1,1]){
+      street(86,[5520*s,2550*t],[4130*s,4130*t],[2550*s,5520*t]);
+      street(70,[3400*s,1970*t],[3650*s,2770*t],[4130*s,4130*t]);
+      street(64,[1980*s,3400*t],[2980*s,3630*t],[4130*s,4130*t]);
+    }
+  }
   function reserve(x,n,r){
     const a={x,n,r};
     for(let i=Math.floor((x-r)/400);i<=Math.floor((x+r)/400);i++)
@@ -245,7 +256,22 @@ function buildMetropolis(plan){
     const yaw=north?Math.atan2(n-1930,x)+(x>0?.12:0):works?.39:n<-2440?.18:x<0?-.34:-.138;
     const kinds=works?['shed','works','terrace','blade']:north?
       ['spire','gate','blade','arcade','spire','arcade']:['plant','terrace','spire','blade','gate','terrace'];
-    parcel(x,n,w,d,h,yaw,kinds[Math.floor(rand()*kinds.length)]);
+    const family=kinds[Math.floor(rand()*kinds.length)];
+    if(hypot(x,n)<=5150)parcel(x,n,w,d,h,yaw,family);
+  }
+  // Lower terraced freight halls on the south side, fan-shaped galleries
+  // on the north. Place in polar bands with generous gaps at the saddles.
+  for(let belt=0;belt<8;belt++){
+    const radius=5090+226*belt;
+    for(let i=0;i<154;i++){
+      const a=(i+.46*(belt%2))*PI/77;
+      const x=radius*cos(a),n=radius*sin(a);
+      if(Math.abs(Math.abs(x)-Math.abs(n))<320)continue;
+      const tall=n>0&&belt%3===1;
+      parcel(x,n,112+rand()*84,100+rand()*66,
+        (tall?212:38)+rand()*110+48*cos(a*21),a+PI/2,
+        n<0?(belt%3?'shed':'plant'):tall?'blade':'arcade');
+    }
   }
   for(const {x,n,w,d,h,yaw,family} of lots){
     if(family==='shed'){

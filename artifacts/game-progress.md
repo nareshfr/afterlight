@@ -17,3 +17,7 @@ The loop now also rewards fast banked exits into perpendicular streets. A turn o
 ## Phase 4A • One geography
 
 The connected free-flight prototype replaces the repeated grid in the live exploration path. [World survey](phase4a/final-evidence.md) and [matched gallery](phase4a/index.html) record layout decisions, route comparisons, browser and controller checks, and open questions. The separate Phase 4 Flow baseline is preserved. User review pending.
+
+## Phase 4A.1 • Expanded world and streaming
+
+The [survey](phase4a1/final-evidence.md) and [interactive comparisons](phase4a1/index.html) supersede the earlier dimensions for free flight. The two cities retain their centre and gain diagonal approaches to two crossings per peripheral bank. The outer environment generators now run inside the shared survey. The current 6.48 km diameter is experimental. Gameplay rules remain unchanged.

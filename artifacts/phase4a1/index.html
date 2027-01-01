@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Afterlight • Connected world survey</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:clamp(16px,3vw,48px);max-width:1550px;color:#e4f1f2;background:#09131c;font:16px/1.5 system-ui,sans-serif}
+header,nav,footer,.tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+h1{font-size:clamp(1.35rem,3vw,2.2rem);letter-spacing:-.03em;font-weight:450;margin:5px 0}
+small,output{font:12px ui-monospace,monospace;color:#a4c8d0;letter-spacing:.08em}
+nav{margin:1em 0;gap:4px}
+button,a{color:#c1e9ee;font:inherit;background:none;border:0;padding:.4em .85em;cursor:pointer}
+button{border-radius:5px}
+button:hover,a:hover{color:white;background:#213542}
+button[aria-pressed=true]{background:#b3e3e4;color:#0c202e}
+figure{margin:0;position:relative;aspect-ratio:16/9;overflow:hidden;--split:50%}
+img{width:100%;height:100%;position:absolute;inset:0;object-fit:contain}
+#old{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#bar{position:absolute;top:0;bottom:0;left:var(--split);width:1px;background:#eef}
+#bar:after{position:absolute;top:50%;left:0;transform:translate(-50%,-50%);content:'↔';padding:.2em .6em;background:#0e2135;color:#e5fbff;border-radius:1em}
+input{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:ew-resize}
+figure:focus-within{outline:2px solid #afe6ef}
+footer{font-size:.9em;margin-top:.6em;color:#9cb7c3}
+p{margin:.75em 0 0;color:#ccdde4;max-width:80ch}
+.passes{margin:2em 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:1.4em}
+.passes a{display:grid;gap:.5em;padding:0;text-decoration:none}
+.passes img{position:static;width:100%;height:auto}
+</style>
+<header><div><small>AFTERLIGHT &nbsp; / &nbsp; WORLD SURVEY &nbsp; 4A.1</small><h1>Two cities, four crossings</h1></div>
+<a id="launch" href="../../afterlight.html?mode=explore">Fly from here ↗</a></header>
+<nav aria-label="Matched views"></nav>
+<figure>
+<img id="current" src="map.jpg" alt="Expanded world">
+<img id="old" src="before-map.jpg" alt="Original world">
+<div id="bar"></div><input aria-label="Share of original view" type="range" min="0" max="100" value="50">
+</figure>
+<footer><div class="tools"><button data-value="100">4A · Before</button><button data-value="50">Split</button><button data-value="0">4A.1 · After</button></div>
+<span>Drag across the scene or use the arrow keys</span><output>SEED 658 · MEDIUM</output></footer>
+<p id="note"></p>
+<section class="passes" aria-label="Landmarks during flight">
+<a href="berth.jpg"><img loading="lazy" src="berth.jpg" alt="Approaching the moored cargo vessel">Salvage Wastes · Dry berth</a>
+<a href="spillway.jpg"><img loading="lazy" src="spillway.jpg" alt="Chase view approaching the falls">Reclaimed · Spillway</a>
+<a href="station.jpg"><img loading="lazy" src="station.jpg" alt="Looking down the glacial cut at speed">Whiteout · Research station</a>
+<a href="ruins.jpg"><img loading="lazy" src="ruins.jpg" alt="Passing through the broken arch">Amber · Sun vault</a>
+</section>
+<script>
+const views={
+  map:['Overview','The boundary expands from 4.80 to 6.48 km. Both maps fit the same frame, so the indicated scale changes.'],
+  midnight:['Midnight','The Twin Gate approach keeps its original sightline and acceleration distance.'],
+  holographic:['Holographic','First-person approach to MIRA. The two city centres retain the same relative positions.'],
+  salvage:['Salvage Wastes','Follow the loading bridge past Breaker dock to the suspended carrier at Dry berth.'],
+  reclaimed:['Reclaimed','Turn east at the aqueduct for the longer canal and the flood regulator.'],
+  whiteout:['Whiteout','The first-person view looks north along the inner crossing. Turn west for the taller glacial ridges.'],
+  amber:['Amber','The original ceremonial figures and the existing broken vault share a continuous dune field.']
+};
+const get=id=>document.getElementById(id),slider=document.querySelector('input');
+function split(value){
+ slider.value=value;
+ document.querySelector('figure').style.setProperty('--split',value+'%');
+ get('bar').hidden=value==100||value==0;
+}
+slider.oninput=()=>split(slider.value);
+for(const b of document.querySelectorAll('[data-value]'))b.onclick=()=>split(b.dataset.value);
+const nav=document.querySelector('nav');
+for(const [id,[title,note]] of Object.entries(views)){
+ const b=document.createElement('button');
+ b.textContent=title;
+ nav.append(b);
+ b.onclick=()=>{
+  for(const item of nav.children)item.setAttribute('aria-pressed',String(item===b));
+  get('current').src=id+'.jpg';
+  get('old').src='before-'+id+'.jpg';
+  get('current').alt=title+' in Phase 4A.1';
+  get('old').alt=title+' in Phase 4A';
+  get('note').textContent=note;
+  get('launch').href='../../afterlight.html?mode=explore&seed=658&site='+(id==='map'?'midnight':id);
+ };
+}
+nav.firstElementChild.click();
+</script>
+</html>

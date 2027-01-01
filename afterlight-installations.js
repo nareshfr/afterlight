@@ -17,40 +17,40 @@ function afterlightInstallations(T, weather, onReady, holographic) {
     orrery: [.40, .83, .91, 186]
   };
 
-  const pendingArt = [];
+  const artwork=new Map();
   function plate(name, width, height, layout) {
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    const tex = new T.DataTexture(new Uint8Array(width*height*4), width, height, T.RGBAFormat);
+    // Shaders can reference an off-route campaign before its rig has
+    // streamed in. Keep that sampler valid without a full canvas/readback.
+    const tex = new T.DataTexture(new Uint8Array([0,0,0,255]),1,1,T.RGBAFormat);
+    tex.needsUpdate=true;
     tex.flipY = true;
     tex.generateMipmaps = true;
     tex.minFilter = 1008; // LinearMipmapLinearFilter in the bundled Three subset
     tex.magFilter = T.LinearFilter;
 
     function paint(image) {
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
       ctx.fillStyle = (projectionPlates[name] || name==='nacre') ? '#000' : '#121e25';
       ctx.fillRect(0, 0, width, height);
       if (image) ctx.drawImage(image, 0, 0, width, height);
       layout(ctx);
-      tex.image.data.set(ctx.getImageData(0, 0, width, height).data);
+      const data=ctx.getImageData(0,0,width,height).data;
+      tex.dispose();
+      tex.image={data:new Uint8Array(data.buffer),width,height};
       tex.needsUpdate = true;
     }
 
-    paint();
-    if (name) {
-      const art = new Image();
-      pendingArt.push(new Promise(resolve => {
-        art.onload = () => {
-          paint(art);
-          resolve();
-          onReady();
-        };
-        art.onerror = () => resolve();
-        art.src = afterlightCampaigns[name] || projectionPlates[name] || holographicCampaigns[name];
-      }));
-    }
+    if(!name)paint();
+    else artwork.set(name,()=>{
+      const art=new Image();
+      art.decoding='async';
+      art.onload=()=>{paint(art);onReady();};
+      art.onerror=()=>{paint();onReady();};
+      art.src=afterlightCampaigns[name] || projectionPlates[name] || holographicCampaigns[name];
+    });
     return tex;
   }
 
@@ -286,6 +286,10 @@ function afterlightInstallations(T, weather, onReady, holographic) {
   }
 
   function place(group, name, x, y, d, width, height, yaw) {
+    if(artwork.has(name)){
+      artwork.get(name)();
+      artwork.delete(name);
+    }
     if (projections[name]) {
       const rig = projections[name];
       rig.position.set(x,y,-d);
@@ -356,5 +360,5 @@ function afterlightInstallations(T, weather, onReady, holographic) {
     signCount.value = count;
   }
 
-  return { allocate, reset, place, update, ready: Promise.all(pendingArt) };
+  return { allocate, reset, place, update };
 }

@@ -48,3 +48,7 @@ Focused visual review on the skill's 0–3 scale, limited to changed surfaces. R
 ## Phase 4A update
 
 The original results above describe the earlier grid. See the [connected-world survey](phase4a/final-evidence.md) and [comparison gallery](phase4a/index.html) for the current exploration build.
+
+## Phase 4A.1
+
+[World report and limitations](phase4a1/final-evidence.md) · [Compare views](phase4a1/index.html) · [Route checks](phase4a1/routes.log) · [Browser data](phase4a1/timings.json)

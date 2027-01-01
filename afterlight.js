@@ -53,7 +53,7 @@
   let mirrorCalls=0, mirrorTriangles=0;
   const displaysEnabled = params.get('displays') !== '0';
   let waitingForPreview = Boolean(locked||manual);
-  const installations = afterlightInstallations(T, weather, draw, holographic);
+  const installations = afterlightInstallations(T, weather, () => { if(paused && !document.hidden)draw(); }, holographic);
 
   // Beyond the main valley, reveal distant silhouettes over the mountain
   // surface. Keep the normal opaque pass for nearby walls and other districts.
@@ -67,27 +67,26 @@
     distant.set(mat, fade);
   }
 
-  const plan=exploring?createSignalPlan(seed,params.get('site'),shapes):null;
+  const plan=exploring?createSignalPlan(seed,params.get('site'),shapes,true):null;
+  // Ask the driver for programs as the first relevant cell enters the
+  // prediction ring. Keep this out of initial layout and off the draw path.
+  const prepared=new Set();
+  const parallel=exploring && renderer.extensions.has('KHR_parallel_shader_compile');
+  function warm(mesh){
+    if(!parallel || !mesh || prepared.has(mesh.material))return;
+    prepared.add(mesh.material);
+    const prepare=()=>{
+      if(!document.hidden && !renderer.getContext().isContextLost())renderer.compileAsync(mesh,camera,scene);
+    };
+    if(window.requestIdleCallback)requestIdleCallback(prepare,{timeout:500});
+    else setTimeout(prepare,0);
+  }
+  const freight=exploring?createEstuaryFreight(T,weather,quality,shapes):null;
+  const ground=exploring?createSurveyGround(T,terrainRock,plan,seed):null;
   function allocate() {
     const group = new T.Group();
     group.batches = {};
-    for (const [kind, capacity] of Object.entries(plan?.capacities ?? cityCapacity)) {
-      const material = shapes[kind].attributes.growth ? foliage :
-        kind === 'peak' || kind === 'dune' ? terrainRock : kind === 'cascade' ? cascade : kind === 'flood' ? flood : kind === 'mask' ? carving :
-        kind === 'sand' ? sand : kind === 'light' || kind === 'ring' ? lights : concrete;
-      const mesh = new T.InstancedMesh(shapes[kind], material, capacity);
-      mesh.userData.solid = material;
-      mesh.castShadow = material === terrainRock || material === carving || (material === concrete && kind !== 'fitting');
-      if (material === foliage && quality !== 'low') {
-        mesh.castShadow = true;
-        mesh.customDepthMaterial = foliage.depth;
-      }
-      // Only the large structural masses contribute to the canal reflection.
-      if (['box','taper','shaft','flare','fin'].includes(kind)) mesh.layers.enable(1);
-      group.batches[kind] = mesh;
-      mesh.setColorAt(0, tint);
-      if(!exploring)group.add(mesh);
-    }
+    if(!exploring)for(const [kind,capacity] of Object.entries(cityCapacity))batch(group,kind,capacity);
     group.lamps = [];
     group.effects = [];
     group.falls = [];
@@ -95,10 +94,54 @@
     scene.add(group);
     return group;
   }
+  function batch(group,kind,capacity){
+    const material = shapes[kind].attributes.growth ? foliage :
+      kind === 'peak' || kind === 'dune' ? terrainRock : kind === 'cascade' ? cascade : kind === 'flood' ? flood : kind === 'mask' ? carving :
+      kind === 'sand' ? sand : kind === 'light' || kind === 'ring' ? lights : concrete;
+    const mesh = new T.InstancedMesh(shapes[kind], material, capacity);
+    mesh.userData.solid = material;
+    mesh.castShadow = material === terrainRock || material === carving || (material === concrete && kind !== 'fitting');
+    if (material === foliage && quality !== 'low') {
+      mesh.castShadow = true;
+      mesh.customDepthMaterial = foliage.depth;
+    }
+    // Only the large structural masses contribute to the canal reflection.
+    if (['box','taper','shaft','flare','fin'].includes(kind)) mesh.layers.enable(1);
+    group.batches[kind] = mesh;
+    mesh.setColorAt(0, tint);
+    if(!exploring)group.add(mesh);
+  }
   const matrix = new T.Matrix4(), pitch = new T.Matrix4(), size = new T.Vector3(), tint = new T.Color();
+  // Far cells only need batch bounds. Create the more expensive oriented
+  // collision frames on first entry to the broad phase, before any sweep.
+  function resolveSolids(){
+    if(this.solids)return this.solids;
+    const solids=this.solids=[];
+    for(let i=0;i<this.proxies.length;i+=2){
+      const mesh=this.proxies[i];
+      mesh.getMatrixAt(this.proxies[i+1],matrix);
+      const solid=explorationCollider(T,mesh.geometry,matrix,this.row);
+      solid.id=this.column+':'+this.row+':'+solids.length;
+      solids.push(solid);
+    }
+    return solids;
+  }
   function rebuild(group, path, random, section) {
+    const cell=plan?.cell(group.column,section);
     if(exploring){
-      group.solids=[];
+      // Each pool slot grows only the types it encounters. Never dispose
+      // shared geometry/materials when replacing an instance buffer.
+      for(const [kind,count] of Object.entries(cell?.counts??{box:1})){
+        const old=group.batches[kind];
+        if(old && old.instanceMatrix.count>=count)continue;
+        if(old){group.remove(old);old.dispose();}
+        batch(group,kind,2**Math.ceil(Math.log2(count)));
+        group.batchList=null;
+      }
+      group.solids=null;
+      group.row=section;
+      group.resolveSolids=resolveSolids;
+      (group.proxies??=[]).length=0;
       group.occupied=[];
       for(const batch of Object.values(group.batches))batch.userData.extent=null;
     }
@@ -111,7 +154,7 @@
     function effect(type, x, y, d, size) {
       group.effects.push({ type, x, y, d, size });
     }
-    const place=(kind, x, y, d, w, h, depth, color, yaw = 0, tilt = 0) => {
+    const place=(kind, x, y, d, w, h, depth, color, yaw = 0, tilt = 0, role) => {
       const mesh = group.batches[kind];
       if (mesh.count >= mesh.instanceMatrix.count) throw Error('Afterlight instance capacity exceeded');
       matrix.makeRotationY(yaw);
@@ -119,12 +162,14 @@
       matrix.scale(size.set(w, h, depth)).setPosition(x, y, -d);
       mesh.setMatrixAt(mesh.count, matrix);
       if(exploring && kind!=='light' && kind!=='ring' && kind!=='flood' && kind!=='cascade' && !mesh.geometry.attributes.growth){
-        const solid=explorationCollider(T,mesh.geometry,matrix,section);
-        solid.id=group.column+':'+section+':'+group.solids.length;
-        group.solids.push(solid);
-
-        if(mesh.userData.extent)mesh.userData.extent.union(solid.bounds);
-        else mesh.userData.extent=solid.bounds.clone();
+        if(!role)group.proxies.push(mesh,mesh.count);
+        if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();
+        const box=mesh.geometry.boundingBox;
+        const bounds=(mesh.userData.scratch??=box.clone()).copy(box).applyMatrix4(matrix);
+        bounds.min.z-=section*AfterlightWorld.length;
+        bounds.max.z-=section*AfterlightWorld.length;
+        if(mesh.userData.extent)mesh.userData.extent.union(bounds);
+        else mesh.userData.extent=bounds.clone();
       }
       if(kind==='sand')mesh.setColorAt(0,tint.setRGB(0,0,0));
       else mesh.setColorAt(mesh.count,tint.setHex(color));
@@ -153,7 +198,11 @@
       group.broadcast={region:site.name,x,y,d,maxLead:firstStation ? 540 : 1620};
     }
     if(exploring){
-      const cell=plan.cell(group.column,section);
+      freight.build(group,cell);
+      ground.build(group,section);
+      warm(group.bank);
+      if(group.freight)for(const mesh of group.freight)warm(mesh);
+      group.collectTerrain=ground.collect;
       place('box',group.column*480,-342,240,480,12,480,0x19252b);
       if(cell){
         for(const args of cell.blocks)place(...args);
@@ -182,7 +231,7 @@
       }
     }
     if(!exploring)group.batches.flood.visible = group.batches.flood.count > 0;
-    if (group.batches.scrub?.count || site.name==='reclaimed') foliage.ensureLeaves();
+    if (group.batches.scrub?.count || group.batches.elder?.count || (!exploring && site.name==='reclaimed')) foliage.ensureLeaves();
     for (const mesh of batches) {
       if(exploring){
         // A pooled cell pays scene traversal only for the kits it uses.
@@ -190,6 +239,7 @@
         if(mesh.count){
           if(!mesh.parent)group.add(mesh);
           group.occupied.push(mesh);
+          if(mesh.material!==concrete && mesh.material!==lights)warm(mesh);
         }else mesh.visible=false;
       }
       if (!mesh.count) continue;
@@ -313,12 +363,14 @@
         const x=data.column*480,z=data.position.z,r=data.extent;
         const distance=Math.hypot(Math.max(0,Math.abs(x-camera.position.x)-r),
           Math.max(0,Math.abs(z-240-camera.position.z)-r));
-        data.visible=distance<horizon && (distance<540 || intersectsCell(x,z-240,130,r,600,r));
+        data.visible=distance<horizon && (distance<540 || intersectsCell(x,z-240,355,r,740,r));
         if(!data.visible)continue;
         data.renderOrder=1+distance/480;
         for(const mesh of data.occupied){
           const fine=mesh===data.batches.fitting || mesh===data.batches.pipe;
-          const limit=fine && data.extent<420 ? (quality==='low'?490:890) :
+          const limit=mesh===data.batches.vine ? (quality==='low'?340:quality==='medium'?520:750) :
+            mesh.material===foliage ? (quality==='low'?570:quality==='medium'?980:1400) :
+            fine && data.extent<420 ? (quality==='low'?490:890) :
             data.extent<420 && mesh===data.batches.drum && quality!=='high' ? (quality==='low'?650:950) : horizon;
           mesh.visible=mesh.count>0 && distance<limit;
           const extent=mesh.userData.extent;
@@ -478,10 +530,11 @@
     }
     visibleSections();
     weather.update(world, camera, elapsed);
+    freight?.update(world,camera);
     if(wastes)wastes.update(world,camera,elapsed);
     installations.update(world, camera, elapsed, displaysEnabled);
     const canal=(!exploring || quality==='high' && camera.position.y<160) && cold<1 && (air.reclaimed.value>0 || air.salvage.value>0) && world.slots.some(({data})=>
-      data.visible && data.batches.flood.visible && camera.position.z-data.position.z<920);
+      data.visible && data.batches.flood?.visible && camera.position.z-data.position.z<920);
     if(canal || (cold===1 && reservoir))mirror(camera,cold===1 ? -111 : -59);
     else air.mirrorStrength.value=0;
     mirrorCalls=air.mirrorStrength.value?renderer.info.render.calls:0;
@@ -645,13 +698,18 @@
       renderer.dispose();
       renderer.forceContextLoss();
     });
-    installations.ready.then(() => {
-      waitingForPreview = false;
-      resize();
-      updatePlayback();
-    });
-  } else {
-    resize();
-    updatePlayback();
+  }
+  waitingForPreview=false;
+  resize();
+  updatePlayback();
+  // One CPU-only survey per idle turn. A first map open or flight into a
+  // bank synchronously completes any missing descriptors, never GPU cells.
+  if(plan && window.requestIdleCallback){
+    const surveyNext=deadline=>{
+      if(document.hidden || !plan.pending.size)return;
+      if(deadline.timeRemaining()>6 && !paused && !chartOpen)plan.prepare(plan.pending.keys().next().value);
+      if(plan.pending.size && !paused && !chartOpen)requestIdleCallback(surveyNext);
+    };
+    requestIdleCallback(surveyNext);
   }
 })();

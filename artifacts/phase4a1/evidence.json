@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "runId": "world41",
+  "captures": [
+    {
+      "mode": "desktop",
+      "state": "before-map",
+      "report": "artifacts/phase4a1/before-map.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "before-midnight",
+      "report": "artifacts/phase4a1/before-midnight.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "before-amber",
+      "report": "artifacts/phase4a1/before-amber.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "before-whiteout",
+      "report": "artifacts/phase4a1/before-whiteout.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "before-reclaimed",
+      "report": "artifacts/phase4a1/before-reclaimed.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "before-salvage",
+      "report": "artifacts/phase4a1/before-salvage.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "before-holographic",
+      "report": "artifacts/phase4a1/before-holographic.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "map",
+      "report": "artifacts/phase4a1/map.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "midnight",
+      "report": "artifacts/phase4a1/midnight.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "amber",
+      "report": "artifacts/phase4a1/amber.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "whiteout",
+      "report": "artifacts/phase4a1/whiteout.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "reclaimed",
+      "report": "artifacts/phase4a1/reclaimed.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "salvage",
+      "report": "artifacts/phase4a1/salvage.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "holographic",
+      "report": "artifacts/phase4a1/holographic.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "south",
+      "report": "artifacts/phase4a1/south.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "west",
+      "report": "artifacts/phase4a1/west.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "berth",
+      "report": "artifacts/phase4a1/berth.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "station",
+      "report": "artifacts/phase4a1/station.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "spillway",
+      "report": "artifacts/phase4a1/spillway.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "ruins",
+      "report": "artifacts/phase4a1/ruins.json"
+    }
+  ]
+}

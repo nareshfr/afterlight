@@ -49,7 +49,8 @@ function explorationFlight(T,world,config,emit=()=>{}){
       const reach=(data.extent??270)+112;
       if(world.stream && (Math.abs(data.column*480-position.x)>reach ||
         Math.abs(data.position.z-240-(position.z+world.distance-world.offset))>reach))continue;
-      for(const box of data.solids){
+      data.collectTerrain?.(data.relief,position,nearby);
+      for(const box of data.resolveSolids?.()??data.solids){
         if(box.bounds.distanceToPoint(position)<108)nearby.push(box);
       }
     }
@@ -68,7 +69,7 @@ function explorationFlight(T,world,config,emit=()=>{}){
     cacheCenter.set(Infinity,0,0);
     refresh();
     Object.assign(state,{speed:0,travelSpeed:0,trip:0,throttle:0,braking:0,acceleration:0,
-      heading:Math.atan2(p.x-world.point(784).x,770),turn:0,bank:0,pitch:0,yaw:0,hover:0,
+      heading:world.plan?.startHeading??Math.atan2(p.x-world.point(784).x,770),turn:0,bank:0,pitch:0,yaw:0,hover:0,
       x:position.x,depth:-position.z,haze:0,motion:0,sideSpeed:0,boostFlash:0,boostThrust:0,boundary:0,altitude:position.y,verticalSpeed:0});
   }
   reset();

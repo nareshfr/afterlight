@@ -1,0 +1,43 @@
+581 populated cells 23592 instances 9343 plan footprints
+cross 0 -6180 amber > midnight > holographic > salvage 6103 410 0 306
+cross 0 6180 salvage > holographic > midnight > amber 6103 410 0 306
+cross -6180 0 whiteout > holographic > reclaimed 6103 410 0 315
+cross 6180 0 reclaimed > holographic > whiteout 6103 410 0 315
+cross -3400 -2030 midnight > whiteout > holographic 1953 410 0 162
+cross 3400 -2030 midnight > reclaimed > holographic 1953 410 0 162
+cross -2030 3400 holographic > salvage 1953 410 0 153
+cross -2030 -3400 midnight > amber 1953 410 0 153
+cross -5520 -2440 midnight > whiteout > holographic 2383 410 0 177
+cross 5520 -2440 midnight > reclaimed > holographic 2383 410 0 177
+cross -2440 5520 holographic > salvage 2383 410 0 171
+cross -2440 -5520 midnight > amber 2383 410 0 171
+cross -3400 2030 holographic > whiteout > midnight 1953 410 0 162
+cross 3400 2030 holographic > reclaimed > midnight 1953 410 0 162
+cross 2030 3400 holographic > salvage 1953 410 0 153
+cross 2030 -3400 midnight > amber 1953 410 0 153
+cross -5520 2440 holographic > whiteout > midnight 2383 410 0 177
+cross 5520 2440 holographic > reclaimed > midnight 2383 410 0 177
+cross 2440 5520 holographic > salvage 2383 410 0 171
+cross 2440 -5520 midnight > amber 2383 410 0 171
+direct 30 25.1 410 2318 0 2070 171 null height 52 52 screened 0.0
+direct 60 25.083333333333332 410 2316 0 2066 171 null height 52 52 screened 0.0
+direct 120 25.083333333333332 410 2316 0 2066 171 null height 52 52 screened 0.0
+roof 30 25.1 419 2395 0 2070 171 null height 462 67 screened 6.4
+cut 30 29.166666666666668 410 2781 21 2078 206 null height 52 52 screened 12.8
+west 30 28.766666666666666 410 2735 -20 2078 207 null height 52 52 screened 16.0
+east 30 29.3 410 2796 26 2078 225 null height 52 52 screened 14.8
+return 9429.041138841198 0.15876262446221168 423 0
+brake 111.9545824540358 192.9324582683994 3.4
+turn radius metres 131.58741592994681 altitude 308.621394380727
+hit 132.69706266681595 1 {
+  type: 'impact',
+  obstacle: '0:20:28',
+  speed: 23.997040324888662,
+  normalSpeed: 23.997040324888662,
+  strength: 0.509185235767518,
+  side: -0,
+  severity: 'direct'
+}
+high tuning 486 [ 'amber', 'midnight', 'holographic', 'salvage' ]
+terrain 0 -5520 -120.30944061279297 -117.36385627603931 1
+terrain -5520 0 -100.35778045654297 -96.46990090054992 1

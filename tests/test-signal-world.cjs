@@ -2,23 +2,41 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 const code=['assets/three','afterlight-world','afterlight-water','afterlight-grove',
-  'afterlight-architecture','afterlight-lab','afterlight-flow','afterlight-contacts','afterlight-exploration',
-  'afterlight-city','afterlight-grid','afterlight-metropolis','afterlight-perimeter','afterlight-atlas']
+  'afterlight-alpine','assets/afterlight-relief','afterlight-architecture','afterlight-lab','afterlight-flow','afterlight-contacts','afterlight-exploration',
+  'afterlight-city','afterlight-grid','afterlight-metropolis','afterlight-whiteout','afterlight-amber','afterlight-reclaimed',
+  'afterlight-route','afterlight-salvage','afterlight-estuaries','afterlight-relief','afterlight-perimeter','afterlight-atlas']
   .map(file=>fs.readFileSync(__dirname+'/../'+file+'.js','utf8')).join('\n');
-const [T,G,shape,create,config,collider,atlas]=vm.runInNewContext(code+
-  '\n;[THREE,MidnightGrid,afterlightShapes(THREE,"medium",true),explorationFlight,labDefaults(true),explorationCollider,createSignalPlan]',{console,performance});
+const [T,G,shape,create,config,collider,atlas,relief,baked,calculate]=vm.runInNewContext(code+
+  '\n;[THREE,MidnightGrid,afterlightShapes(THREE,"medium",true),explorationFlight,labDefaults(true),explorationCollider,createSignalPlan,createSurveyGround,alpineRGBA,calculateAlpineRelief]',{console,performance});
 const seed=658,plan=atlas(seed,null,shape);
+assert.equal(Buffer.from(calculate()).toString('base64')===baked,true,'Rebake erosion map');
+const ground=relief(T,null,plan,seed);
 function signature(p){
   const cells=[];
-  for(let i=-12;i<=12;i++)for(let j=13;j<=37;j++)cells.push(p.cell(i,j));
+  for(let i=-16;i<=16;i++)for(let j=9;j<=41;j++)cells.push(p.cell(i,j));
   return JSON.stringify(cells);
 }
 assert.equal(signature(plan),signature(atlas(seed)));
 assert.notEqual(signature(plan),signature(atlas(121)));
+// Late and out-of-order geography must have identical cell contents.
+for(const site of ['midnight','whiteout','holographic','reclaimed']){
+  const lazy=atlas(seed,site,shape,true);
+  assert.ok(lazy.pending.size>=3);
+  lazy.prepare('amber');lazy.prepare('whiteout');lazy.finish();
+  assert.ok(signature(lazy)===signature(plan),site+' generation order');
+}
+for(const [x,z] of [[0,-3800],[-4180,0]]){
+  const col=Math.round(x/480),row=Math.floor((z+plan.origin)/480);
+  const a=new T.Group(),b=new T.Group();
+  a.column=col;b.column=col+1;
+  ground.build(a,row);ground.build(b,row);
+  for(let j=0;j<=12;j++)assert.equal(a.relief.p.getY(12+j*13),b.relief.p.getY(j*13));
+  ground.build(a,25+10);assert.equal(a.relief,null);
+}
 // All cells, including the unreachable fog skirt, must fit their batches.
 let count=0,pieces=0;
 const broadcasts=new Set();
-for(let col=-12;col<=12;col++)for(let row=13;row<=37;row++){
+for(let col=-16;col<=16;col++)for(let row=9;row<=41;row++){
   const c=plan.cell(col,row);
   if(!c)continue;
   count++;pieces+=c.blocks.length;
@@ -40,7 +58,13 @@ const matrix=new T.Matrix4(),tilt=new T.Matrix4(),size=new T.Vector3();
 function rebuild(data,path,rng,row){
   const c=plan.cell(data.column,row);
   data.solids=[];
-  function place([kind,x,y,d,w,h,depth,color,yaw=0,angle=0]){
+  data.tile??=new T.Group();
+  data.tile.column=data.column;
+  ground.build(data.tile,row);
+  data.relief=data.tile.relief;
+  data.collectTerrain=ground.collect;
+  function place([kind,x,y,d,w,h,depth,color,yaw=0,angle=0,role]){
+    if(role)return;
     if(['light','cascade','ring','flood'].includes(kind)||shape[kind].attributes.growth)return;
     matrix.makeRotationY(yaw);
     if(angle)matrix.multiply(tilt.makeRotationZ(angle));
@@ -69,20 +93,23 @@ function flight(x,n,heading=0){
   return {world,f,step,regions};
 }
 const straight=[
-  [0,-4550,0,'amber midnight holographic salvage'],
-  [0,4550,Math.PI,'salvage holographic midnight amber'],
-  [-4570,0,-Math.PI/2,'whiteout holographic reclaimed'],
-  [4570,0,Math.PI/2,'reclaimed holographic whiteout'],
+  [0,-6180,0,'amber midnight holographic salvage'],
+  [0,6180,Math.PI,'salvage holographic midnight amber'],
+  [-6180,0,-Math.PI/2,'whiteout holographic reclaimed'],
+  [6180,0,Math.PI/2,'reclaimed holographic whiteout'],
   [-3400,-2030,0,'midnight whiteout holographic'],
   [3400,-2030,0,'midnight reclaimed holographic'],
   [-2030,3400,-Math.PI/2,'holographic salvage'],
   [-2030,-3400,-Math.PI/2,'midnight amber']
 ];
+straight.push(...straight.slice(4).map(([x,n,h,e])=>[
+  Math.abs(x)===3400?Math.sign(x)*5520:Math.sign(x)*2440,
+  Math.abs(n)===3400?Math.sign(n)*5520:Math.sign(n)*2440,h,e]));
 for(const [x,n,h,expected] of straight.concat(straight.slice(4).map(([x,n,h,expected])=>
   [h===0?x:-x,h===0?-n:n,h+Math.PI,expected]))){
   const {world,f,step,regions}=flight(x,n,h);
   let top=0;
-  const dist=x*n===0?8900:3900;
+  const dist=x*n===0?12200:Math.max(Math.abs(x),Math.abs(n))===5520?4760:3900;
   for(let i=0;i<1800 && f.state.trip*2<dist;i++){
     step('w');top=Math.max(top,f.state.speed);
   }
@@ -156,13 +183,13 @@ run('east',[[0,-2150],[880,-1530],[1310,-520],[1100,760],[560,1580],[0,2100]]);
   const frames=(s,...keys)=>{for(let i=0;i<30*s;i++)step(keys);};
   const snapshot=()=>JSON.stringify(world.slots.map(s=>[s.id,s.col,s.data.solids.map(b=>b.bounds)]));
   const first=snapshot();
-  frames(42,'w');
-  assert.ok(f.state.haze>.99 && f.state.depth>16790);
+  frames(53,'w');
+  assert.ok(f.state.haze>.99 && f.state.depth>18470);
   assert.ok(!world.slots.some(s=>s.id===20));
   frames(1,'s');
   frames(1.94,'a','s');
   frames(.6,'s');
-  for(let i=0;i<1200&&f.state.depth>9435;i++){
+  for(let i=0;i<1600&&f.state.depth>9435;i++){
     const err=Math.atan2(Math.sin(Math.PI-f.state.heading),Math.cos(Math.PI-f.state.heading));
     const steer=err-f.state.x*.006-f.state.turn*.14;
     step(['w',steer>.018?'a':steer<-.018?'d':'']);
@@ -223,4 +250,15 @@ run('east',[[0,-2150],[880,-1530],[1310,-520],[1100,760],[560,1580],[0,2100]]);
   console.log('high tuning',Math.round(f.state.speed*3.6),[...regions]);
   assert.ok(f.state.speed>134 && f.state.impacts===0 && regions.size===4);
   Object.assign(config,settings);
+}
+
+// Descend into both continuous surfaces, then rise clear without resetting.
+for(const [x,n] of [[0,-5520],[-5520,0]]){
+  const {step,f}=flight(x,n);
+  for(let i=0;i<180;i++)step(['control']);
+  const y=ground.elevation(x,n);
+  console.log('terrain',x,n,y,f.state.altitude,f.state.impacts);
+  assert.ok(f.state.impacts && f.state.altitude>=y && f.state.altitude<y+18);
+  for(let i=0;i<140;i++)step([' ']);
+  assert.ok(f.state.altitude>y+55);
 }

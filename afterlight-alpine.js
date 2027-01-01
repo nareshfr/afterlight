@@ -2,7 +2,7 @@
 
 // Shared relief stores two slope components, height and drainage.
 // Wrap neighbours as well as the texture to keep the tile seamless.
-function alpineRelief(T) {
+function calculateAlpineRelief() {
   const size=256, count=size*size;
   const h=new Float32Array(count), delta=new Float32Array(count);
   const flux=new Float32Array(count), channels=new Float32Array(count);
@@ -57,7 +57,17 @@ function alpineRelief(T) {
     bytes[i*4+2]=65+h[i]*320;
     bytes[i*4+3]=channels[i]*255;
   }
-  const map=new T.DataTexture(new Uint8Array(bytes.buffer),size,size,T.RGBAFormat);
+  return new Uint8Array(bytes.buffer);
+}
+
+function alpineRelief(T) {
+  let data;
+  if(typeof alpineRGBA==='string'){
+    const binary=atob(alpineRGBA);
+    data=new Uint8Array(binary.length);
+    for(let i=0;i<data.length;i++)data[i]=binary.charCodeAt(i);
+  }else data=calculateAlpineRelief();
+  const map=new T.DataTexture(data,256,256,T.RGBAFormat);
   map.wrapS=map.wrapT=T.RepeatWrapping;
   map.magFilter=T.LinearFilter;
   map.minFilter=1008;

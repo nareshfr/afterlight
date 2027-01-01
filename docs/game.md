@@ -48,6 +48,8 @@ The four shaded regions are traversable perimeter corridors. The hatching indica
 
 Corridors can narrow, split and rejoin. Keep them bidirectional and allow overtaking, retreat and re-entry. Give a pilot approaching a choke point a visible decision before committing. Avoid an unavoidable single-file tunnel or a dead end at the boundary. Blend adjacent districts using terrain, skyline, materials, light, weather and spatial audio. Crossing a seam should preserve momentum, camera, position and an ongoing pursuit.
 
+**Phase 4A.1 traversal prototype.** The [expanded survey](../artifacts/phase4a1/final-evidence.md) tests a 6.48 km diameter. The four mouths start 1.40 km from the city crossing. Each has a transverse route at 1.70 km and another at 2.76 km. The original Twin Gate to MIRA approach still takes roughly 25 seconds from rest. The [comparison gallery](../artifacts/phase4a1/index.html) shows the new footprint and matched flights. These are free-flight test dimensions. Signal Run player counts, pickup locations and pursuit balance remain open.
+
 ## 3. Rebuild Midnight around routes
 
 The supplied overview shows evenly spaced footprints across nearly the whole map. The flight screenshot shows similar rooflines repeating through the rain. Changing individual tower heights or adding small random offsets would leave the same flight pattern.

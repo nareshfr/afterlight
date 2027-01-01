@@ -21,24 +21,28 @@ function midnightNavigation(world,seed,lab,blocked,hold){
   const {radius,origin,marks,footprints,throat,width,slope}=world.plan;
   const aqua='#93f3ed',gold='#ffc684',white='#edfaff';
   const districts=[
-    ['salvage',0,-3350,'#19363a','#b3decd'],
-    ['reclaimed',3640,-545,'#10373a','#a9edce'],
-    ['amber',0,3730,'#412e27','#ffcc9b'],
-    ['whiteout',-3640,-545,'#293e54','#d3e7ff'],
+    ['salvage',0,-4570,'#19363a','#b3decd'],
+    ['reclaimed',4600,-525,'#10373a','#a9edce'],
+    ['amber',0,4130,'#412e27','#ffcc9b'],
+    ['whiteout',-4600,-525,'#293e54','#d3e7ff'],
     ['holographic',0,-740,'#211e39','#e0d4ff'],
     ['midnight',0,1770,'#0b2132','#b4e8ff']
   ];
   // Store oriented footprint half-axes once. Radar queries only nearby bins.
   const bins=new Map(),cell=AfterlightWorld.length;
   let padding=0;
-  for(const [x,n,w,d,yaw=0,low,high,kind,loft] of footprints){
-    const key=Math.floor(x/cell)*256+Math.floor(-n/cell);
-    if(!bins.has(key))bins.set(key,[]);
-    const a=Math.cos(yaw)*.5,b=Math.sin(yaw)*.5;
-    const reach=Math.hypot(w,d)*.5;
-    padding=Math.max(padding,reach);
-    bins.get(key).push({x,y:-n,ax:a*w,ay:-b*w,bx:b*d,by:a*d,low,high,reach,loft,
-      ground:kind==='dune' || high<=-59 && Math.max(w,d)>350});
+  let indexed=0;
+  function sync(){
+    while(indexed<footprints.length){
+      const [x,n,w,d,yaw=0,low,high,kind,loft]=footprints[indexed++];
+      const key=Math.floor(x/cell)*256+Math.floor(-n/cell);
+      if(!bins.has(key))bins.set(key,[]);
+      const a=Math.cos(yaw)*.5,b=Math.sin(yaw)*.5;
+      const reach=Math.hypot(w,d)*.5;
+      padding=Math.max(padding,reach);
+      bins.get(key).push({x,y:-n,ax:a*w,ay:-b*w,bx:b*d,by:a*d,low,high,reach,loft,
+        ground:kind==='dune' || high<=-59 && Math.max(w,d)>350});
+    }
   }
   let radarScale=1,angle=0,range=490,last=-1,zoom=1,focus;
   function surface(canvas){
@@ -87,6 +91,7 @@ function midnightNavigation(world,seed,lab,blocked,hold){
     c.restore();rim(c);c.strokeStyle='#b9eaffad';c.lineWidth=1.2/s;c.stroke();
   }
   function blocks(c,cx,cy,r,altitude,s){
+    sync();
     const extent=r+padding;
     const minX=Math.floor((cx-extent)/cell),maxX=Math.floor((cx+extent)/cell);
     const minY=Math.floor((cy-extent)/cell),maxY=Math.floor((cy+extent)/cell);
@@ -256,7 +261,7 @@ function midnightNavigation(world,seed,lab,blocked,hold){
   function toggle(){
     if(chart.open){chart.close();return;}
     if(blocked()||document.querySelector('dialog[open]'))return;
-    focus=document.activeElement;zoom=1;hold(true);chart.showModal();drawMap();
+    focus=document.activeElement;zoom=1;hold(true);world.plan.finish();chart.showModal();drawMap();
   }
   function scale(by){zoom=Math.max(1,Math.min(8,zoom*by));drawMap();}
   radar.onwheel=e=>{
