@@ -114,7 +114,7 @@ for(const [x,n,h,expected] of straight.concat(straight.slice(4).map(([x,n,h,expe
   const {world,f,step,regions}=flight(x,n,h);
   let top=0;
   const dist=x*n===0?12200:Math.max(Math.abs(x),Math.abs(n))===5520?4760:3900;
-  for(let i=0;i<1800 && f.state.trip*2<dist;i++){
+  for(let i=0;i<2800 && f.state.trip*2<dist;i++){
     step('w');top=Math.max(top,f.state.speed);
   }
   console.log('cross',x,n,[...regions].join(' > '),Math.round(f.state.trip),Math.round(top*3.6),f.state.impacts,world.builds);
@@ -153,12 +153,12 @@ function run(name,points,hz=30){
   let frame=0,top=0,hidden=0,peak=0;
   for(let i=0;i<points.length;i++){
     const [x,n]=points[i];
-    while(frame<hz*45){
+    while(frame<hz*65){
       const dx=x-f.state.x,dn=n-(f.state.depth-plan.origin);
       const r=Math.hypot(dx,dn);
       if(r<(i===points.length-1?35:Math.max(40,f.state.speed*1.18)))break;
       const err=-Math.atan2(dx,dn)-f.state.heading-f.state.turn*.125;
-      const vertical=name==='roof'?(frame/hz<8.6?' ':frame/hz>16.5&&frame/hz<25.1?'control':null):null;
+      const vertical=name==='roof'?(frame/hz<8.6?'e':frame/hz>16.5&&frame/hz<25.1?'q':null):null;
       const keys=['w',err>.018?'a':err<-.018?'d':''];
       if(vertical)keys.push(vertical);
       step(keys,hz);
@@ -172,10 +172,10 @@ function run(name,points,hz=30){
   }
   console.log(name,hz,frame/hz,Math.round(top*3.6),Math.round(f.state.trip),Math.round(f.state.x),
     Math.round(f.state.depth-plan.origin),world.builds,f.state.lastImpact,'height',Math.round(peak),Math.round(f.state.altitude),'screened',hidden.toFixed(1));
-  assert.ok(frame<hz*45);assert.equal(f.state.impacts,0);
+  assert.ok(frame<hz*65);assert.equal(f.state.impacts,0);
   return frame/hz;
 }
-for(const hz of [30,60,120])assert.ok(Math.abs(run('direct',[[0,2100]],hz)-25.1)<.04);
+for(const hz of [30,60,120])assert.ok(Math.abs(run('direct',[[0,2100]],hz)-34.66)<.04);
 run('roof',[[0,2100]]);
 run('cut',[[0,-350],[1100,760],[560,1580],[0,2100]]);
 run('west',[[0,-2150],[-760,-1760],[-1060,-740],[-900,200],[-720,1340],[0,2100]]);
@@ -187,14 +187,14 @@ run('east',[[0,-2150],[880,-1530],[1310,-520],[1100,760],[560,1580],[0,2100]]);
   const frames=(s,...keys)=>{for(let i=0;i<30*s;i++)step(keys);};
   const snapshot=()=>JSON.stringify(world.slots.map(s=>[s.id,s.col,s.data.solids.map(b=>b.bounds)]));
   const first=snapshot();
-  frames(53,'w');
+  frames(75,'w');
   assert.ok(f.state.haze>.99 && f.state.depth>18470);
   assert.ok(!world.slots.some(s=>s.id===20));
   for(let i=0;i<150 && f.state.speed>.01;i++)step('s');
   assert.ok(f.state.speed<=.01);
   frames(1.94,'a');
   frames(.6);
-  for(let i=0;i<1600&&f.state.depth>9435;i++){
+  for(let i=0;i<2300&&f.state.depth>9435;i++){
     const err=Math.atan2(Math.sin(Math.PI-f.state.heading),Math.cos(Math.PI-f.state.heading));
     const steer=err-f.state.x*.006-f.state.turn*.14;
     step(['w',steer>.018?'a':steer<-.018?'d':'']);
@@ -210,7 +210,7 @@ run('east',[[0,-2150],[880,-1530],[1310,-520],[1100,760],[560,1580],[0,2100]]);
   while(f.state.speed>.1&&framesToStop<200){step('s');framesToStop++;}
   console.log('brake',speed,f.state.trip-dist,framesToStop/30);
   assert.ok(f.state.speed<.1);
-  f.reset();frames(13,'w',' ');
+  f.reset();frames(13,'w','e');
   const x=f.state.x,n=f.state.depth;
   for(let i=0;i<140&&Math.abs(f.state.heading)<3.10;i++)step('wd');
   console.log('turn radius metres',Math.hypot(f.state.x-x,f.state.depth-n)/4,'altitude',f.state.altitude/2);
@@ -219,10 +219,10 @@ run('east',[[0,-2150],[880,-1530],[1310,-520],[1100,760],[560,1580],[0,2100]]);
 // Hit the lower face of the Twin Gate span from below and clear it again.
 {
   const {f,step}=flight(0,-2284);
-  for(let i=0;i<100;i++)step([' ']);
+  for(let i=0;i<100;i++)step(['e']);
   console.log('hit',f.state.altitude,f.state.impacts,f.state.lastImpact);
   assert.ok(f.state.impacts>=1 && f.state.altitude<134);
-  for(let i=0;i<80;i++)step(['control']);
+  for(let i=0;i<80;i++)step(['q']);
   assert.ok(f.state.altitude<70);
 }
 
@@ -230,12 +230,12 @@ run('east',[[0,-2150],[880,-1530],[1310,-520],[1100,760],[560,1580],[0,2100]]);
 // second approach from the opposite heading, without resetting the world.
 {
   const {f,step}=flight(-1730,3400,-Math.PI/2);
-  for(let i=0;i<250;i++)step('w');
-  for(let i=0;i<120;i++)step('s');
+  for(let i=0;i<350;i++)step('w');
+  for(let i=0;i<120;i++)step(' ');
   assert.ok(Math.abs(f.state.x)<750);
-  for(let i=0;i<58;i++)step('as');
-  for(let i=0;i<18;i++)step('s');
-  for(let i=0;i<400&&f.state.x>-1730;i++){
+  for(let i=0;i<58;i++)step('a ');
+  for(let i=0;i<18;i++)step(' ');
+  for(let i=0;i<530&&f.state.x>-1730;i++){
     const steer=Math.PI/2-f.state.heading+(f.state.depth-15400)*.006-f.state.turn*.14;
     step(['w',steer>.018?'a':steer<-.018?'d':'']);
   }
@@ -260,11 +260,11 @@ run('east',[[0,-2150],[880,-1530],[1310,-520],[1100,760],[560,1580],[0,2100]]);
 // Descend into both continuous surfaces, then rise clear without resetting.
 for(const [x,n] of [[0,-5520],[-5520,0]]){
   const {step,f}=flight(x,n);
-  for(let i=0;i<180;i++)step(['control']);
+  for(let i=0;i<180;i++)step(['q']);
   const y=ground.elevation(x,n);
   console.log('terrain',x,n,y,f.state.altitude,f.state.impacts);
   assert.ok(f.state.impacts && f.state.altitude>=y && f.state.altitude<y+18);
-  for(let i=0;i<140;i++)step([' ']);
+  for(let i=0;i<140;i++)step(['e']);
   assert.ok(f.state.altitude>y+55);
 }
 

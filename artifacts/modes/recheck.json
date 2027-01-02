@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "runId": "modes",
+  "captures": [
+    {
+      "mode": "desktop",
+      "state": "dead-map",
+      "report": "artifacts/modes/dead-map.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "idle",
+      "report": "artifacts/modes/idle.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "relocated",
+      "report": "artifacts/modes/relocated.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "passive-results",
+      "report": "artifacts/modes/passive-results.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "rematch",
+      "report": "artifacts/modes/rematch.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "bonus",
+      "report": "artifacts/modes/bonus.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "breakdown",
+      "report": "artifacts/modes/breakdown.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "parked",
+      "report": "artifacts/modes/parked.json"
+    }
+  ]
+}

@@ -1,5 +1,53 @@
 'use strict';
 
+// Shared by room creation and the host's between-match dialog.
+const flightModes = {
+  run: {name:'Signal Run', goal:'Most deliveries wins', intro:'Fly through the signal, then the receiver.'},
+  rush: {name:'Signal Rush', goal:'Highest score wins', intro:'Score for pursuit, steals, progress and deliveries.'},
+  dead: {name:'Dead Air', goal:'Most active seconds wins', intro:'Keep moving with the signal. Stay low and evade pursuit.'},
+  free: {name:'Free Flight', goal:'', intro:'Explore together without a clock or objectives.'}
+};
+
+function createRoomOptions(root, prefix) {
+  root.classList.add('room-options');
+  root.innerHTML = `
+    <fieldset><legend>Game mode</legend>
+      ${Object.entries(flightModes).map(([key, mode]) => `
+        <input type="radio" name="${prefix}-mode" id="${prefix}-mode-${key}" value="${key}">
+        <label for="${prefix}-mode-${key}">${mode.name}<small>${mode.intro}</small></label>`).join('')}
+    </fieldset>
+    <div class="room-limits">
+      <label>Duration
+        <select id="${prefix}-duration">
+          <option value="90">90 seconds</option><option value="180">3 minutes</option><option value="300">5 minutes</option>
+        </select>
+      </label>
+      <label>Player limit
+        <select id="${prefix}-limit">
+          <option value="2">2 pilots</option><option value="3">3 pilots</option><option value="4">4 pilots</option>
+        </select>
+      </label>
+    </div>`;
+  const duration = root.querySelector('#'+prefix+'-duration');
+  const limit = root.querySelector('#'+prefix+'-limit');
+  const selected = () => root.querySelector('input:checked').value;
+  const refresh = () => { duration.parentElement.hidden = selected() === 'free'; };
+  function seats(minimum) {
+    for (const option of limit.options) option.disabled = +option.value < minimum;
+    if (+limit.value < minimum) limit.value = minimum;
+  }
+  function set({mode='run',duration:seconds=180,limit:max=4,seats:minimum=1} = {}) {
+    root.querySelector('#'+prefix+'-mode-'+mode).checked = true;
+    duration.value = seconds;
+    limit.value = max;
+    seats(minimum);
+    refresh();
+  }
+  root.addEventListener('change', refresh);
+  set();
+  return {set, seats, read:() => ({mode:selected(), duration:+duration.value, limit:+limit.value})};
+}
+
 (() => {
   const $ = id => document.getElementById(id);
   if (document.body.dataset.mode === 'play') {
@@ -15,8 +63,14 @@
   const form = $('crew-form');
   if (!form) return;
   const pilot = $('crew-name'), room = $('crew-code'), warning = $('crew-warning');
+  const config = $('crew-config');
+  const options = createRoomOptions(config, 'crew');
   function update() {
-    $('crew-submit').textContent = room.value.trim() ? 'Join room' : 'Create room';
+    const joining = !!room.value.trim();
+    config.hidden = joining;
+    $('crew-submit').textContent = joining ? 'Join room' : 'Create room';
+    $('crew-intro').textContent = joining ? 'Join your host’s game. Clear the room code to create your own.' :
+      'Choose a mode and invite friends, or enter a code to join their room.';
     warning.textContent = '';
     pilot.removeAttribute('aria-invalid');
     room.removeAttribute('aria-invalid');
@@ -48,7 +102,7 @@
       return invalid(room, 'Enter the eight letters or numbers from your invite.');
     }
     try {
-      sessionStorage.setItem('flightJoin', JSON.stringify({name, code}));
+      sessionStorage.setItem('flightJoin', JSON.stringify(code ? {name, code} : {name, code, ...options.read()}));
     } catch {
       warning.textContent = 'Allow session storage in this browser to enter a private room.';
       return;
@@ -92,7 +146,7 @@ function createCrewPanel(onLeave) {
   $('leave').onclick = () => onLeave();
   document.addEventListener('pointerdown', closeOutside);
   document.addEventListener('focusin', closeOutside);
-  // A pointer click must leave Space free for climbing. Preserve Tab and
+  // A pointer click must leave Space free for braking. Preserve Tab and
   // keyboard activation, and let keyup reach the controller for held keys.
   panel.onmousedown = event => {
     if (event.target.closest('button')) event.preventDefault();

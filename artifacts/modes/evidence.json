@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "runId": "modes",
+  "captures": [
+    {
+      "mode": "desktop",
+      "state": "lobby",
+      "report": "artifacts/modes/lobby.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "practice",
+      "report": "artifacts/modes/practice.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "run-lock",
+      "report": "artifacts/modes/run-lock.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "run-results",
+      "report": "artifacts/modes/run-results.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "setup",
+      "report": "artifacts/modes/setup.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "rules",
+      "report": "artifacts/modes/rules.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "rush-lock",
+      "report": "artifacts/modes/rush-lock.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "rush-results",
+      "report": "artifacts/modes/rush-results.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "dead-lock",
+      "report": "artifacts/modes/dead-lock.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "dead-results",
+      "report": "artifacts/modes/dead-results.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "free",
+      "report": "artifacts/modes/free.json"
+    }
+  ]
+}

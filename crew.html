@@ -6,28 +6,33 @@
 <title>Private room · Afterlight</title>
 <link rel="stylesheet" href="afterlight-interface.css">
 <link rel="stylesheet" href="afterlight-optical.css">
-<link rel="stylesheet" href="crew.css">
+<link rel="stylesheet" href="crew.css?v=modes6b">
 <script src="experience-names.js" defer></script>
-<script src="crew.js" defer></script>
+<script src="crew.js?v=modes6b" defer></script>
 </head>
 <body class="crew-lobby">
   <a id="crew-back" href="afterlight.html?mode=play"><span aria-hidden="true">←</span> Back to <span data-afterlight-name>Afterlight</span></a>
   <main>
-    <header>
-      <svg viewBox="0 0 56 44" aria-hidden="true">
-        <path fill="currentColor" d="M7 24a21 21 0 0 1 42 0H33L28 9l-5 15zM2 27h20l-2 4H2zm32 0h20v4H36zM9 34h38v3H9zm8 6h22v2H17z"/>
-      </svg>
-      <span data-afterlight-name>Afterlight</span> · Free flight
-    </header>
-    <h1>Private room</h1>
-    <p>Explore the city together. Anyone with the code or invite link can join.</p>
     <form id="crew-form" autocomplete="off">
-      <label for="crew-name">Pilot name</label>
-      <input id="crew-name" placeholder="Choose a temporary name" spellcheck="false" required>
-      <label for="crew-code">Room code <span>Optional</span></label>
-      <input id="crew-code" placeholder="Leave blank to create a room" spellcheck="false" autocapitalize="characters">
-      <button class="optical-action" type="submit"><b id="crew-submit">Create room</b><span aria-hidden="true">→</span></button>
-      <p id="crew-warning" role="alert"></p>
+      <div class="crew-identity">
+        <header>
+          <svg viewBox="0 0 56 44" aria-hidden="true">
+            <path fill="currentColor" d="M7 24a21 21 0 0 1 42 0H33L28 9l-5 15zM2 27h20l-2 4H2zm32 0h20v4H36zM9 34h38v3H9zm8 6h22v2H17z"/>
+          </svg>
+          <span data-afterlight-name>Afterlight</span> · Multiplayer
+        </header>
+        <h1>Private room</h1>
+        <p id="crew-intro"></p>
+        <label for="crew-name">Pilot name</label>
+        <input id="crew-name" placeholder="Choose a temporary name" spellcheck="false" required>
+        <label for="crew-code">Room code <span>Optional</span></label>
+        <input id="crew-code" placeholder="Leave blank to create a room" spellcheck="false" autocapitalize="characters">
+      </div>
+      <div id="crew-config"></div>
+      <div class="crew-enter">
+        <button class="optical-action" type="submit"><b id="crew-submit">Create room</b><span aria-hidden="true">→</span></button>
+        <p id="crew-warning" role="alert"></p>
+      </div>
     </form>
   </main>
 </body>

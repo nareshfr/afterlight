@@ -1,9 +1,13 @@
 # Afterlight — Signal Run
-## Game and world design • v1.0
+## Game and world design • v1.3
 
 **Direction** is the agreed design for this version. **Prototype** marks proposed rules to make the first match playable. **Experimental** marks untested tuning, dimensions and layout choices. **Later** means outside the first multiplayer test. This document describes intended behaviour. Check the repository for implementation status.
 
-**Current implementation — Phase 4B.** [Private shared free flight](multiplayer.md) supports up to four pilots in the connected world. The match rules below are design proposals. Signal ownership, interception, deliveries and scoring remain future work.
+**Implemented · Phase 5.** [Private rooms](multiplayer.md) offer shared practice and Signal Run. Section 5 describes the playable rules. Section 6 records the original hypotheses for comparison. Tuning remains experimental. See the [playtest report](../artifacts/signal/report.md).
+
+**Implemented · Phase 6A.** [Handling verification](../artifacts/handling/report.md) covers the revised shared controller. Normal level flight reaches about 264 km/h with the default assist. The earlier 400 km/h references describe historical tests. That pass retained the Phase 5 scoring and stations.
+
+**Implemented · Phase 6B.** Private rooms now offer three competitive rule sets and unscored Free Flight. [Playtest and tuning](../artifacts/modes/report.md).
 
 ## 1. The game
 
@@ -48,7 +52,7 @@ The four shaded regions are traversable perimeter corridors. The hatching indica
 
 Corridors can narrow, split and rejoin. Keep them bidirectional and allow overtaking, retreat and re-entry. Give a pilot approaching a choke point a visible decision before committing. Avoid an unavoidable single-file tunnel or a dead end at the boundary. Blend adjacent districts using terrain, skyline, materials, light, weather and spatial audio. Crossing a seam should preserve momentum, camera, position and an ongoing pursuit.
 
-**Phase 4A.1 traversal prototype.** The [expanded survey](../artifacts/phase4a1/final-evidence.md) tests a 6.48 km diameter. The four mouths start 1.40 km from the city crossing. Each has a transverse route at 1.70 km and another at 2.76 km. The original Twin Gate to MIRA approach still takes roughly 25 seconds from rest. The [comparison gallery](../artifacts/phase4a1/index.html) shows the new footprint and matched flights. These are free-flight test dimensions. Signal Run player counts, pickup locations and pursuit balance remain open.
+**Phase 4A.1 traversal prototype.** The [expanded survey](../artifacts/phase4a1/final-evidence.md) tests a 6.48 km diameter. The four mouths start 1.40 km from the city crossing. Each has a transverse route at 1.70 km and another at 2.76 km. In Phase 4A.1 the original Twin Gate to MIRA approach took roughly 25 seconds from rest. The [comparison gallery](../artifacts/phase4a1/index.html) shows the new footprint and matched flights. These are free-flight test dimensions. Signal Run player counts, pickup locations and pursuit balance remain open.
 
 ## 3. Rebuild Midnight around routes
 
@@ -82,21 +86,40 @@ Give high flight a purpose for scouting and repositioning. Put stations at varie
 
 Define stable world-space candidates for spawns, pickups, receivers and recovery. Check clearance, approach direction, exits and travel time. Avoid a permanent best spawn, receivers with only one defensible entrance and objectives hidden in decorative geometry. For small rooms, choose nearby connected objectives so pilots encounter each other quickly. The rest of the world stays accessible.
 
-## 5. First complete match — prototype
+## 5. Private room modes · Phase 6B
 
-1. Friends join a private room and can practise together. Ready pilots start a timed free-for-all with equal vehicle capabilities. Start with a duel.
-2. Announce one active pickup to all pilots. First valid flight through its capture volume takes possession. Reveal the same receiver to everyone. Stay in motion throughout.
-3. The carrier chooses a route. Rivals can follow the carrier or anticipate a crossing. Distinguish the carrier from other vehicles with a restrained light signature and navigation cue. Show whether a target is above or below.
-4. A pursuer holds the interaction control while close, facing the carrier and maintaining clear sight. Show progress to both parties. Solid obstruction, distance or misalignment interrupts the lock. Brief interruptions receive a small grace period before progress clears. Releasing the key cancels the attempt.
-5. The first valid completed lock transfers ownership. Clear all previous locks and briefly protect the new carrier. Each pursuer earns progress independently. The previous carrier can immediately reposition.
-6. Fly through the active receiver with possession to score. Validate the crossing even between simulation updates. Retire that signal, announce the result and activate the next pickup without resetting the pilots.
-7. Highest delivery count at the buzzer wins. Prototype tie rule — tied leaders contest one sudden-death delivery. Show results and offer rematch or free flight.
+The host chooses **Signal Run**, **Signal Rush**, **Dead Air** or **Free Flight**, 2–4 seats, and a 90 s, 3 min or 5 min match. Default is 3 min with four seats. Fly while waiting. In competitive modes every connected pilot must click **Ready**. The 3.5 s countdown rotates starting lanes near Twin Gate. Host **Setup** works before play and on results. Applying changes cancels votes and resets the competition for everyone. Guests can read **Rules** before readying.
 
-**Recovery.** Minor impacts cost momentum. On a severe recovery or carrier disconnect, return the signal to the last safe accessible point or a nearby valid pickup. Clear stale locks. A forced recovery must never advance a carrier toward delivery. If only one pilot remains, return to free flight and offer a restart when another joins.
+**Shared contest.** Fly through blue from any direction. The authority compares swept entry times every 50 ms. Exact ties use roster order. The carrier has an amber marker. Hold **right mouse or F** within 110 m, facing the carrier with a clear line from the vehicle for 1.65 s. The horizontal half-angle is about 40° with more vertical allowance. Loss of aim or sight pauses the lock for up to 320 ms. Releasing cancels it. Steals swap roles immediately and grant 2.5 s of protection. Cover interrupts locks even when the map shows an old position. Beyond 650 m a radio fix arrives every four seconds. Dead Air also refreshes that fix behind cover. Hidden carriers transmit no velocity.
 
-**Fairness.** The server owns match time, pickup eligibility, possession, locks, delivery and results. Resolve simultaneous claims consistently in simulation order and award each delivery once. Local controls should feel responsive. Use the same world version, seed and gameplay geometry across clients. Keep objectives and relevant colliders available independently of a client's draw distance. Test with real network delay before deciding on contact rules.
+**Signal Run.** Most deliveries wins. Enter the green receiver with the signal to score one. Delivery beats a simultaneous lock. In both receiver modes a steal refreshes the 50 s carry clock. A recovery, disconnect, 1.8 s without inputs or expiry restores the broadcast away from its receiver. Light scrapes preserve possession.
 
-## 6. Experimental tuning register
+**Signal Rush.** Highest combined score wins. One leg lasts until the next delivery, including drops and reacquisitions.
+
+| Action | Points | Condition |
+| --- | ---: | --- |
+| Transport | +1 | Each 75 m of personal new progress per leg. Only reductions of the shared best 3D distance to the receiver surface count. |
+| Pursuit | +2 | Face a visible carrier within 180 m for 1.25 s with both moving horizontally at 90+ km/h. Lost contact drains pursuit twice as fast. Once per pilot per leg. |
+| Converted steal | +4 | Advance the shared best by another 100 m in the stolen possession. Once per pilot per leg. |
+| Delivery | +2 to +10 | 2 + floor(8 × min(1, personal progress / 300 m)). |
+
+Stealing beside the receiver pays only the minimum delivery bonus for a pilot with zero prior progress. Transfers and restoration positions cannot earn metres. Detours keep earned points but require overtaking the previous best to earn more. Read the point breakdown at results.
+
+**Dead Air.** No receiver. Most whole seconds on air wins. Fractions carry across possessions. Hold at least 90 km/h horizontally, at or below 140 m indicated altitude and inside the dashed 3 km radius. Cover at least 40 m net over a rolling 3 s. The server checks distance as well as velocity. Five inactive seconds cost possession, with active flight clearing inactivity twice as quickly. A continuous 25 s hold relocates the signal. A steal starts a new hold. The competition boundary never blocks flight.
+
+**Free Flight.** No votes, match clock, signal or scoring. The host can enable a competitive mode in Setup.
+
+**Results and continuity.** Tied leaders get 45 s of overtime. The next unique lead wins, otherwise the match ends in a draw. A last tied leader wins if other participants remain. New pilots can fly but wait for the next competition. With fewer than two contestants the room returns to practice. Seats remain reserved for 30 s after a dropped connection. Host duty passes to the first remaining online pilot. The next match needs all online votes. Anyone can return the room to practice from results.
+
+**Experimental placement and tuning.** The server uses 77 surveyed volumes across six districts, seven launch approaches, a recent-history penalty and seeded choices among comparable candidates. It favors rendezvous near two pilots and receiver legs of 720–1,610 m center to center. Distance estimates are straight-line. Choose your own path through the buildings. See [stations](../signal-sites.cjs), [selection](../signal-distribution.cjs), [scoring and thresholds](../signal-scoring.cjs) and [match lifecycle](../signal-run.cjs). All numbers remain provisional. The world, movement and Flow rewards are shared.
+
+### Flight controls · Phase 6A
+
+Solo connected flight, shared practice and Signal Run use the same bindings. Accelerate with W or ↑. Brake with S or ↓ and hold to reverse. Turn with A/D or ←/→. E climbs and Q descends. Space takes priority over thrust and altitude, stops motion and leaves the pilot free to turn in place. Release thrust keys before releasing Space to stay parked. Shift spends Flow earned from precise flying in Midnight.
+
+C switches between chase and first person. Left drag looks around and release recentres. Scroll over the world to adjust chase distance. Vehicle heading determines interception aim even when looking behind. M opens the north-up chart. N toggles radar. Radar defaults to north up, with heading up available in Settings. The room clock runs while menus are open.
+
+## 6. Original experimental tuning register · historical comparison
 
 All values in this table are **experimental**. Keep them configurable. They are starting points for playtests, not verified balance or performance limits.
 
@@ -109,11 +132,11 @@ All values in this table are **experimental**. Keep them configurable. They are 
 | Transfer protection | 3 s | Immediate steal-backs versus uncatchable final approaches |
 | Player contact | Start with vehicles passing through each other | Test soft contact separately if blocking would improve play |
 | Boost | Shift for a short burst, recharge via clean close passes | Can skill close a gap without farming one obstacle? |
-| Interaction | Hold E to intercept | Can players steer, climb and intercept together? Allow remapping. |
+| Interaction | Originally E, superseded by right mouse or F | Can players steer, climb and intercept together? Allow remapping. |
 | Carrier balance | Start with identical base speed and handling | If pursuit stalls, trial reduced carrier boost reserve or drafting separately |
 | Visibility | Carrier marker while visible, last known position behind cover, receiver always marked | Can rivals predict a route while carriers can still deceive them? |
 
-Keep W/S for acceleration and braking, A/D for steering, Space/Ctrl for altitude, C for view and M for map where supported. Preserve existing bindings and accessibility settings. In online play, opening the menu should leave the shared clock running.
+Phase 6A supersedes the original altitude and interception bindings. See the flight controls in Section 5.
 
 **Later experiments.** Test partial transport credit only if camping dominates. Consider team handoffs, electronic countermeasures, coverage limits, unusual transmissions, public matchmaking and cosmetics after the duel works. Keep any new mechanic isolated enough to compare it against the baseline. No permanent competitive vehicle upgrades.
 

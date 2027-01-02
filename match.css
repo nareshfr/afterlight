@@ -1,0 +1,183 @@
+/* A single live readout leaves the pursuit line and radar unobstructed. */
+#run-hud {
+  --run-gold:#ffd195;
+  --run-cool:#acf3ea;
+  position:fixed;
+  z-index:4;
+  inset:0;
+  pointer-events:none;
+  color:var(--optical-white);
+  font:500 14px/1.4 Geist,sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+body:has(dialog[open]) #run-hud { visibility:hidden; }
+.run-glass {
+  position:absolute;
+  top:max(12px,env(safe-area-inset-top));
+  left:50%;
+  translate:-50% 0;
+  border:1px solid var(--optical-edge);
+  border-radius:10px;
+  background:linear-gradient(135deg,#1c3548de,#0c1928dc 65%,#15293ada);
+  box-shadow:inset 0 1px #def3ff10,0 4px 20px #0613212b;
+  max-width:calc(100vw - 32px);
+}
+:is(#run-hud,#run-setup) button {
+  pointer-events:auto;
+  min-height:44px;
+  padding:0 18px;
+  color:#0a1a27;
+  font-weight:650;
+  background:var(--optical-light);
+  border-radius:6px;
+  touch-action:manipulation;
+}
+:is(#run-hud,#run-setup) button:hover { background:#e1fbff; }
+:is(#run-hud,#run-setup) button:active { background:#95c8d6; }
+:is(#run-hud,#run-setup) button:focus-visible { outline:2px solid var(--optical-white);outline-offset:3px; }
+#run-lobby {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  width:max-content;
+  padding:6px 7px 6px 15px;
+}
+#run-lobby>div { margin-right:8px; }
+#run-hud[data-mode="free"] #run-lobby { padding:6px 8px 6px 14px; }
+#run-setup {
+  width:min(464px,calc(100vw - 24px));
+  max-height:calc(100dvh - 28px);
+  overflow:auto;
+  border:1px solid var(--optical-edge);
+  border-radius:var(--optical-radius);
+  background:var(--optical-glass);
+  color:var(--optical-white);
+  padding:clamp(16px,3vh,24px);
+  box-shadow:var(--optical-shadow);
+  font:450 14px/1.45 Geist,sans-serif;
+}
+#run-setup::backdrop { background:#050c1480; }
+#run-setup h2 { margin:0 0 14px;font:400 18px/1.4 var(--optical-display); }
+#run-setup p { margin:6px 0; }
+#run-rules:not(:empty) { margin-bottom:18px; }
+#run-setup #run-note { color:var(--optical-steel);margin:14px 0 0; }
+#run-setup button:disabled { opacity:.55;cursor:default; }
+#run-setup .run-buttons { margin-top:16px; }
+#run-status {
+  color:var(--optical-steel);
+  display:block;
+  font-size:13px;
+  margin-top:2px;
+  line-height:1.3;
+}
+#run-lobby strong, #run-start small, #run-results>small {
+  font:400 12px/1.45 var(--optical-display);
+  color:var(--optical-light);
+  text-transform:uppercase;
+  letter-spacing:.065em;
+}
+#run-votes { display:inline-block;margin-left:8px;font-size:12px;color:var(--run-cool); }
+#run-hint { display:block;font-size:13px;color:var(--optical-steel); }
+#run-hud #run-ready[aria-pressed=true], :is(#run-hud,#run-setup) button.run-secondary {
+  background:#b5e2ee10;
+  color:var(--optical-white);
+  border:1px solid var(--optical-edge);
+}
+#run-hud #run-ready[aria-pressed=true]:hover, :is(#run-hud,#run-setup) button.run-secondary:hover { background:#b5e2ee33; }
+#run-strip {
+  text-align:center;
+  min-width:min(306px,100%);
+  max-width:min(435px,calc(100vw - 486px));
+  padding:6px 14px 7px;
+}
+#run-standing, #run-scores, #run-scores>span { display:flex;align-items:center;justify-content:center;min-width:0; }
+#run-standing { gap:12px; }
+#run-scores { gap:14px; }
+#run-scores>span { gap:6px;color:var(--optical-steel);font-size:13px; }
+#run-scores>span.carrying { color:var(--run-gold); }
+#run-scores span span { overflow:hidden;white-space:nowrap;text-overflow:ellipsis; }
+#run-scores b { color:var(--optical-white);font-size:15px;font-weight:650; }
+#run-strip time {
+  font:400 14px/1.25 var(--optical-display);
+  color:var(--optical-white);
+  border-right:1px solid #c5e4ef50;
+  min-width:5em;
+  padding-right:12px;
+}
+#run-action { color:var(--run-cool);margin-top:2px;line-height:1.3; }
+#run-strip time.urgent, #run-strip.warning #run-action { color:#ffbb97; }
+#run-meter { position:absolute;bottom:0;left:5%;right:5%;height:3px;background:#c5e4ef36;border-radius:2px; }
+#run-meter div { height:100%;background:var(--run-cool);transform-origin:left;border-radius:inherit; }
+#run-strip.warning #run-meter div { background:#ffa07d; }
+#run-start, #run-results {
+  top:50%;
+  translate:-50% -50%;
+  width:min(424px,calc(100vw - 32px));
+  max-height:calc(100dvh - 36px);
+  overflow:auto;
+  border-radius:var(--optical-radius);
+  background:var(--optical-glass);
+  box-shadow:var(--optical-shadow);
+  padding:clamp(16px,4vh,32px);
+}
+#run-start { text-align:center;line-height:1.65; }
+#run-start strong { display:block;font:400 3rem/1.55 var(--optical-display);color:var(--run-gold); }
+#run-results { pointer-events:auto;width:min(480px,calc(100vw - 32px)); }
+#run-hud #run-results button { padding-inline:12px; }
+#run-table span small { display:block;font-size:13px;color:var(--optical-steel); }
+#run-status:empty { display:none; }
+#run-start div { margin-bottom:6px; }
+#run-results h2 { margin:10px 0 20px;font:400 clamp(20px,4vw,27px)/1.4 var(--optical-display);letter-spacing:0;overflow-wrap:anywhere; }
+#run-table>div {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:10px 0;
+  border-top:1px solid var(--optical-edge);
+  font-size:16px;
+}
+#run-table span { flex:1;overflow-wrap:anywhere; }
+#run-table b { font:400 17px/1.4 var(--optical-display); }
+#run-table .run-first { color:var(--run-gold); }
+#run-table small { color:var(--run-cool); }
+.run-buttons { display:flex;gap:10px;margin-top:22px;flex-wrap:wrap; }
+.run-buttons button { flex:1;white-space:nowrap; }
+#run-results p { color:var(--optical-steel);font-size:13px;margin:12px 0 0; }
+body:has(#run-hud:not([hidden])) #flight-flow {
+  top:auto;
+  bottom:max(10px,env(safe-area-inset-bottom));
+  font-size:12px;
+}
+body:has(#run-hud:is([data-phase=results],[data-phase=countdown]):not([hidden])) :is(#flight-flow,#pilot-guides) { visibility:hidden; }
+@media(max-width:930px) {
+  #run-lobby,#run-strip {
+    top:max(65px,calc(env(safe-area-inset-top) + 54px));
+    left:auto;
+    right:max(14px,env(safe-area-inset-right));
+    translate:none;
+    min-width:0;
+    max-width:min(400px,calc(100vw - 180px));
+  }
+  #run-strip { width:calc(100vw - 180px); }
+  body:has(#crew-actions:not([hidden])) :is(#run-lobby,#run-strip) { visibility:hidden; }
+  #run-scores { gap:7px; }
+  #run-standing { gap:6px; }
+}
+@media(max-width:520px) {
+  #run-lobby { display:grid;grid-template-columns:1fr 1fr; }
+  #run-hud[data-mode="free"] #run-lobby { display:flex; }
+  #run-lobby>div { grid-column:1/-1;margin-right:0; }
+  #run-hint { font-size:12px; }
+  #run-status { font-size:11px; }
+  #run-standing { flex-wrap:wrap; }
+  #run-scores { max-width:100%; }
+  #run-strip time { border-right:none; }
+  #run-lobby,#run-strip { padding:6px;gap:6px; }
+  #run-lobby strong { font-size:10px; }
+  #run-hud #run-lobby button { padding:0 6px; }
+  #run-votes { margin:0; }
+  #run-strip time { font-size:11px;padding-right:6px; }
+  #run-action { font-size:12px; }
+  #run-scores>span { gap:2px; }
+  #run-scores b { font-size:12px; }
+}

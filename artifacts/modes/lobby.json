@@ -1,0 +1,19 @@
+{
+  "mode": "desktop",
+  "state": "lobby",
+  "requestedState": "lobby",
+  "appliedState": "lobby",
+  "screenshotPath": "artifacts/modes/lobby.jpg",
+  "runId": "modes",
+  "result": {
+    "ok": true,
+    "metrics": {
+      "colorEntropyBits": 3.369813162916106,
+      "dominantColorShare": 0.2394032921810818
+    }
+  },
+  "renderBudget": {},
+  "lab": {},
+  "consoleErrors": [],
+  "pageErrors": []
+}

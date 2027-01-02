@@ -39,11 +39,11 @@ async function setup(t, options = {createPilot:fakePilot}) {
     ws.on('close', () => sockets.delete(ws));
     return ws;
   }
-  async function join(code = '', token, name = 'Pilot', expected = 'welcome') {
+  async function join(code = '', token, name = 'Pilot', expected = 'welcome', settings = {}) {
     const ws = connect();
     await once(ws, 'open');
     const result = next(ws, expected);
-    send(ws, {type:'join', v:1, name, code, token});
+    send(ws, {type:'join', v:3, name, code, token, ...settings});
     return {ws, ...await result};
   }
   return {join, base, connect};
@@ -171,7 +171,7 @@ test('capacity, live takeover, grace, expiry, leave and teardown', async t => {
 test('invalid commands drop the socket without accepting or losing state', {timeout:5000}, async t => {
   const {join} = await setup(t);
   let pilot = await join();
-  for (const invalid of [{seq:2}, {mask:256}, {mask:1.5}, {dt:0}, {dt:.11}, {dt:'0.1'}, {type:'pose'}]) {
+  for (const invalid of [{seq:2}, {mask:512}, {mask:1.5}, {dt:0}, {dt:.11}, {dt:'0.1'}, {type:'pose'}]) {
     const {ws, code, token} = pilot;
     const closed = once(ws, 'close');
     ws.on('message', data => assert.notEqual(JSON.parse(data).type, 'error'));
@@ -247,4 +247,79 @@ test('four active pilots over loopback with the shared simulation', async t => {
     p95GapMs:+intervals[Math.floor(intervals.length * .95)].toFixed(2),
     snapshotBytesPerSecond:Math.round(bytes / elapsed),
     processRssMiB:Math.round(process.memoryUsage().rss / 1048576)}));
+});
+
+test('match clock and scores resist reset, fabricated state and mid-run entry', async t=>{
+  const {join}=await setup(t,{matchOptions:{countdown:100,duration:900}});
+  const a=await join(),b=await join(a.code);
+  const vote={type:'ready',revision:0,value:true,score:42,carrier:a.id};
+  send(a.ws,vote);
+  assert.equal((await next(a.ws,'frame',f=>f.match.players[0].ready)).match.phase,'practice');
+  send(b.ws,vote);
+  const live=await next(a.ws,'frame',f=>f.match.phase==='live');
+  const c=await join(a.code);
+  send(a.ws,{type:'reset'});
+  send(a.ws,{type:'practice'});
+  send(c.ws,vote);
+  const frame=await next(c.ws,'frame');
+  assert.equal(frame.players[0].epoch,live.players[0].epoch);
+  assert.equal(frame.match.carrier,null);
+  assert.ok(frame.match.players.every(p=>!p.ready&&p.score===0));
+  assert.equal(frame.match.players[2].eligible,false);
+  const ot=await next(b.ws,'frame',f=>f.match.phase==='overtime');
+  assert.equal(ot.match.players.filter(p=>p.eligible).length,2);
+  send(a.ws,{type:'leave'});
+  await next(b.ws,'frame',f=>f.match.phase==='practice');
+});
+
+test('pre-hover clients must refresh before sharing the new controller', async t=>{
+  const {connect}=await setup(t);
+  const ws=connect();
+  await once(ws,'open');
+  const rejection=next(ws,'error');
+  send(ws,{type:'join',v:1,name:'Legacy'});
+  assert.match((await rejection).message,/refresh/i);
+});
+
+test('host controls room rules, seat cap, stale votes, handoff and free flight',async t=>{
+  const {join}=await setup(t,{matchOptions:{countdown:160,duration:500}});
+  const a=await join('',undefined,'First','welcome',{mode:'rush',limit:2,duration:90});
+  const b=await join(a.code,undefined,'Second','welcome',{mode:'dead',limit:4});
+  const frame=async (p,check)=> (await next(p.ws,'frame',f=>check(f.match))).match;
+  const m=await frame(b,m=>m.players.length===2);
+  assert.equal(m.mode,'rush');assert.equal(m.host,a.id);assert.equal(m.limit,2);
+  assert.match((await join(a.code,undefined,'Third','error')).message,/full/);
+  const settings={type:'configure',mode:'free',duration:180,limit:2,revision:m.revision};
+  send(b.ws,settings);
+  assert.match((await next(b.ws,'notice')).message,/host/);
+  const ready={type:'ready',value:true,revision:m.revision};
+  send(b.ws,ready);await frame(a,m=>m.players[1].ready);
+  send(a.ws,settings);send(b.ws,ready);
+  const free=await frame(b,m=>m.mode==='free');
+  assert.ok(free.players.every(p=>!p.ready));
+  a.ws.terminate();
+  const handoff=await frame(b,m=>m.host===b.id);
+  assert.equal(handoff.seats,2);
+  const back=await join(a.code,a.token);
+  send(b.ws,{...settings,mode:'dead',revision:handoff.revision});
+  const dead=await frame(back,m=>m.mode==='dead');
+  assert.equal(dead.host,b.id);
+  send(back.ws,ready);
+  send(b.ws,{...ready,revision:dead.revision});
+  await frame(b,m=>m.phase==='practice'&&m.players[1].ready&&!m.players[0].ready);
+  send(back.ws,{...ready,revision:dead.revision});
+  const start=await frame(b,m=>m.phase==='countdown');
+  send(b.ws,{...settings,revision:start.revision});
+  assert.match((await next(b.ws,'notice')).message,/progress/);
+  await frame(b,m=>m.phase==='live'&&m.mode==='dead');
+});
+
+test('invalid settings denied and new clients cannot spoof the duration',async t=>{
+  const {join}=await setup(t);
+  for(const fields of [{mode:'invented'},{limit:5},{duration:'90'}]){
+    assert.match((await join('',undefined,'Host','error',fields)).message,/settings/);
+  }
+  const a=await join('',undefined,'Host','welcome',{mode:'free',duration:300,limit:3});
+  const frame=await next(a.ws,'frame');
+  assert.equal(frame.match.duration,300);assert.equal(frame.match.limit,3);
 });

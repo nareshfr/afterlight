@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "runId": "handling",
+  "captures": [
+    {
+      "mode": "desktop",
+      "state": "formation",
+      "report": "artifacts/handling/formation.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "hover",
+      "report": "artifacts/handling/hover.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "reverse",
+      "report": "artifacts/handling/reverse.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "orbit",
+      "report": "artifacts/handling/orbit.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "return",
+      "report": "artifacts/handling/return.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "canopy",
+      "report": "artifacts/handling/canopy.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "map",
+      "report": "artifacts/handling/map.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "countdown",
+      "report": "artifacts/handling/countdown.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "chase",
+      "report": "artifacts/handling/chase.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "lock",
+      "report": "artifacts/handling/lock.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "steal",
+      "report": "artifacts/handling/steal.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "approach",
+      "report": "artifacts/handling/approach.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "score",
+      "report": "artifacts/handling/score.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "brake",
+      "report": "artifacts/handling/brake.json"
+    }
+  ]
+}

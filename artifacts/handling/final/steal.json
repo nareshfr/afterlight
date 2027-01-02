@@ -1,0 +1,217 @@
+{
+  "mode": "desktop",
+  "state": "steal",
+  "requestedState": "steal",
+  "appliedState": "steal",
+  "screenshotPath": "artifacts/handling/final/steal.jpg",
+  "runId": "final6",
+  "result": {
+    "ok": true,
+    "metrics": {
+      "colorEntropyBits": 4.424709891075511,
+      "dominantColorShare": 0.1584362139917752
+    }
+  },
+  "renderBudget": {
+    "calls": 113,
+    "triangles": 96000,
+    "textures": 9,
+    "geometries": 48
+  },
+  "lab": {
+    "tumble": 0,
+    "impact": 0,
+    "kick": 0,
+    "recovery": 0,
+    "impacts": 0,
+    "nearMisses": 0,
+    "lastImpact": null,
+    "lastPass": null,
+    "boostThrust": 0,
+    "boostFlash": 0,
+    "flow": {
+      "best": 1,
+      "capacity": 5,
+      "linkTime": 10,
+      "reserve": 0,
+      "chain": 0,
+      "left": 0,
+      "passes": 0,
+      "active": false,
+      "feedback": "",
+      "show": 0,
+      "target": {
+        "side": -1,
+        "aligned": false,
+        "setup": false,
+        "delta": 32,
+        "distance": 200
+      },
+      "elapsed": 9.429166666666452,
+      "enabled": true,
+      "inside": true
+    },
+    "reverse": false,
+    "speed": 71.71096742471498,
+    "travelSpeed": 71.71096742471498,
+    "trip": 421.0993940235421,
+    "throttle": 0.9999999999999825,
+    "braking": 0,
+    "acceleration": 1.0085487612791892,
+    "heading": 0,
+    "turn": 0,
+    "bank": 0,
+    "pitch": -0.0038058594740403855,
+    "yaw": 0,
+    "hover": 0,
+    "x": -12,
+    "depth": 10276.198788047084,
+    "haze": 0,
+    "motion": 1,
+    "sideSpeed": 0,
+    "boundary": 0,
+    "altitude": 52.48,
+    "verticalSpeed": 0,
+    "preset": 6,
+    "frozen": false,
+    "lookX": 0.001574357184464914,
+    "lookY": 0.00017992653536741876,
+    "arm": 1.4594907742752856,
+    "zoom": 14
+  },
+  "region": "midnight",
+  "navigation": {
+    "angle": 0,
+    "range": 621.9461930170073,
+    "zoom": 1,
+    "open": false,
+    "enabled": true,
+    "orientation": "north"
+  },
+  "network": {
+    "match": {
+      "phase": "live",
+      "remaining": 170.63225254099999,
+      "players": [
+        {
+          "id": "dcb9d6d7ad93013d",
+          "name": "Orion",
+          "ready": false,
+          "eligible": true,
+          "score": 0
+        },
+        {
+          "id": "f0d571a7677508b7",
+          "name": "Lyra",
+          "ready": false,
+          "eligible": true,
+          "score": 0
+        }
+      ],
+      "carrier": "f0d571a7677508b7",
+      "target": {
+        "name": "MIRA",
+        "x": 0,
+        "depth": 13900,
+        "altitude": 52,
+        "radius": 86
+      },
+      "protection": 2.197743083000001,
+      "charge": 49.697743083,
+      "locks": [
+        {
+          "id": "dcb9d6d7ad93013d",
+          "progress": 0,
+          "holding": false,
+          "reason": "Protected"
+        }
+      ],
+      "event": {
+        "kind": "steal",
+        "text": "Lyra intercepted",
+        "seq": 4
+      },
+      "winner": null
+    },
+    "id": "f0d571a7677508b7",
+    "markers": [
+      {
+        "name": "MIRA",
+        "x": 551.9755817241494,
+        "y": 329.17266115933586,
+        "u": 551.9755817241494,
+        "v": 287.17266115933586,
+        "width": 92,
+        "range": 1811.910556163812,
+        "height": 0,
+        "edge": false,
+        "rear": false,
+        "covered": false,
+        "remote": true
+      },
+      {
+        "name": "Orion",
+        "x": 698.7610035108901,
+        "y": 332.4738819412018,
+        "u": 698.7610035108901,
+        "v": 283.32839914558184,
+        "width": 92,
+        "range": 35.53059366665638,
+        "height": 0,
+        "edge": false,
+        "rear": false,
+        "covered": false,
+        "remote": false
+      }
+    ],
+    "tx": 72515,
+    "rx": 963810,
+    "acks": 589,
+    "error": 0.000006982990526807873,
+    "corrections": 0,
+    "resumes": 0,
+    "seq": 924,
+    "ready": true,
+    "rtt": 128.4000000357628,
+    "jitter": 12.8134836257571,
+    "epoch": 2,
+    "pilots": [
+      {
+        "id": "dcb9d6d7ad93013d",
+        "stale": false,
+        "carrier": false,
+        "name": "Orion",
+        "contact": null,
+        "vx": 0,
+        "vz": -144.18311,
+        "accumulator": 0.0038333333333356373,
+        "stopped": 0,
+        "reserve": 0,
+        "x": 12,
+        "altitude": 52.48,
+        "depth": 10343.084454263548,
+        "heading": 0,
+        "pitch": -0.002957471180088859,
+        "bank": 0,
+        "turn": 0,
+        "throttle": 1,
+        "braking": 0,
+        "reverse": false,
+        "speed": 72.1026522024522,
+        "acceleration": 0.7827002747973604,
+        "hover": 0,
+        "sideSpeed": 0,
+        "verticalSpeed": 0,
+        "boostFlash": 0,
+        "boostThrust": 0,
+        "impact": 0,
+        "tumble": 0,
+        "kick": 0,
+        "recovery": 0,
+        "trip": 454.5422248788925
+      }
+    ]
+  },
+  "consoleErrors": [],
+  "pageErrors": []
+}

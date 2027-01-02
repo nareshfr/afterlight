@@ -637,6 +637,7 @@ body[data-mode="play"]:not(:has(#pilot-panel:not([hidden]))) .scene::after {
   background-color: #557f9c53;
   outline-offset: -2px;
 }
+body[data-mode=explore] #flight-keys { display:block; line-height:2; }
 #flight-keys { margin-top: 17px; color: var(--optical-steel); font: 500 .75rem/1.6 Geist,Helvetica,Arial,sans-serif; }
 
 /* The typing briefing uses the same title and dock proportions as Home. */

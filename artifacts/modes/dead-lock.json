@@ -1,0 +1,200 @@
+{
+  "mode": "desktop",
+  "state": "dead-lock",
+  "requestedState": "dead-lock",
+  "appliedState": "dead-lock",
+  "screenshotPath": "artifacts/modes/dead-lock.jpg",
+  "runId": "modes",
+  "result": {
+    "ok": true,
+    "metrics": {
+      "colorEntropyBits": 4.277748446605353,
+      "dominantColorShare": 0.13976337448560094
+    }
+  },
+  "renderBudget": {
+    "calls": 132,
+    "triangles": 104278,
+    "textures": 12,
+    "geometries": 87
+  },
+  "lab": {
+    "tumble": 0,
+    "impact": 0,
+    "kick": 0,
+    "recovery": 0,
+    "impacts": 0,
+    "nearMisses": 0,
+    "lastImpact": null,
+    "lastPass": null,
+    "boostThrust": 0,
+    "boostFlash": 0,
+    "flow": {
+      "best": 0,
+      "capacity": 5,
+      "linkTime": 10,
+      "reserve": 0,
+      "chain": 0,
+      "left": 0,
+      "passes": 0,
+      "active": false,
+      "feedback": "",
+      "show": 0,
+      "target": null,
+      "elapsed": 13.729166666666208,
+      "enabled": true,
+      "inside": true
+    },
+    "reverse": false,
+    "speed": 73.2693106452463,
+    "travelSpeed": 73.2693106452463,
+    "trip": 726.7310265913184,
+    "throttle": 0.9999999999999963,
+    "braking": 0,
+    "acceleration": 0.09783293809159561,
+    "heading": 0,
+    "turn": 0,
+    "bank": 0,
+    "pitch": -0.0003705744046265183,
+    "yaw": 0,
+    "hover": 0,
+    "x": -12,
+    "depth": 10887.462053182637,
+    "haze": 0,
+    "motion": 1,
+    "sideSpeed": 0,
+    "boundary": 0,
+    "altitude": 52.48,
+    "verticalSpeed": 0,
+    "preset": 6,
+    "frozen": false,
+    "lookX": 0,
+    "lookY": 0,
+    "arm": 1.4613407147121795,
+    "zoom": 14
+  },
+  "region": "midnight",
+  "navigation": {
+    "angle": 0,
+    "range": 627.3708716753698,
+    "zoom": 1,
+    "open": false,
+    "enabled": true,
+    "orientation": "north"
+  },
+  "network": {
+    "match": {
+      "phase": "live",
+      "revision": 7,
+      "mode": "dead",
+      "duration": 90,
+      "overtime": "Next point wins",
+      "remaining": 76.30705783299997,
+      "players": [
+        {
+          "id": "d207128afcfec558",
+          "name": "Orion",
+          "ready": false,
+          "eligible": true,
+          "score": 0,
+          "status": "On air · +1/s"
+        },
+        {
+          "id": "621ea9ecbf4ccdf1",
+          "name": "Lyra",
+          "ready": false,
+          "eligible": true,
+          "score": 0,
+          "status": ""
+        }
+      ],
+      "carrier": "d207128afcfec558",
+      "target": null,
+      "protection": 0,
+      "charge": 24.240051791000006,
+      "locks": [
+        {
+          "id": "621ea9ecbf4ccdf1",
+          "progress": 0.3700335860606036,
+          "holding": true,
+          "reason": ""
+        }
+      ],
+      "event": {
+        "kind": "pickup",
+        "text": "Orion acquired the signal",
+        "seq": 3
+      },
+      "winner": null,
+      "host": "d207128afcfec558",
+      "limit": 4,
+      "seats": 2
+    },
+    "id": "621ea9ecbf4ccdf1",
+    "markers": [
+      {
+        "name": "Orion",
+        "x": 660.5365244100391,
+        "y": 332.4776824942915,
+        "u": 660.5365244100391,
+        "v": 288.1541036427386,
+        "width": 92,
+        "range": 46.04028083686513,
+        "height": 0,
+        "edge": false,
+        "rear": false,
+        "covered": false,
+        "remote": false
+      }
+    ],
+    "tx": 466674,
+    "rx": 7310618,
+    "acks": 3813,
+    "error": 5.84178067254813,
+    "corrections": 4,
+    "resumes": 0,
+    "seq": 5918,
+    "ready": true,
+    "rtt": 139.30000001192093,
+    "jitter": 11.751898938536318,
+    "epoch": 3,
+    "pilots": [
+      {
+        "id": "d207128afcfec558",
+        "stale": false,
+        "carrier": true,
+        "name": "Orion",
+        "contact": null,
+        "vx": 0,
+        "vz": -146.63214,
+        "accumulator": 0.0036666666666697175,
+        "stopped": 0,
+        "reserve": 0,
+        "x": 12,
+        "altitude": 52.48,
+        "depth": 10976.359915013783,
+        "heading": 0,
+        "pitch": -0.00026840865545006205,
+        "bank": 0,
+        "turn": 0,
+        "throttle": 1,
+        "braking": 0,
+        "reverse": false,
+        "speed": 73.31675746084557,
+        "acceleration": 0.06959102445066595,
+        "hover": 0,
+        "sideSpeed": 0,
+        "verticalSpeed": 0,
+        "boostFlash": 0,
+        "boostThrust": 0,
+        "impact": 0,
+        "tumble": 0,
+        "kick": 0,
+        "recovery": 0,
+        "trip": 771.1799617112197
+      }
+    ]
+  },
+  "consoleErrors": [],
+  "pageErrors": []
+}

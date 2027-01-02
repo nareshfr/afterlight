@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "runId": "final6",
+  "captures": [
+    {
+      "mode": "desktop",
+      "state": "formation",
+      "report": "artifacts/handling/final/formation.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "hover",
+      "report": "artifacts/handling/final/hover.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "reverse",
+      "report": "artifacts/handling/final/reverse.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "orbit",
+      "report": "artifacts/handling/final/orbit.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "return",
+      "report": "artifacts/handling/final/return.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "canopy",
+      "report": "artifacts/handling/final/canopy.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "map",
+      "report": "artifacts/handling/final/map.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "countdown",
+      "report": "artifacts/handling/final/countdown.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "chase",
+      "report": "artifacts/handling/final/chase.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "lock",
+      "report": "artifacts/handling/final/lock.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "steal",
+      "report": "artifacts/handling/final/steal.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "approach",
+      "report": "artifacts/handling/final/approach.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "score",
+      "report": "artifacts/handling/final/score.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "brake",
+      "report": "artifacts/handling/final/brake.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "boost",
+      "report": "artifacts/handling/final/boost.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "bank",
+      "report": "artifacts/handling/final/bank.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "controls",
+      "report": "artifacts/handling/final/controls.json"
+    }
+  ]
+}

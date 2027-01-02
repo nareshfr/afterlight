@@ -16,6 +16,7 @@ function midnightNavigation(world,seed,lab,blocked,hold){
       </footer>
     </dialog>`);
   const radar=$('flight-radar'),chart=$('flight-map'),enabled=$('radar-enabled');
+  const orientation=$('radar-orientation');
   const mini=radar.querySelector('canvas'),full=chart.querySelector('canvas');
   const units=AfterlightWorld.manualTravelScale;
   const {radius,origin,marks,footprints,throat,width,slope}=world.plan;
@@ -137,7 +138,30 @@ function midnightNavigation(world,seed,lab,blocked,hold){
       }
     }
   }
-  let pilots,lastChart=0;
+  let pilots,lastChart=0,airRadius=0,target=null,delivery=false;
+  function airspace(c,x,y,s){
+    if(!airRadius)return;
+    c.save();c.setLineDash([5,5]);circle(c,x,y,airRadius*s,'#ffd195be');c.restore();
+  }
+  const signalColor=()=>delivery?'#85ffb6':'#7adfff';
+  function beacon(c,x,y){
+    c.save();c.translate(x,y);c.rotate(Math.PI/4);
+    c.fillStyle='#071b2a';c.strokeStyle=signalColor();c.lineWidth=2;
+    c.fillRect(-5,-5,10,10);c.strokeRect(-5,-5,10,10);
+    if(delivery)c.strokeRect(-2,-2,4,4);
+    c.restore();
+  }
+  function contact(c,x,y,other){
+    const color=other.stale?'#c7d8e0':gold;
+    if(other.stale||other.carrier){
+      c.save();
+      circle(c,x,y,8,'#0a1b26b8',true);
+      if(other.stale)c.setLineDash([4,3]);
+      circle(c,x,y,8,color);
+      c.restore();
+    }
+    if(!other.stale)pilotMark(c,x,y,other.heading);
+  }
   function pilotMark(c,x,y,heading){
     c.save();c.translate(x,y);c.rotate(-heading);
     c.beginPath();c.moveTo(0,-6);c.lineTo(4,5);c.lineTo(0,3);c.lineTo(-4,5);c.closePath();
@@ -148,8 +172,12 @@ function midnightNavigation(world,seed,lab,blocked,hold){
     if(radar.hidden||chart.open||time-last<.048&&time>=last)return;
     const p=lab.stats(),dt=time>last?time-last:1;
     last=time;
-    const delta=p.heading-angle;
-    angle+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt*14));
+    // Keep both charts fixed to world north by default. When following
+    // the nose, smooth across ±π without coupling to free-look yaw.
+    if(orientation.value==='heading'){
+      const delta=p.heading-angle;
+      angle+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt*14));
+    }else angle=0;
     range+=((415+Math.min(p.speed,120)*2.9)*radarScale-range)*(1-Math.exp(-dt*3));
     const {c,w,h}=surface(mini),r=w/2-5,s=r/range;
     if(r<=0)return;
@@ -161,7 +189,8 @@ function midnightNavigation(world,seed,lab,blocked,hold){
     circle(c,0,0,r*.52,'#cbf6ff45');circle(c,0,0,r-1,'#abe3ee85');
     c.rotate(angle);
     const south=origin-p.depth;
-    if(Math.hypot(p.x,south)>range){
+    airspace(c,-p.x*s,-south*s,s);
+    if(!target && (!airRadius||Math.hypot(p.x,south)>airRadius) && Math.hypot(p.x,south)>range){
       c.save();c.rotate(Math.atan2(-p.x,south));
       line(c,-5,-r+8,0,-r+3,gold,2);line(c,0,-r+3,5,-r+8,gold,2);c.restore();
     }
@@ -169,26 +198,59 @@ function midnightNavigation(world,seed,lab,blocked,hold){
       const dx=(x-p.x)*s,dy=(-n-south)*s;
       if(Math.hypot(dx,dy)<r-5)circle(c,dx,dy,2.5,white,true);
     }
+    const used=[];
+    if(target){
+      const dx=(target.x-p.x)*s,dy=(p.depth-target.depth)*s;
+      const distance=Math.hypot(dx,dy);
+      const factor=Math.min(1,(r-10)/Math.max(distance,1));
+      const color=signalColor();
+      const height=(target.altitude-p.altitude)*s;
+      const slice=target.radius*s;
+      if(Math.abs(height)<slice)circle(c,dx,dy,Math.sqrt(slice*slice-height*height),color);
+      if(distance>18){
+        const x=dx*factor,y=dy*factor;
+        line(c,dx*14/distance,dy*14/distance,x,y,color+'7a');
+        c.save();c.translate(x,y);c.rotate(-angle);beacon(c,0,0);c.restore();
+        used.push([x,y]);
+      }else circle(c,0,0,16,color);
+    }
     if(pilots){
-      // Let a tight formation resolve around the ownship arrow. Anchor
-      // displaced markers with a thin leader, and pin distant ones to the rim.
-      const used=[];
+      // Separate close contacts along their range ring. Leaders preserve
+      // true bearings even when several distant pilots share one rim arc.
       for(const other of pilots()){
         const dx=(other.x-p.x)*s,dy=(p.depth-other.depth)*s;
         const a=Math.atan2(dy,dx),length=Math.hypot(dx,dy);
-        const reach=Math.max(17,Math.min(length,r-10));
+        const reach=Math.max(26,Math.min(length,r-16));
         let x,y;
-        for(const step of [0,1,-1,2,-2]){
-          const theta=a+step*13/reach;
+        for(const step of [0,1,-1,2,-2,3,-3]){
+          const theta=a+step*28/reach;
           x=reach*Math.cos(theta);y=reach*Math.sin(theta);
-          if(!used.some(([u,v])=>Math.hypot(x-u,y-v)<11))break;
+          if(!used.some(([u,v])=>Math.hypot(x-u,y-v)<26))break;
         }
         used.push([x,y]);
-        if(length<r && Math.hypot(x-dx,y-dy)>3)line(c,dx,dy,x,y,'#ffce8577');
-        pilotMark(c,x,y,other.heading);
+        const anchor=Math.min(length,r-3);
+        const u=anchor*Math.cos(a),v=anchor*Math.sin(a);
+        if(Math.hypot(x-u,y-v)>3)line(c,u,v,x,y,'#ffce85aa');
+        if(length>r){
+          c.beginPath();c.arc(0,0,r-3,a-6/r,a+6/r);
+          c.strokeStyle=other.stale?'#c7d8e0':gold;c.lineWidth=3;c.stroke();
+        }
+        contact(c,x,y,other);
+        // Keep altitude chevrons upright as the chart rotates. Match the
+        // expanded map's five-metre dead band.
+        const d=Math.round((other.altitude-p.altitude)/units);
+        if(!other.stale && Math.abs(d)>5){
+          const side=d>0?-1:1;
+          c.save();c.translate(x,y);c.rotate(-angle);
+          c.beginPath();c.moveTo(-4,side*9);c.lineTo(0,side*12);c.lineTo(4,side*9);
+          c.lineJoin='round';c.strokeStyle='#0a1b26';c.lineWidth=4;c.stroke();
+          c.strokeStyle=gold;c.lineWidth=2;c.stroke();c.restore();
+        }
       }
     }
-    c.fillStyle=white;c.font='bold 11px Geist, sans-serif';c.textAlign='center';c.fillText('N',0,-r+20);
+    if(!used.some(([x,y])=>Math.hypot(x,y+r-16)<19)){
+      c.fillStyle=white;c.font='bold 11px Geist, sans-serif';c.textAlign='center';c.fillText('N',0,-r+20);
+    }
     c.restore();
     vehicle(c,w/2,w/2,angle-p.heading);
     c.font='12px Geist, sans-serif';c.fillStyle=white;c.textAlign='center';
@@ -209,6 +271,7 @@ function midnightNavigation(world,seed,lab,blocked,hold){
     geography(c,s,false);rim(c);c.clip();
     blocks(c,(cx-ox)/s,(cy-oy)/s,zoom===1?radius:Math.hypot(w,h)/s/2,p.altitude,s);
     c.restore();
+    airspace(c,ox,oy,s);
     if(zoom>1){
       const wash=c.createLinearGradient(0,0,0,h);
       for(const [at,color] of [[0,'#06101cf5'],[.21,'#06101c00'],[.79,'#06101c00'],[1,'#06101ce8']])wash.addColorStop(at,color);
@@ -230,7 +293,8 @@ function midnightNavigation(world,seed,lab,blocked,hold){
         c.font=(compact?'600 11px Geist':'11px Michroma')+',sans-serif';
         const font=c.font;
         const len=c.measureText(title).width;
-        const dy=Math.abs(px-u)<len/2+12&&Math.abs(py-v)<23?29:0;
+        const near=(x,y)=>Math.abs(x-u)<len/2+12&&Math.abs(y-v)<23;
+        const dy=near(px,py)||target&&near(ox+target.x*s,oy+(origin-target.depth)*s)?29:0;
         titles.push([title,u,v+dy,color,font]);
         labels.push([u-len/2-4,u+len/2+4,v+dy]);
       }
@@ -271,11 +335,20 @@ function midnightNavigation(world,seed,lab,blocked,hold){
     c.font='500 13px Geist,sans-serif';
     if(pilots){
       const used=[];
-      for(const other of pilots()){
+      const contacts=target?[target,...pilots()]:pilots();
+      if(target){
+        const x=ox+target.x*s,y=oy+(origin-target.depth)*s;
+        c.save();c.setLineDash([4,5]);
+        line(c,px,py,x,y,signalColor()+'a0');c.restore();
+      }
+      for(const other of contacts){
+        const objective=other===target;
         const x=ox+other.x*s,y=oy+(origin-other.depth)*s;
         if(y<72||y>h-66||x<0||x>w)continue;
         const d=Math.round((other.altitude-p.altitude)/units);
-        const name=other.name+(Math.abs(d)>5?'  '+(d>0?'↑':'↓')+Math.abs(d)+' m':'');
+        const prefix=objective?(delivery?'Receiver':'Pickup'):other.stale?'Last seen':other.carrier?'Carrier':'';
+        const color=objective?signalColor():other.stale?'#c7d8e0':gold;
+        const name=(prefix?prefix+' · ':'')+other.name+(!other.stale&&Math.abs(d)>5?'  '+(d>0?'↑':'↓')+Math.abs(d)+' m':'');
         const width=c.measureText(name).width/2+6;
         const tx=Math.max(width,Math.min(w-width,x));
         let ty=y-20;
@@ -287,9 +360,10 @@ function midnightNavigation(world,seed,lab,blocked,hold){
           }
         }
         used.push([tx,ty,width]);
-        line(c,x,y,tx,ty,'#ffce8588');
-        pilotMark(c,x,y,other.heading);
-        caption(name,tx,ty,gold);
+        line(c,x,y,tx,ty,color+'88');
+        if(objective)beacon(c,x,y);
+        else contact(c,x,y,other);
+        caption(name,tx,ty,color);
       }
     }
     vehicle(c,px,py,-p.heading);
@@ -301,10 +375,13 @@ function midnightNavigation(world,seed,lab,blocked,hold){
       for(const x of [bx,bx+bar])line(c,x,by-4,x,by+1,white);
       c.textAlign='left';c.fillStyle=white;c.fillText(metres+' m',bx,by-17);
     }
-    const dist=Math.hypot(p.x,south);
-    const bearing=degrees(Math.atan2(-p.x,south));
+    const trackedCarrier=airRadius&&delivery?pilots?.().find(p=>p.carrier):null;
+    const destination=target||trackedCarrier;
+    const dx=(destination?.x??0)-p.x,dn=(destination?.depth??origin)-p.depth;
+    const dist=Math.hypot(dx,dn);
+    const bearing=degrees(Math.atan2(dx,dn));
     chart.querySelector('h2').textContent=world.region==='salvage'?'Salvage Wastes':afterlightDistricts[world.region].label;
-    chart.querySelector('header p').textContent=dist<10?'City crossing':'City crossing  ·  '+(dist/units/1000).toFixed(2)+' km  ·  '+bearing;
+    chart.querySelector('header p').textContent=(target?.name??(trackedCarrier?(trackedCarrier.stale?'Last fix':'Carrier'):airRadius?'Airspace center':'City crossing'))+(dist<10?'':'  ·  '+(dist/units/1000).toFixed(2)+' km  ·  '+bearing);
     $('map-readout').textContent=degrees(-p.heading)+'   /   ALT '+Math.round(p.altitude/units)+' m';
     $('map-in').disabled=zoom>=8;$('map-out').disabled=zoom<=1;
   }
@@ -340,7 +417,9 @@ function midnightNavigation(world,seed,lab,blocked,hold){
     }else return;
     e.stopImmediatePropagation();
   },true);
-  return {update,get open(){return chart.open;},track(fn){pilots=fn;},refresh(){
+  return {update,get open(){return chart.open;},track(fn){pilots=fn;},
+  signal(match){airRadius=(match?.airRadius||0)*units;target=match?.target;delivery=match?.carrier!=null;},
+  refresh(){
     if(chart.open && performance.now()-lastChart>180){lastChart=performance.now();drawMap();}
-  },stats:()=>({angle,range,zoom,open:chart.open,enabled:enabled.checked})};
+  },stats:()=>({angle,range,zoom,open:chart.open,enabled:enabled.checked,orientation:orientation.value})};
 }

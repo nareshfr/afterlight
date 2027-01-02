@@ -1,0 +1,198 @@
+{
+  "mode": "desktop",
+  "state": "launch",
+  "requestedState": "launch",
+  "appliedState": "launch",
+  "screenshotPath": "artifacts/signal/launch.jpg",
+  "runId": "signal",
+  "result": {
+    "ok": true,
+    "metrics": {
+      "colorEntropyBits": 4.291625002032076,
+      "dominantColorShare": 0.18626543209877322
+    }
+  },
+  "renderBudget": {
+    "calls": 106,
+    "triangles": 152464,
+    "textures": 7,
+    "geometries": 27
+  },
+  "lab": {
+    "tumble": 0,
+    "impact": 0,
+    "kick": 0,
+    "recovery": 0,
+    "impacts": 0,
+    "nearMisses": 0,
+    "lastImpact": null,
+    "lastPass": null,
+    "boostThrust": 0,
+    "boostFlash": 0,
+    "flow": {
+      "best": 0,
+      "capacity": 5,
+      "linkTime": 10,
+      "reserve": 0,
+      "chain": 0,
+      "left": 0,
+      "passes": 0,
+      "active": false,
+      "feedback": "",
+      "show": 0,
+      "target": {
+        "side": -1,
+        "aligned": false,
+        "setup": false,
+        "delta": 32,
+        "distance": 140
+      },
+      "elapsed": 0.6624999999999989,
+      "enabled": true,
+      "inside": true
+    },
+    "reverse": false,
+    "speed": 4.203188613418535,
+    "travelSpeed": 4.203188613418535,
+    "trip": 0.9720657097859657,
+    "throttle": 0.6592706005297532,
+    "braking": 0,
+    "acceleration": 10.081042831527334,
+    "heading": 0,
+    "turn": 0,
+    "bank": 0,
+    "pitch": -0.024915618898771842,
+    "yaw": 0,
+    "hover": 0,
+    "x": 12,
+    "depth": 9435.944131419572,
+    "haze": 0,
+    "motion": 1,
+    "sideSpeed": 0,
+    "boundary": 0,
+    "altitude": 52.48,
+    "verticalSpeed": 0,
+    "preset": 7,
+    "frozen": false
+  },
+  "region": "midnight",
+  "network": {
+    "match": {
+      "phase": "live",
+      "remaining": 179.34094158300002,
+      "players": [
+        {
+          "id": "3c0a3c124bae7128",
+          "name": "Orion",
+          "ready": false,
+          "eligible": true,
+          "score": 0
+        },
+        {
+          "id": "eb788b98b4109e36",
+          "name": "Lyra",
+          "ready": false,
+          "eligible": true,
+          "score": 0
+        }
+      ],
+      "carrier": null,
+      "target": {
+        "name": "Twin Gate",
+        "x": 0,
+        "depth": 9950,
+        "altitude": 52,
+        "radius": 68
+      },
+      "protection": 0,
+      "charge": null,
+      "locks": [],
+      "event": {
+        "kind": "start",
+        "text": "Signal online",
+        "seq": 2
+      },
+      "winner": null
+    },
+    "id": "3c0a3c124bae7128",
+    "markers": [
+      {
+        "name": "Twin Gate",
+        "x": 534.7714601618436,
+        "y": 309.0910735646594,
+        "u": 534.7714601618436,
+        "v": 267.0910735646594,
+        "width": 112.5,
+        "range": 257.0980680703272,
+        "height": 0,
+        "edge": false,
+        "rear": false,
+        "covered": false,
+        "remote": true
+      },
+      {
+        "name": "Lyra",
+        "x": 95,
+        "y": 414.959611090582,
+        "u": 95,
+        "v": 414.959611090582,
+        "width": 92,
+        "range": 12.039306946171848,
+        "height": 0,
+        "edge": true,
+        "rear": false,
+        "covered": false,
+        "remote": false
+      }
+    ],
+    "tx": 12123,
+    "rx": 201355,
+    "acks": 99,
+    "error": 0.0000041412367863813415,
+    "corrections": 0,
+    "resumes": 0,
+    "seq": 154,
+    "ready": true,
+    "rtt": 0.5,
+    "jitter": 0.8043901739606053,
+    "epoch": 1,
+    "pilots": [
+      {
+        "id": "eb788b98b4109e36",
+        "stale": false,
+        "carrier": false,
+        "name": "Lyra",
+        "contact": null,
+        "vx": 0,
+        "vz": 0,
+        "accumulator": 1.0928757898653885e-16,
+        "stopped": 0,
+        "reserve": 0,
+        "x": -12,
+        "altitude": 52.48,
+        "depth": 9434,
+        "heading": 0,
+        "pitch": 0,
+        "bank": 0,
+        "turn": 0,
+        "throttle": 0,
+        "braking": 0,
+        "reverse": false,
+        "speed": 0,
+        "acceleration": 0,
+        "hover": 0,
+        "sideSpeed": 0,
+        "verticalSpeed": 0,
+        "boostFlash": 0,
+        "boostThrust": 0,
+        "impact": 0,
+        "tumble": 0,
+        "kick": 0,
+        "recovery": 0,
+        "trip": 0
+      }
+    ]
+  },
+  "consoleErrors": [],
+  "pageErrors": []
+}

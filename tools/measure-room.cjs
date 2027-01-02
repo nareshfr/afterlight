@@ -28,7 +28,7 @@ if(process.send){
       const ws=new WS('ws://127.0.0.1:'+port+'/flight');
       clients.push(ws);
       await once(ws,'open');
-      ws.send(JSON.stringify({type:'join',name:'Pilot '+i,code,v:1}));
+      ws.send(JSON.stringify({type:'join',name:'Pilot '+i,code,v:3}));
       const [data]=await once(ws,'message');
       code=JSON.parse(data).code;
       if(!code)throw Error('Failed to join');

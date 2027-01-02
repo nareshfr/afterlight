@@ -20,19 +20,19 @@ function replay(hz){
     for(let i=0;i<seconds*hz;i++)flight.advance(1/hz);
   };
   fly(16,'w');
-  assert.ok(flight.state.speed>110 && world.builds>13);
-  fly(.5,'a',' ');
+  assert.ok(flight.state.speed>70 && world.builds>13);
+  fly(.5,'a','e');
   assert.ok(flight.state.bank>.3 && flight.state.verticalSpeed>30);
-  fly(1,'s','control');
+  fly(1,'s','q');
   assert.ok(flight.state.verticalSpeed<0);
   fly(4,'s');
   assert.ok(flight.state.speed<.01);
   const atRest=flight.position.clone();
   fly(2);
   assert.ok(atRest.distanceTo(flight.position)<.01);
-  fly(12,' ');
+  fly(12,'e');
   assert.ok(flight.position.y<=350 && flight.position.y>349);
-  fly(1,'control');
+  fly(1,'q');
   assert.ok(flight.position.y<330);
   return [...flight.position.toArray(),flight.state.heading,flight.state.trip];
 }
@@ -67,3 +67,23 @@ assert.equal(flight.held.size,0);
 flight.held.add('a');
 flight.advance(10);
 assert.ok(Math.abs(flight.state.heading)<=Math.PI);
+
+// A lateral orbit at maximum zoom must compress before a wall, then
+// extend smoothly after the player swings back onto a clear sight line.
+{
+  const {world,flight}=setup();
+  const p=flight.position;
+  const row=Math.floor(-p.z/480);
+  const obstacle=new T.Matrix4().makeTranslation(p.x+22,p.y,p.z+row*480);
+  world.slots.find(s=>s.id===row).data.solids.push(
+    collider(T,new T.BoxGeometry(2,80,60),obstacle,row));
+  flight.reset();
+  flight.advance(1/30);
+  const craft={position:new T.Vector3(0,0,-10),visible:true};
+  const camera={position:craft.position.clone().add(new T.Vector3(55,0,0))};
+  flight.cameraArm(camera,craft,1/30);
+  assert.ok(Math.abs(camera.position.x-20)<.01);
+  camera.position.copy(craft.position).z+=55;
+  flight.cameraArm(camera,craft,1/30);
+  assert.ok(camera.position.z+10>20 && camera.position.z+10<30);
+}

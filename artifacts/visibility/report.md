@@ -1,0 +1,15 @@
+# Shared flight visibility
+
+Compare [original formation](../phase4b/formation.jpg), [43° chase with 18 px text](alternate.jpg), [selected 51° chase with 14 px text](formation.jpg) and [70° canopy](cockpit.jpg). Narrowing the view enlarged the car but cost peripheral coverage. The original 31-unit chase arm and original hull remain. At two scene units per metre, 4.24 × 8.86 units corresponds to roughly 2.12 × 4.43 m. At 100 m camera range on a 660 px high display that width projects to roughly 15 px in chase and 10 px through the canopy. Enlarging the hull visually would misrepresent gap clearance.
+
+[Elite's scanner](https://hosting.zaonce.net/elite/website/assets/ELITE-DANGEROUS-GAME-MANUAL.pdf#page=8) separates bearing and elevation. [Rocket League's nameplate controls](https://www.rocketleague.com/news/patch-notes-v1-37) informed testing text scale independently of mesh size. Here the radar uses upright altitude chevrons and a bearing arc at long range. The flight view uses precise height differences outside a five-metre band. F2 adjusts display parameters locally.
+
+## Browser observations
+- [Above](above.jpg) and [below](below.jpg) show opposite pilot perspectives. [Overhead](overhead.jpg), [dive](dive.jpg) and [rear](rear.jpg) illustrate the change of sector without steering the camera.
+- [350 m](distance.jpg) extends past the old name fade. [Distant pursuit](pursuit.jpg) continues past hull culling. [Holographic](holo.jpg) shows contrast against MIRA. [Salvage](fog.jpg) shows the catch-up under a span at 410 km/h.
+- [Blocked](cover.jpg) and [escaping pilot](escape.jpg) are successive views from a separate crossing run. The first eastward route had an unobstructed view down a street. Crossing the block showed COVER.
+- [Four pilots](group.jpg) revealed overlapping labels in the first iteration. Moving labels off preceding hulls and adding a fine leader separated them. The top Flow readout also moved clear of the overhead arrow on desktop.
+- Independent local Chrome processes, 1100 × 660 CSS pixels, medium observer and low second pilot with 42–74 ms simulated delay per direction. Two pilots flew with keyboard input, then two more joined for formation. Observer over 1,986 frames at the 30 fps cap had median/p95 frame interval 33.3/33.4 ms, JS tick 1.3/4.4 ms and GPU timer 3.32/7.79 ms. Three intervals exceeded 50.2 ms. Salvage briefly showed 23 fps. These are whole-session samples, not an isolated cost estimate. All 27 Node checks passed.
+
+## Limits
+Free flight exposes friend positions by design. The camera-to-centre test samples streamed solid proxies about ten times per second and samples terrain every five metres. Decorative geometry, small ridges and partial cover can disagree with the pixels. Beyond the sight budget (575 m default) a diamond makes no visibility claim. Competitive play will need server-side visibility from the pilot, including filtering snapshots, radar and map contacts. Never decide interception from a camera cue. Tiny viewports and tightly stacked bearings may still overlap. No physical WAN or human pursuit trial.

@@ -13,7 +13,13 @@ const FlightInterface=(()=>{
   const quality=params.get('quality')||read('quality')||(exploring?'medium':'high');
   if(exploring){
     $('flight-budget').hidden=false;
-    for(const [key,initial] of [['fps-limit','30'],['render-scale','auto'],['radar-enabled','true'],['flow-enabled','true']]){
+    const keys=$('flight-keys');
+    keys.innerHTML=`<kbd>W S</kbd> Speed / reverse · <kbd>A D</kbd> Turn · or arrow keys<br>
+      <kbd>E</kbd> Up · <kbd>Q</kbd> Down · <kbd>Space</kbd> Stop and hover<br>
+      <kbd>Shift</kbd> Boost with Flow · <kbd>M</kbd> Map · <kbd>C</kbd> Camera<br>
+      Left drag to look around · Scroll to zoom in chase`;
+    if(params.get('shared')==='1')keys.insertAdjacentHTML('beforeend','<br>Hold right mouse or <kbd>F</kbd> to intercept');
+    for(const [key,initial] of [['fps-limit','30'],['render-scale','auto'],['radar-enabled','true'],['radar-orientation','north'],['flow-enabled','true']]){
       const el=$(key);
       if(el.type==='checkbox')el.checked=read(key)!=='false';
       else{

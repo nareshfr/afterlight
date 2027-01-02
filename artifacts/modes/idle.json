@@ -1,0 +1,201 @@
+{
+  "mode": "desktop",
+  "state": "idle",
+  "requestedState": "idle",
+  "appliedState": "idle",
+  "screenshotPath": "artifacts/modes/idle.jpg",
+  "runId": "modes",
+  "result": {
+    "ok": true,
+    "metrics": {
+      "colorEntropyBits": 4.081078104717618,
+      "dominantColorShare": 0.16646090534980051
+    }
+  },
+  "renderBudget": {
+    "calls": 101,
+    "triangles": 88154,
+    "textures": 9,
+    "geometries": 32
+  },
+  "lab": {
+    "tumble": 0,
+    "impact": 0,
+    "kick": 0,
+    "recovery": 0,
+    "impacts": 0,
+    "nearMisses": 0,
+    "lastImpact": null,
+    "lastPass": null,
+    "boostThrust": 0,
+    "boostFlash": 0,
+    "flow": {
+      "best": 0,
+      "capacity": 5,
+      "linkTime": 10,
+      "reserve": 0,
+      "chain": 0,
+      "left": 0,
+      "passes": 0,
+      "active": false,
+      "feedback": "",
+      "show": 0,
+      "target": null,
+      "elapsed": 17.54583333333266,
+      "enabled": true,
+      "inside": true
+    },
+    "reverse": false,
+    "speed": 0,
+    "travelSpeed": 0,
+    "trip": 938.2598914386926,
+    "throttle": 0,
+    "braking": 0.9999999999999993,
+    "acceleration": -0.004597110112764564,
+    "heading": 0,
+    "turn": 0,
+    "bank": 0,
+    "pitch": 0.000995011856372068,
+    "yaw": 0,
+    "hover": 0,
+    "x": 12,
+    "depth": 11310.519782877385,
+    "haze": 0,
+    "motion": 1,
+    "sideSpeed": 0,
+    "boundary": 0,
+    "altitude": 52.48,
+    "verticalSpeed": 0,
+    "preset": 7,
+    "frozen": false,
+    "lookX": 0,
+    "lookY": 0,
+    "arm": 31.377035053340776,
+    "zoom": 31
+  },
+  "region": "midnight",
+  "navigation": {
+    "angle": 0,
+    "range": 418.7195141847831,
+    "zoom": 1,
+    "open": false,
+    "enabled": true,
+    "orientation": "north"
+  },
+  "network": {
+    "match": {
+      "phase": "live",
+      "revision": 1,
+      "mode": "dead",
+      "duration": 32,
+      "overtime": "Next point wins",
+      "airRadius": 3000,
+      "remaining": 14.499198666000003,
+      "players": [
+        {
+          "id": "c5b6185e3875ddd3",
+          "name": "Tycho",
+          "ready": false,
+          "eligible": true,
+          "score": 3,
+          "status": "Fly 90+ km/h · Drop 4s"
+        },
+        {
+          "id": "2bc2a2765ee3aa87",
+          "name": "Io",
+          "ready": false,
+          "eligible": true,
+          "score": 0,
+          "status": ""
+        }
+      ],
+      "carrier": "c5b6185e3875ddd3",
+      "target": null,
+      "protection": 0,
+      "charge": 20.536950833000002,
+      "locks": [
+        {
+          "id": "2bc2a2765ee3aa87",
+          "progress": 0,
+          "holding": false,
+          "reason": "Close to 110 m"
+        }
+      ],
+      "event": {
+        "kind": "pickup",
+        "text": "Tycho acquired the signal",
+        "seq": 3
+      },
+      "winner": null,
+      "host": "c5b6185e3875ddd3",
+      "limit": 2,
+      "seats": 2
+    },
+    "id": "c5b6185e3875ddd3",
+    "markers": [
+      {
+        "name": "Io",
+        "x": 541.1428126930391,
+        "y": 554,
+        "u": 541.1428126930391,
+        "v": 554,
+        "width": 92,
+        "range": 938.3366261009678,
+        "height": 0,
+        "edge": true,
+        "rear": true,
+        "covered": false,
+        "remote": true
+      }
+    ],
+    "tx": 50106,
+    "rx": 777787,
+    "acks": 419,
+    "error": 0.000004975187039235607,
+    "corrections": 0,
+    "resumes": 0,
+    "seq": 639,
+    "ready": true,
+    "rtt": 0.40000003576278687,
+    "jitter": 0.8206366056094715,
+    "epoch": 1,
+    "pilots": [
+      {
+        "id": "2bc2a2765ee3aa87",
+        "stale": false,
+        "carrier": false,
+        "name": "Io",
+        "contact": null,
+        "vx": 0,
+        "vz": 0,
+        "accumulator": 0.0036000000000059092,
+        "stopped": 0,
+        "reserve": 0,
+        "x": -12,
+        "altitude": 52.48,
+        "depth": 9434,
+        "heading": 0,
+        "pitch": 0,
+        "bank": 0,
+        "turn": 0,
+        "throttle": 0,
+        "braking": 0,
+        "reverse": false,
+        "speed": 0,
+        "acceleration": 0,
+        "hover": 0,
+        "sideSpeed": 0,
+        "verticalSpeed": 0,
+        "boostFlash": 0,
+        "boostThrust": 0,
+        "impact": 0,
+        "tumble": 0,
+        "kick": 0,
+        "recovery": 0,
+        "trip": 0
+      }
+    ]
+  },
+  "consoleErrors": [],
+  "pageErrors": []
+}

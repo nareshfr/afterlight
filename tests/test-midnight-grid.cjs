@@ -7,6 +7,9 @@ const code=['assets/three','afterlight-world','afterlight-water','afterlight-gro
   .map(file=>fs.readFileSync(__dirname+'/../'+file+'.js','utf8')).join('\n');
 const [T,W,G,city,shape,create,config,collider]=vm.runInNewContext(code+
   '\n;[THREE,AfterlightWorld,MidnightGrid,buildAfterlightCity,afterlightShapes(THREE),explorationFlight,labDefaults(true),explorationCollider]',{console,performance});
+// Keep this timed legacy-grid stress route at its original high speed.
+Object.assign(config,{maxSpeed:120,power:17,rise:1.7,fall:3.4,brake:33,turnRate:95,turnFalloff:.95,
+  grip:4,liftAccel:82,banking:38,recovery:5,turnResponse:7,boostRatio:1.25});
 const matrix=new T.Matrix4(),tilt=new T.Matrix4(),size=new T.Vector3();
 function generate(seed,x,z,random=W.randomStream(seed^Math.imul(x,0x85ebca6b),z)){
   const counts={},blocks=[];
@@ -67,17 +70,17 @@ fly(1.93,'d');fly(16,'w');
 assert.equal(world.region,'midnight');
 f.reset();
 assert.equal(first,snapshot());
-fly(14,' ');
+fly(14,'e');
 assert.ok(f.state.altitude>619);
 fly(.97,'a');fly(27,'w');
 assert.ok(f.state.x<=-3350 && f.state.x>=-3360);
 fly(1.93,'a');fly(9,'w');
 assert.ok(f.state.x>-2500);
 f.reset();
-fly(12,'control');
+fly(12,'q');
 assert.ok(f.state.altitude>-335 && f.state.altitude<-333 && f.state.lastImpact.normalSpeed>15);
 const landed=f.state.altitude;
-fly(2,' ');
+fly(2,'e');
 assert.ok(f.state.altitude-landed>70);
 assert.equal(world.slots.length,81);
 console.log(world.stats());
@@ -150,12 +153,12 @@ function weave(hz,spend=true){
   let exitSpeed;
   for(let i=0;i<10*hz;i++){
     const tick=i*30/hz;
-    if(tick===0 || tick===154)held.add(' ');
-    if(tick===39 || tick===187)held.delete(' ');
+    if(tick===0 || tick===154)held.add('e');
+    if(tick===39 || tick===187)held.delete('e');
     if(tick===167 && spend)held.add('shift');
     if(tick===206){exitSpeed=state.speed;held.delete('shift');}
-    if(tick===238)held.add('control');
-    if(tick===269)held.delete('control');
+    if(tick===238)held.add('q');
+    if(tick===269)held.delete('q');
     rider.advance(1/hz);
   }
   assert.equal(state.impacts,0);
@@ -184,7 +187,7 @@ fly(26,'w','shift');
 assert.equal(f.state.flow.passes,0);
 assert.equal(f.state.flow.inside,false);
 f.reset();
-fly(1.3,'w',' ','shift');
+fly(1.3,'w','e','shift');
 fly(9,'w','shift');
 assert.equal(f.state.flow.passes,1);
 assert.equal(f.state.flow.reserve,1.5);

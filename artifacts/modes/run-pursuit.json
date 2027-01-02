@@ -1,0 +1,221 @@
+{
+  "mode": "desktop",
+  "state": "run-pursuit",
+  "requestedState": "run-pursuit",
+  "appliedState": "run-pursuit",
+  "screenshotPath": "artifacts/modes/run-pursuit.jpg",
+  "runId": "modes",
+  "result": {
+    "ok": true,
+    "metrics": {
+      "colorEntropyBits": 4.287051617541323,
+      "dominantColorShare": 0.13605967078189696
+    }
+  },
+  "renderBudget": {
+    "calls": 101,
+    "triangles": 89786,
+    "textures": 9,
+    "geometries": 32
+  },
+  "lab": {
+    "tumble": 0,
+    "impact": 0,
+    "kick": 0,
+    "recovery": 0,
+    "impacts": 0,
+    "nearMisses": 0,
+    "lastImpact": null,
+    "lastPass": null,
+    "boostThrust": 0,
+    "boostFlash": 0,
+    "flow": {
+      "best": 0,
+      "capacity": 5,
+      "linkTime": 10,
+      "reserve": 0,
+      "chain": 0,
+      "left": 0,
+      "passes": 0,
+      "active": false,
+      "feedback": "",
+      "show": 0,
+      "target": null,
+      "elapsed": 16.87916666666603,
+      "enabled": true,
+      "inside": true
+    },
+    "reverse": false,
+    "speed": 73.41391047785129,
+    "travelSpeed": 73.41391047785129,
+    "trip": 1003.9917375538644,
+    "throttle": 0.9999999999999963,
+    "braking": 0,
+    "acceleration": 0.011668505803328887,
+    "heading": 0,
+    "turn": 0,
+    "bank": 0,
+    "pitch": -0.00004421394848561636,
+    "yaw": 0,
+    "hover": 0,
+    "x": 12,
+    "depth": 11441.983475107729,
+    "haze": 0,
+    "motion": 1,
+    "sideSpeed": 0,
+    "boundary": 0,
+    "altitude": 52.48,
+    "verticalSpeed": 0,
+    "preset": 7,
+    "frozen": false,
+    "lookX": 0,
+    "lookY": 0,
+    "arm": 33.411050342408736,
+    "zoom": 31
+  },
+  "region": "midnight",
+  "navigation": {
+    "angle": 0,
+    "range": 627.8884943571493,
+    "zoom": 1,
+    "open": false,
+    "enabled": true,
+    "orientation": "north"
+  },
+  "network": {
+    "match": {
+      "phase": "live",
+      "revision": 1,
+      "mode": "run",
+      "duration": 90,
+      "overtime": "Next delivery wins",
+      "remaining": 73.10701949999999,
+      "players": [
+        {
+          "id": "d207128afcfec558",
+          "name": "Orion",
+          "ready": false,
+          "eligible": true,
+          "score": 0,
+          "status": ""
+        },
+        {
+          "id": "621ea9ecbf4ccdf1",
+          "name": "Lyra",
+          "ready": false,
+          "eligible": true,
+          "score": 0,
+          "status": ""
+        }
+      ],
+      "carrier": "621ea9ecbf4ccdf1",
+      "target": {
+        "name": "North arcade",
+        "x": 0,
+        "depth": 13020,
+        "altitude": 58,
+        "radius": 68,
+        "district": "holographic"
+      },
+      "protection": 0.4730940410000039,
+      "charge": 47.973094041,
+      "locks": [
+        {
+          "id": "d207128afcfec558",
+          "progress": 0,
+          "holding": false,
+          "reason": "Protected"
+        }
+      ],
+      "event": {
+        "kind": "steal",
+        "text": "Lyra intercepted",
+        "seq": 4
+      },
+      "winner": null,
+      "host": "d207128afcfec558",
+      "limit": 4,
+      "seats": 2
+    },
+    "id": "d207128afcfec558",
+    "markers": [
+      {
+        "name": "North arcade",
+        "x": 545.3930720769773,
+        "y": 334.09718401069944,
+        "u": 545.3930720769773,
+        "v": 292.09718401069944,
+        "width": 144,
+        "range": 789.0359027371759,
+        "height": 3,
+        "edge": false,
+        "rear": false,
+        "covered": false,
+        "remote": true
+      },
+      {
+        "name": "Lyra",
+        "x": 95,
+        "y": 408.29063619760643,
+        "u": 95,
+        "v": 408.29063619760643,
+        "width": 95.28,
+        "range": 59.76106912563649,
+        "height": 0,
+        "edge": true,
+        "rear": true,
+        "covered": false,
+        "remote": false
+      }
+    ],
+    "tx": 50171,
+    "rx": 794734,
+    "acks": 422,
+    "error": 0.000004975187039235607,
+    "corrections": 0,
+    "resumes": 0,
+    "seq": 642,
+    "ready": true,
+    "rtt": 0.6000000238418579,
+    "jitter": 0.8056458815832304,
+    "epoch": 1,
+    "pilots": [
+      {
+        "id": "621ea9ecbf4ccdf1",
+        "stale": false,
+        "carrier": true,
+        "name": "Lyra",
+        "contact": null,
+        "vx": 0,
+        "vz": -146.8044,
+        "accumulator": 0.0035666666666718163,
+        "stopped": 0,
+        "reserve": 0,
+        "x": -12,
+        "altitude": 52.48,
+        "depth": 11324.895723689588,
+        "heading": 0,
+        "pitch": -0.00007,
+        "bank": 0,
+        "turn": 0,
+        "throttle": 1,
+        "braking": 0,
+        "reverse": false,
+        "speed": 73.40281804036185,
+        "acceleration": 0.018289175782890965,
+        "hover": 0,
+        "sideSpeed": 0,
+        "verticalSpeed": 0,
+        "boostFlash": 0,
+        "boostThrust": 0,
+        "impact": 0,
+        "tumble": 0,
+        "kick": 0,
+        "recovery": 0,
+        "trip": 945.4478568447934
+      }
+    ]
+  },
+  "consoleErrors": [],
+  "pageErrors": []
+}

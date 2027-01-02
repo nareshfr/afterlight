@@ -319,7 +319,7 @@
     lab.prepare(renderer);
     if(exploring){
       FlightInterface.setRestart(()=>{lab.reset();paused=false;updatePlayback();});
-      FlightInterface.notice('W / S speed · A / D turn · Space / Ctrl altitude '+(online?'· M map':'· H tune'));
+      FlightInterface.notice('WASD or arrows · E up · Q down · Space brake '+(online?'· M map':'· H tune'));
     }
   }
   let bank=0, followSpeed=0, drift=0, priorLift=0, climb=0, baseFov=46;

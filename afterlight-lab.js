@@ -12,11 +12,16 @@ const labPresets = [
   {name:'Distant chase',distance:31,height:5.2,yaw:0,pitch:8,fov:51}
 ];
 function labDefaults(exploring=false){
-  return {...(exploring?{turnRate:95,grip:4,assist:.35,climbRate:48,liftAccel:82}:{}),width:0,retraction:100,preset:7,damping:5,lag:.22,pullback:2.8,maxSpeed:120,power:17,brake:33,
+  return {width:0,retraction:100,preset:7,damping:5,lag:.22,pullback:2.8,maxSpeed:120,power:17,brake:33,
     rise:1.7,fall:3.4,coast:.03,steering:1,sideLimit:19,sidePower:39,sideDamping:3.6,
     range:22,routeBank:1,banking:38,recovery:5,rollFollow:.16,speedFov:6,
     canopyFovGain:10,buffet:.55,airflow:1,
     cockpitFov:70,eyeHeight:.56,eyeZ:-1.35,stabilize:.72,
+    ...(exploring?{
+      maxSpeed:76,power:16,rise:3.6,fall:5.6,brake:36,airBrake:58,boostRatio:1.32,
+      turnRate:96,turnFalloff:.72,turnResponse:10,grip:4.8,assist:.35,banking:32,recovery:7,
+      climbRate:48,liftAccel:100,lag:.14,rollFollow:.12,lookGain:1,returnRate:5
+    }:{}),
     cinematic:true,beacons:true,blur:1,glass:1,vertical:1,rear:1,length:1,views:labPresets.map(p=>({...p}))};
 }
 
@@ -236,7 +241,7 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
   if(exploring){
     choices.parentElement.style.display='none';
     panel.querySelector('strong').textContent='Free flight';
-    panel.querySelector('p').textContent='W drive · S brake, hold to reverse · A/D turn · Space/Ctrl climb and dive · C camera · R reset · Esc pause. Fly north (000°) for Holographic. Skim bridges, pass close to towers or bank through intersections at speed. Change your line within 10 s to link passes. Hold W + Shift to spend Flow. Disable Flow in Settings for a quiet flight.';
+    panel.querySelector('p').textContent='W/S speed and reverse · A/D turn · Arrow keys also fly · E up · Q down · Space air brake · C camera · Drag to look · Scroll to zoom in chase · R reset · Esc pause. Fly north (000°) for Holographic. Skim bridges, pass close to towers or bank through intersections at speed. Change your line within 10 s to link passes. Hold Shift to spend Flow. Disable Flow in Settings for a quiet flight.';
   }
   choices.value=district;
   choices.onchange=()=>{
@@ -271,8 +276,12 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
   if(exploring){
     const from=fields.findIndex(field=>field[0]==='steering');
     const end=fields.findIndex(field=>field[0]==='banking');
-    fields.splice(from,end-from,['turnRate','Yaw °/s',50,150,1],['grip','Turn grip',2,9,.1],
+    fields.splice(from,end-from,['airBrake','Air brake m/s²',30,85,1],
+      ['boostRatio','Boost limit ×',1.1,1.6,.01],['turnResponse','Yaw response',5,18,.5],
+      ['turnRate','Yaw °/s',50,150,1],['turnFalloff','Speed damping',.3,1.4,.01],['grip','Turn grip',2,9,.1],
       ['assist','Cruise assist',0,1,.05],['climbRate','Climb speed',15,80,1],['liftAccel','Lift accel',30,160,1]);
+    fields.splice(fields.indexOf('Cinematic effects'),0,
+      ['lookGain','Look sensitivity',.5,2,.05],['returnRate','Recenter /s',2,9,.5]);
   }
   let section;
   const sliders=[];
@@ -323,11 +332,11 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
   function refresh(){
     presets.value=config.preset;
     sliders.forEach(sync=>sync());
-    canvas.style.cursor=[5,6].includes(config.preset)?'grab':'';
+    canvas.style.cursor=exploring||[5,6].includes(config.preset)?'grab':'';
   }
   function select(n){
     drag=null;
-    lookX=lookY=0;
+    head.x=head.y=lookX=lookY=0;
     // Cut at the windshield instead of moving a camera through the shell.
     if(config.preset===6 && n!==6)Object.assign(current,config.views[n-1],{far:n===7?1:0});
     config.preset=n;
@@ -360,7 +369,7 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
     setTimeout(()=>get('copy').textContent='Copy JSON',1600);
   };
   function freeze(value){
-    held.clear();
+    release();
     frozen=value;
     get('freeze').textContent=frozen?'Unfreeze':'Freeze';
   }
@@ -381,7 +390,16 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
     try{if(localStorage.getItem('afterlight-camera')==='cockpit')select(6);}catch{}
   }
   refresh();
-  function release(){held.clear();drag=null;}
+  // Keep aliases down independently and keep intercept out of physics replay.
+  const down=new Map();
+  const aliases={arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d'};
+  let rightButton=false;
+  function release(){
+    held.clear();
+    down.clear();
+    rightButton=false;
+    drag=null;
+  }
   window.addEventListener('blur',release);
   document.addEventListener('visibilitychange',release);
   pause.addEventListener('click',release);
@@ -399,14 +417,20 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
       }
       if(!['w','a','s','d'].includes(e.key.toLowerCase()))return;
     }
-    const movement=exploring && ['a','d','w','s',' ','control','shift'].includes(e.key.toLowerCase());
+    const raw=e.key.toLowerCase();
+    const action=aliases[raw]||raw;
+    const movement=exploring && (flightControls.keys.includes(action) || (network && action==='f'));
+    if(exploring && (e.ctrlKey || e.target.closest?.('dialog')))return;
     if((e.ctrlKey&&!movement)||e.altKey||e.metaKey||e.isComposing||e.target.isContentEditable||
       e.target.matches?.('input,select,textarea'))return;
     const k=e.key.toLowerCase();
     if(movement && !isPaused() && !frozen){
       if(e.target.closest('button') && k===' ')return;
       e.preventDefault();
-      if(!e.repeat)held.add(k);
+      if(!e.repeat){
+        down.set(e.code||raw,action);
+        if(action!=='f')held.add(action);
+      }
       return;
     }
     if(e.repeat)return;
@@ -420,17 +444,55 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
     else return;
     e.preventDefault();
   });
-  window.addEventListener('keyup',e=>held.delete(e.key.toLowerCase()));
-  canvas.addEventListener('pointerdown',e=>{
-    if(relay?.locked)return;
-    document.activeElement?.blur();
-    if(![5,6].includes(config.preset))return;
-    drag={x:e.clientX,y:e.clientY};
-    canvas.setPointerCapture(e.pointerId);
+  window.addEventListener('keyup',e=>{
+    const key=e.code||e.key.toLowerCase(),action=down.get(key);
+    if(!exploring)return held.delete(e.key.toLowerCase());
+    down.delete(key);
+    if(action && ![...down.values()].includes(action))held.delete(action);
   });
-  canvas.addEventListener('lostpointercapture',()=>{drag=null;});
+  // Mouse events also report the second button of a chord, unlike pointerdown.
+  if(exploring){
+    canvas.addEventListener('contextmenu',e=>e.preventDefault());
+    canvas.addEventListener('mousedown',e=>{
+      if(isPaused())return;
+      if(e.button===0 && !drag)beginLook(e);
+      if(network && e.button===2){
+        e.preventDefault();
+        rightButton=true;
+      }
+    });
+    window.addEventListener('mouseup',e=>{
+      if(e.button===2)rightButton=false;
+      if(e.button===0)drag=null;
+    });
+    window.addEventListener('mousemove',e=>{
+      if(!(e.buttons&2))rightButton=false;
+    });
+  }
+  function beginLook(e){
+    lookX=head.x;lookY=head.y;
+    drag={x:e.clientX,y:e.clientY};
+  }
+  canvas.addEventListener('pointerdown',e=>{
+    if(relay?.locked || isPaused())return;
+    document.activeElement?.blur();
+    if(exploring)canvas.setPointerCapture(e.pointerId);
+    if(e.button!==0 || (!exploring && ![5,6].includes(config.preset)))return;
+    beginLook(e);
+    if(!exploring)canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('lostpointercapture',()=>{drag=null;rightButton=false;});
   canvas.addEventListener('pointermove',e=>{
     if(!drag)return;
+    if(exploring){
+      // Half a viewport looks astern. Incremental deltas allow reversing
+      // immediately at the vertical stops, even with pointer capture.
+      const gain=config.lookGain*Math.PI*2/Math.min(1350,canvas.clientWidth);
+      lookX-=(e.clientX-drag.x)*gain;
+      lookY=clamp(lookY-(e.clientY-drag.y)*gain,-1.42,1.42);
+      drag.x=e.clientX;drag.y=e.clientY;
+      return;
+    }
     if(config.preset===6){
       lookX=clamp((drag.x-e.clientX)*.002,-.48,.48);
       lookY=clamp((e.clientY-drag.y)*.0015,-.13,.2);
@@ -443,9 +505,11 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
     refresh();
   });
   canvas.addEventListener('wheel',e=>{
-    if(config.preset!==5)return;
+    if(e.ctrlKey || isPaused() || (config.preset!==5 && !(exploring && config.preset===7)))return;
     e.preventDefault();
-    view().distance=clamp(view().distance*Math.exp(e.deltaY*.001),8,55);
+    const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?500:1);
+    view().distance=clamp(view().distance*Math.exp(delta*.001),exploring?14:8,55);
+    network?.syncZoom();
     refresh();
   },{passive:false});
 
@@ -470,14 +534,14 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
       // Let a disabled chase effect skip the framebuffer copy after fading out.
       if(Math.abs(target-state.motion)<.001)state.motion=target;
       const disruption=exploring?state.impact:0;
-      craft.setThrust(state.speed,0,state.hover,disruption,dt,{...config,...state,
+      craft.setThrust(state.speed,0,state.hover,disruption,dt,{...config,...state,carrying:network?.carrying(),
         rear:config.rear*(1-.75*disruption),throttle:Math.max(state.throttle,state.boostThrust)});
     }
     // Interpolate polar coordinates so even a half turn clears the hull.
     const weight=1-Math.exp(-dt*config.damping);
     // Absolute airspeed prevents the lens from contracting when a new
     // checkpoint allowance raises the motor's terminal speed.
-    const run=clamp((state.speed-12)/108,0,1.32);
+    const run=exploring?clamp((state.speed-8)/76,0,1.08):clamp((state.speed-12)/108,0,1.32);
     const load=clamp((state.reverse?-1:1)*state.acceleration/config.power,-.85,1)*state.motion;
     if(!frozen){
       current.load+=(load-current.load)*(1-Math.exp(-dt*3.8));
@@ -491,14 +555,24 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
     current.far+=((config.preset===7?1:0)-current.far)*weight;
     if(exploring){
       current.lag=0;
-      current.lead+=(-state.turn*config.lag*.48-current.lead)*weight;
+      // Track the actual course during a bank. Fade the slip term at low
+      // speed and fold reverse back toward the nose to avoid a 180° swing.
+      const slip=Math.atan2(state.sideSpeed*(state.reverse?-1:1),
+        Math.max(36,state.speed*AfterlightWorld.manualTravelScale));
+      const follow=clamp(-config.lag*(state.turn*.55+slip*3),-.29,.29);
+      current.lead+=(follow-current.lead)*(1-Math.exp(-dt*10));
     }else{
       current.lag+=(state.sideSpeed*config.lag*(.66+.42*current.speed)-current.lag)*weight;
       current.lead+=(state.yaw*.42-current.lead)*weight;
     }
     current.roll+=(state.bank-current.roll)*weight;
-    head.x+=((drag?lookX:0)-head.x)*weight;
-    head.y+=((drag?lookY:0)-head.y)*weight;
+    // Cap the initial return velocity from a rearward check, then ease
+    // exponentially into the forward view without crossing the yaw seam.
+    const lookWeight=exploring?1-Math.exp(-dt*(drag?24:config.returnRate)):weight;
+    if(!drag && Math.abs(head.x)>Math.PI)head.x=Math.atan2(Math.sin(head.x),Math.cos(head.x));
+    const recovery=exploring && !drag ? Math.min(lookWeight,4.8*dt/Math.max(.01,Math.hypot(head.x,head.y))) : lookWeight;
+    head.x+=((drag?lookX:0)-head.x)*recovery;
+    head.y+=((drag?lookY:0)-head.y)*recovery;
     frames++;
     period+=dt;
     if(period>.25){
@@ -507,7 +581,7 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
     }
     updateFlow?.();
     if(frames%3===0){
-      meter.textContent=(state.reverse?'R ':'')+Math.round(state.travelSpeed*3.6)+' km/h   ·   '+Math.round(state.throttle*100)+
+      meter.textContent=(state.reverse?'R ':'')+Math.round(state.travelSpeed*3.6)+' km/h   ·   '+Math.round(Math.max(state.throttle,state.boostThrust)*100)+
         '% throttle   ·   '+(exploring?String((Math.round(-state.heading*180/Math.PI)+360)%360).padStart(3,'0')+'°':
           state.acceleration.toFixed(1)+' m/s²')+'   ·   '+fps+' FPS'+(frozen?'   ·   Frozen':'');
     }
@@ -533,7 +607,21 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
     }else{
       poseAfterlightChase(THREE,camera,craft,world,14,current,config,
         heading,slope,speed,state.throttle);
-      if(exploring)flight.cameraArm(camera,craft,frameTime);
+      if(exploring){
+        // Orbit about the hull, keeping its lower-third composition. Resolve
+        // the final boom against nearby solids, including during zoom/return.
+        const arm=camera.position.sub(craft.position);
+        const radius=Math.min(78,arm.length()),yaw=Math.atan2(arm.x,arm.z)+head.x;
+        const elevation=clamp(Math.asin(arm.y/arm.length())-head.y,-1.48,1.48);
+        arm.setFromSphericalCoords(radius,Math.PI/2-elevation,yaw).add(craft.position);
+        camera.lookAt(craft.position);
+        // Reveal the inside of the corner. A small screen-space shift
+        // lets the bank read before the background catches up.
+        camera.rotateY(-current.lead*.45*Math.min(1,state.speed/25)*Math.max(0,Math.cos(head.x)));
+        camera.rotateX((current.pitch+.63*speed)*Math.PI/180);
+        camera.rotateZ(current.roll*config.rollFollow);
+        flight.cameraArm(camera,craft,frameTime);
+      }
     }
     if(exploring && state.impact>.005){
       const amount=state.motion*(config.preset===6?.55:1);
@@ -553,9 +641,12 @@ function createFlightLab(craft,camera,world,canvas,pause,district,isPaused,weath
     if(config.preset===6 && !isPaused())cockpit.render(renderer);
   }
   return {craft,step,pose,interior,reset,release,flight,
+    intercepting:()=>rightButton || [...down.values()].includes('f'),
     connect(session){network=session;panel.remove();},
+    cameraTune:config,
     prepare(renderer){cockpit.prepare(renderer);effects.prepare(renderer,camera);},
     get speed(){return state.speed;},get frozen(){return frozen;},
     get streak(){return config.cinematic?(current.speed+.48*state.boostFlash*state.motion)*config.airflow*(weather.quality==='low'?.65:1):0;},
-    stats:()=>({...state,preset:config.preset,frozen})};
+    stats:()=>({...state,preset:config.preset,frozen,lookX:head.x,lookY:head.y,
+      arm:camera.position.distanceTo(craft.position),zoom:view().distance})};
 }

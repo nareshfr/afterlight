@@ -230,7 +230,8 @@ function createAfterlightCockpit(T, weather) {
     offset.set(.024*state.bank,tuning.eyeHeight+nod,tuning.eyeZ-1.3*nod);
     camera.position.copy(offset.applyQuaternion(craft.quaternion)).add(craft.position);
     const roll=state.bank*(1-tuning.stabilize);
-    camera.rotation.set(craft.rotation.x+head.y-nod,craft.rotation.y+head.x,roll,'YXZ');
+    camera.rotation.set(T.MathUtils.clamp(craft.rotation.x+head.y-nod,-1.5,1.5),
+      craft.rotation.y+head.x,roll,'YXZ');
     const manual=state.travelSpeed!==undefined;
     const gain=manual?tuning.canopyFovGain*(speed+.13*load):tuning.speedFov*speed*.5;
     camera.fov=Math.min(94,tuning.cockpitFov+(tuning.cinematic?gain:0));

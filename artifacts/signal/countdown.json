@@ -1,0 +1,192 @@
+{
+  "mode": "desktop",
+  "state": "countdown",
+  "requestedState": "countdown",
+  "appliedState": "countdown",
+  "screenshotPath": "artifacts/signal/countdown.jpg",
+  "runId": "signal",
+  "result": {
+    "ok": true,
+    "metrics": {
+      "colorEntropyBits": 4.104986623423784,
+      "dominantColorShare": 0.1861111111111189
+    }
+  },
+  "renderBudget": {
+    "calls": 110,
+    "triangles": 153430,
+    "textures": 7,
+    "geometries": 27
+  },
+  "lab": {
+    "tumble": 0,
+    "impact": 0,
+    "kick": 0,
+    "recovery": 0,
+    "impacts": 0,
+    "nearMisses": 0,
+    "lastImpact": null,
+    "lastPass": null,
+    "boostThrust": 0,
+    "boostFlash": 0,
+    "flow": {
+      "best": 0,
+      "capacity": 5,
+      "linkTime": 10,
+      "reserve": 0,
+      "chain": 0,
+      "left": 0,
+      "passes": 0,
+      "active": false,
+      "feedback": "",
+      "show": 0,
+      "target": null,
+      "elapsed": 0,
+      "enabled": true,
+      "inside": true
+    },
+    "reverse": false,
+    "speed": 0,
+    "travelSpeed": 0,
+    "trip": 0,
+    "throttle": 0,
+    "braking": 0,
+    "acceleration": 0,
+    "heading": 0,
+    "turn": 0,
+    "bank": 0,
+    "pitch": 0,
+    "yaw": 0,
+    "hover": 0,
+    "x": 12,
+    "depth": 9434,
+    "haze": 0,
+    "motion": 1,
+    "sideSpeed": 0,
+    "boundary": 0,
+    "altitude": 52.48,
+    "verticalSpeed": 0,
+    "preset": 7,
+    "frozen": false
+  },
+  "region": "midnight",
+  "network": {
+    "match": {
+      "phase": "countdown",
+      "remaining": 3.4489812920000005,
+      "players": [
+        {
+          "id": "3c0a3c124bae7128",
+          "name": "Orion",
+          "ready": false,
+          "eligible": true,
+          "score": 0
+        },
+        {
+          "id": "eb788b98b4109e36",
+          "name": "Lyra",
+          "ready": false,
+          "eligible": true,
+          "score": 0
+        }
+      ],
+      "carrier": null,
+      "target": {
+        "name": "Twin Gate",
+        "x": 0,
+        "depth": 9950,
+        "altitude": 52,
+        "radius": 68
+      },
+      "protection": 0,
+      "charge": null,
+      "locks": [],
+      "event": {
+        "kind": "countdown",
+        "text": "Race to Twin Gate",
+        "seq": 1
+      },
+      "winner": null
+    },
+    "id": "3c0a3c124bae7128",
+    "markers": [
+      {
+        "name": "Twin Gate",
+        "x": 534.8207709333424,
+        "y": 318.3681556979727,
+        "u": 534.8207709333424,
+        "v": 276.3681556979727,
+        "width": 112.5,
+        "range": 258.0698696089879,
+        "height": 0,
+        "edge": false,
+        "rear": false,
+        "covered": false,
+        "remote": true
+      },
+      {
+        "name": "Lyra",
+        "x": 95,
+        "y": 412.56647991183183,
+        "u": 95,
+        "v": 412.56647991183183,
+        "width": 92,
+        "range": 12,
+        "height": 0,
+        "edge": true,
+        "rear": false,
+        "covered": false,
+        "remote": false
+      }
+    ],
+    "tx": 10510,
+    "rx": 90514,
+    "acks": 86,
+    "error": 0,
+    "corrections": 0,
+    "resumes": 0,
+    "seq": 134,
+    "ready": true,
+    "rtt": 0.3999999761581421,
+    "jitter": 9.110425100895077,
+    "epoch": 1,
+    "pilots": [
+      {
+        "id": "eb788b98b4109e36",
+        "stale": false,
+        "carrier": false,
+        "name": "Lyra",
+        "contact": null,
+        "vx": 0,
+        "vz": 0,
+        "accumulator": 0,
+        "stopped": 0,
+        "reserve": 0,
+        "x": -12,
+        "altitude": 52.48,
+        "depth": 9434,
+        "heading": 0,
+        "pitch": 0,
+        "bank": 0,
+        "turn": 0,
+        "throttle": 0,
+        "braking": 0,
+        "reverse": false,
+        "speed": 0,
+        "acceleration": 0,
+        "hover": 0,
+        "sideSpeed": 0,
+        "verticalSpeed": 0,
+        "boostFlash": 0,
+        "boostThrust": 0,
+        "impact": 0,
+        "tumble": 0,
+        "kick": 0,
+        "recovery": 0,
+        "trip": 0
+      }
+    ]
+  },
+  "consoleErrors": [],
+  "pageErrors": []
+}

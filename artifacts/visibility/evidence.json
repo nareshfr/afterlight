@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "runId": "visibility",
+  "captures": [
+    {
+      "mode": "desktop",
+      "state": "formation",
+      "report": "artifacts/visibility/formation.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "rear",
+      "report": "artifacts/visibility/rear.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "cockpit",
+      "report": "artifacts/visibility/cockpit.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "above",
+      "report": "artifacts/visibility/above.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "below",
+      "report": "artifacts/visibility/below.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "dive",
+      "report": "artifacts/visibility/dive.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "overhead",
+      "report": "artifacts/visibility/overhead.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "distance",
+      "report": "artifacts/visibility/distance.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "cover",
+      "report": "artifacts/visibility/cover.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "pursuit",
+      "report": "artifacts/visibility/pursuit.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "holo",
+      "report": "artifacts/visibility/holo.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "fog",
+      "report": "artifacts/visibility/fog.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "group",
+      "report": "artifacts/visibility/group.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "alternate",
+      "report": "artifacts/visibility/alternate.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "escape",
+      "report": "artifacts/visibility/escape.json"
+    }
+  ]
+}

@@ -30,3 +30,30 @@ The [survey](phase4a1/final-evidence.md) and [interactive comparisons](phase4a1/
 Acceptance before edits — join via code or invitation, identify the other pilot at Twin Gate and on both maps, fly the arterial route in formation, separate and regroup across stream boundaries. Require server-simulated input, responsive local controls, bounded remote motion through jitter, safe reconnect, isolated rooms and unchanged offline modes. Compare real Chrome sessions against solo. No player contact or match rules. Baseline experimental/signal-qa 7cb4d90.
 
 Phase 4B implemented. Four independent browsers joined, two flew the arterial route and the late pair tested altitude, radar, failure recovery and leave. [Verification and remaining checks](phase4b/final-evidence.md). No external deployment or human WAN session. Next verification is a second-device flight.
+
+## Shared flight visibility
+Find, pursue, lose sight behind a block and reacquire a friend without moving the camera automatically. Compare original 4B frames against adaptive cues in both views. Keep surveyed geometry, server physics and vehicle scale unchanged. Check relative elevation, blind sectors, drift at speed, bright displays, close formation and radar separation.
+
+[Visibility run](visibility/report.md) completed with paired browser captures, cover check and formation retest.
+
+## Phase 5 · Signal Run
+Promise — read the city, steal a transmission in flight and turn pursuit into escape. Every few seconds decide whether to follow, gain height or cut across. Short matches rotate stations and roles, highest deliveries wins. Recoveries cost possession, never a life. Rematch or practise with the same friends.
+Contract — fly through the broadcast, use buildings to break a sustained E lock, then cross the receiver to bank a point. A transfer reverses pressure without resetting momentum.
+Encounter plan — start abreast at Twin Gate, race north along a known clear axis, reveal a distant receiver, then alternate junctions at changing heights across both cities. Preserve both cameras, flight dynamics and room prediction. No new world assets, accounts, progression or team rules. Verify with independent clients and a delayed socket.
+
+Signal Run integrated. The server owns match transitions, sight, locks and delivery. Checked eight station clearances and a four-lane simulation, followed by Chrome duels. Corrected a legacy receiver class collision caught in cockpit screenshots. [QA record](signal/report.md). Pending human balance testing on a real network.
+
+## 6A · Pursuit handling
+Acceptance for the human feedback pass. Retain the city, Signal Run objectives and shared fixed-step controller. Target 250–280 km/h sustained, better turn entry and shorter stops, exact hover from climb or reverse, no camera steering inputs and no stuck interception. Verify control replay, one northbound formation and contested transfer under delay. Inspect chase, canopy, orbit, map and return to chase. Check frame intervals and corrections against Phase 5. Human comfort and competitive balance remain separate review gates.
+
+6A verification complete locally. The first rearward look returned too abruptly, so the final pass capped return velocity. Added the pause bindings, verified both mouse buttons together, retained match timing. [37 checks and paired browser results](handling/report.md). Human comfort and balance review pending.
+
+## 6B · Competitive modes
+
+**Brief.** Friends choose their reason to chase. Keep the 6A inputs, handling, cameras, shared map and audiovisual cues. Players should see why an escape, a shortcut or an early steal mattered. Delivery remains the control. Rush pays for new progress, pursuit and turning a steal into transport. Dead Air turns time in motion into score. Free Flight has no match state on screen. No progression or world reconstruction.
+
+**Loop.** Race to a visible broadcast, then choose whether to follow, intercept ahead or break sight. Risk a tighter turn for progress or spend time evading. Lost possession immediately reverses the roles. Read the standings and change tactics before the buzzer. Rematch or change rules in the same room. Scoring, sight checks, seat limits, host succession and voting are server decisions.
+
+**Encounter plan.** Start abreast as before with a short varied opener. Choose surveyed volumes and varied receiver legs at the 264 km/h cruise speed. Prefer nearby rendezvous after scores and resets. Keep carrier signal fixes distinct from live positions. Verify six-district coverage, passive and repeated scoring resistance, room transitions, a real pair of browsers in each mode and zero 6A controller changes. Prior build remains in the working tree with its existing uncommitted work.
+
+**Phase 6B verification.** Three 90 s automated competitive duels in independent Chrome profiles followed by Free Flight, reconnect and return to practice. The same pilot won 2–1, 56–38 and 49–5 respectively. The follow-up tested idle release, the chart, rematch, disconnection and parking in place. 53 Node checks passed. See [the report](modes/report.md) for experimental values, screenshots, timings and unresolved human questions. No human approval or external release.

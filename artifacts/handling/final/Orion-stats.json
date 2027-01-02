@@ -1,0 +1,153 @@
+{
+  "pilot": "Orion",
+  "region": "holographic",
+  "x": 12,
+  "d": 14047.705610843363,
+  "speed": 0,
+  "reverse": false,
+  "errors": [],
+  "peers": [
+    [
+      "Lyra",
+      13952.24212,
+      0
+    ]
+  ],
+  "n": {
+    "match": {
+      "phase": "live",
+      "remaining": 144.48536249999998,
+      "players": [
+        {
+          "id": "dcb9d6d7ad93013d",
+          "name": "Orion",
+          "ready": false,
+          "eligible": true,
+          "score": 0
+        },
+        {
+          "id": "f0d571a7677508b7",
+          "name": "Lyra",
+          "ready": false,
+          "eligible": true,
+          "score": 1
+        }
+      ],
+      "carrier": null,
+      "target": {
+        "name": "North arcade",
+        "x": 0,
+        "depth": 13020,
+        "altitude": 58,
+        "radius": 68
+      },
+      "protection": 0,
+      "charge": null,
+      "locks": [],
+      "event": {
+        "kind": "score",
+        "text": "Lyra delivered · +1",
+        "seq": 5
+      },
+      "winner": null
+    },
+    "id": "dcb9d6d7ad93013d",
+    "markers": [
+      {
+        "name": "North arcade",
+        "x": 541.4330775010468,
+        "y": 554,
+        "u": 541.4330775010468,
+        "v": 554,
+        "width": 144,
+        "range": 513.895245395141,
+        "height": 3,
+        "edge": true,
+        "rear": true,
+        "covered": false,
+        "remote": true
+      },
+      {
+        "name": "Lyra",
+        "x": 95,
+        "y": 439.80113998416874,
+        "u": 95,
+        "v": 439.80113998416874,
+        "width": 92,
+        "range": 49.2170653432339,
+        "height": 0,
+        "edge": true,
+        "rear": true,
+        "covered": false,
+        "remote": false
+      }
+    ],
+    "tx": 138036,
+    "rx": 1802642,
+    "acks": 1152,
+    "error": 0.000007612988652170849,
+    "corrections": 0,
+    "resumes": 0,
+    "seq": 1753,
+    "ready": true,
+    "rtt": 0.2999999523162842,
+    "jitter": 0.5863231011188308,
+    "epoch": 2
+  },
+  "perf": {
+    "spikes": [
+      [
+        19,
+        "midnight",
+        9420,
+        111,
+        149848,
+        7,
+        0.10000002384185791
+      ],
+      [
+        26,
+        "midnight",
+        10303,
+        93,
+        88688,
+        8,
+        0
+      ]
+    ],
+    "first": [
+      239,
+      240.5,
+      238
+    ],
+    "max": 25.599999964237213,
+    "slow": 3,
+    "regions": [
+      "midnight",
+      "holographic"
+    ],
+    "n": 1862,
+    "frame": [
+      33.3,
+      33.4
+    ],
+    "cpu": [
+      1.2,
+      2
+    ],
+    "gpu": [
+      3.6,
+      7.34
+    ],
+    "width": 1100,
+    "calls": 142,
+    "tri": 98746,
+    "mirror": 0,
+    "rain": 0,
+    "peak": 4.400000035762787,
+    "builds": 207,
+    "geo": 60,
+    "tex": 11,
+    "d": 14033.705610843363
+  }
+}

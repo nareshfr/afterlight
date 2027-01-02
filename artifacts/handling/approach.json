@@ -1,0 +1,203 @@
+{
+  "mode": "desktop",
+  "state": "approach",
+  "requestedState": "approach",
+  "appliedState": "approach",
+  "screenshotPath": "artifacts/handling/approach.jpg",
+  "runId": "handling",
+  "result": {
+    "ok": true,
+    "metrics": {
+      "colorEntropyBits": 5.0255437336211815,
+      "dominantColorShare": 0.16255144032922408
+    }
+  },
+  "renderBudget": {
+    "calls": 132,
+    "triangles": 99782,
+    "textures": 11,
+    "geometries": 57
+  },
+  "lab": {
+    "tumble": 0,
+    "impact": 0,
+    "kick": 0,
+    "recovery": 0,
+    "impacts": 0,
+    "nearMisses": 0,
+    "lastImpact": null,
+    "lastPass": null,
+    "boostThrust": 0,
+    "boostFlash": 0,
+    "flow": {
+      "best": 0,
+      "capacity": 5,
+      "linkTime": 10,
+      "reserve": 0,
+      "chain": 0,
+      "left": 0,
+      "passes": 0,
+      "active": false,
+      "feedback": "",
+      "show": 0,
+      "target": null,
+      "elapsed": 30.04583333333195,
+      "enabled": true,
+      "inside": false
+    },
+    "reverse": false,
+    "speed": 73.43344459134005,
+    "travelSpeed": 73.43344459134005,
+    "trip": 1975.7265071758202,
+    "throttle": 0.9999999999999963,
+    "braking": 0,
+    "acceleration": 0.000006742292230122927,
+    "heading": 0,
+    "turn": 0,
+    "bank": 0,
+    "pitch": -2.5548913155844578e-8,
+    "yaw": 0,
+    "hover": 0,
+    "x": 12,
+    "depth": 13385.45301435164,
+    "haze": 0,
+    "motion": 1,
+    "sideSpeed": 0,
+    "boundary": 0,
+    "altitude": 52.48,
+    "verticalSpeed": 0,
+    "preset": 7,
+    "frozen": false,
+    "lookX": -1.8330077616250958e-77,
+    "lookY": -2.9328124186001517e-78,
+    "arm": 33.411534822000384,
+    "zoom": 31
+  },
+  "region": "holographic",
+  "network": {
+    "match": {
+      "phase": "live",
+      "remaining": 149.92966174999998,
+      "players": [
+        {
+          "id": "cad07c5f1947340f",
+          "name": "Orion",
+          "ready": false,
+          "eligible": true,
+          "score": 0
+        },
+        {
+          "id": "a35a0b4d5c6f3dc6",
+          "name": "Lyra",
+          "ready": false,
+          "eligible": true,
+          "score": 0
+        }
+      ],
+      "carrier": "a35a0b4d5c6f3dc6",
+      "target": {
+        "name": "MIRA",
+        "x": 0,
+        "depth": 13900,
+        "altitude": 52,
+        "radius": 86
+      },
+      "protection": 0,
+      "charge": 29.048262124999994,
+      "locks": [
+        {
+          "id": "cad07c5f1947340f",
+          "progress": 0,
+          "holding": false,
+          "reason": "Face carrier"
+        }
+      ],
+      "event": {
+        "kind": "steal",
+        "text": "Lyra intercepted",
+        "seq": 4
+      },
+      "winner": null
+    },
+    "id": "cad07c5f1947340f",
+    "markers": [
+      {
+        "name": "MIRA",
+        "x": 536.4460534767323,
+        "y": 340.30603723085096,
+        "u": 536.4460534767323,
+        "v": 298.30603723085096,
+        "width": 92,
+        "range": 257.3435596822918,
+        "height": 0,
+        "edge": false,
+        "rear": false,
+        "covered": false,
+        "remote": true
+      },
+      {
+        "name": "Lyra",
+        "x": 95,
+        "y": 407.84049900265046,
+        "u": 95,
+        "v": 407.84049900265046,
+        "width": 95.28,
+        "range": 61.088824113307055,
+        "height": 0,
+        "edge": true,
+        "rear": true,
+        "covered": false,
+        "remote": false
+      }
+    ],
+    "tx": 102275,
+    "rx": 1361516,
+    "acks": 855,
+    "error": 0.000006583636233603858,
+    "corrections": 0,
+    "resumes": 0,
+    "seq": 1300,
+    "ready": true,
+    "rtt": 0.40000003576278687,
+    "jitter": 0.6297865822777236,
+    "epoch": 1,
+    "pilots": [
+      {
+        "id": "a35a0b4d5c6f3dc6",
+        "stale": false,
+        "carrier": true,
+        "name": "Lyra",
+        "contact": null,
+        "vx": 0,
+        "vz": -146.86687,
+        "accumulator": 0.0029000000000107187,
+        "stopped": 0,
+        "reserve": 0,
+        "x": -12,
+        "altitude": 52.48,
+        "depth": 13265.655778464554,
+        "heading": 0,
+        "pitch": 0,
+        "bank": 0,
+        "turn": 0,
+        "throttle": 1,
+        "braking": 0,
+        "reverse": false,
+        "speed": 73.43344,
+        "acceleration": 0.00001,
+        "hover": 0,
+        "sideSpeed": 0,
+        "verticalSpeed": 0,
+        "boostFlash": 0,
+        "boostThrust": 0,
+        "impact": 0,
+        "tumble": 0,
+        "kick": 0,
+        "recovery": 0,
+        "trip": 1915.8278937544028
+      }
+    ]
+  },
+  "consoleErrors": [],
+  "pageErrors": []
+}

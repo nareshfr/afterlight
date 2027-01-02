@@ -1,5 +1,6 @@
 'use strict';
 
+const {createRun}=require('./signal-run.cjs');
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -103,7 +104,12 @@ function fail(ws, message) {
   ws.close(1008);
 }
 
-function createFlightServer({createPilot = require('./simulation.cjs').createPilot, graceMs = 30000} = {}) {
+function roomSettings({mode='run',duration=180,limit=4}){
+  if(['free','run','rush','dead'].includes(mode)&&[90,180,300].includes(duration)&&[2,3,4].includes(limit))
+    return {mode,duration:duration*1000,limit};
+}
+
+function createFlightServer({createPilot = require('./simulation.cjs').createPilot, matchOptions, graceMs = 30000} = {}) {
   const rooms = new Map();
   // Limit the cost of repeatedly creating and abandoning fresh simulations.
   // Resuming an existing seat needs no allocation and remains available.
@@ -126,6 +132,7 @@ function createFlightServer({createPilot = require('./simulation.cjs').createPil
   });
 
   function remove(room, player) {
+    room.run.leave(player);
     room.players.delete(player);
     if (!room.players.size) rooms.delete(room.code);
   }
@@ -140,13 +147,14 @@ function createFlightServer({createPilot = require('./simulation.cjs').createPil
     ws.on('close', () => {
       clearTimeout(deadline);
       if (player?.ws !== ws) return; // A new socket may already own this seat.
+      room.run.leave(player);
       player.ws = null;
       player.expires = performance.now() + graceMs;
     });
 
     function join(msg, time) {
       const name = typeof msg.name === 'string' && msg.name.trim().normalize('NFC');
-      if (msg.type !== 'join' || msg.v !== 1) return fail(ws, 'Refresh to join this flight.');
+      if (msg.type !== 'join' || msg.v !== 3) return fail(ws, 'Refresh to join this flight.');
       if (!name || !/^(?=.*[\p{L}\p{N}])[\p{L}\p{N}\p{M} _-]{1,16}$/u.test(name)) {
         return fail(ws, 'Choose a pilot name of 1–16 characters.');
       }
@@ -158,7 +166,10 @@ function createFlightServer({createPilot = require('./simulation.cjs').createPil
       if (msg.code === '') {
         if (msg.token) return fail(ws, 'This flight has ended.');
         if (rooms.size >= 16) return fail(ws, 'Server full. Try again in a moment.');
-        room = {code:newCode(rooms), start:time, players:new Set()};
+        const settings=roomSettings(msg);
+        if(!settings)return fail(ws,'Invalid room settings.');
+        room = {code:newCode(rooms),start:time,players:new Set(),limit:settings.limit,
+          run:createRun({...settings,...matchOptions})};
         rooms.set(room.code, room);
       } else {
         room = rooms.get(msg.code);
@@ -169,7 +180,7 @@ function createFlightServer({createPilot = require('./simulation.cjs').createPil
         if (!player) return fail(ws, 'Your seat expired. Join the room again.');
         if (player.ws) fail(player.ws, 'Flight resumed in another tab.');
       } else {
-        if (room.players.size >= 4) return fail(ws, 'Room full. Four pilots maximum.');
+        if (room.players.size >= room.limit) return fail(ws, 'Room full. '+room.limit+' pilots maximum.');
         spawns--;
         const slot = [0,1,2,3].find(i => ![...room.players].some(p => p.slot === i));
         player = {
@@ -180,6 +191,7 @@ function createFlightServer({createPilot = require('./simulation.cjs').createPil
       }
       clearTimeout(deadline);
       player.ws = ws;
+      room.host ??= player.id;
       const {id, token, slot, seq, epoch, pilot} = player;
       ws.send(JSON.stringify({type:'welcome', code:room.code, id, token, slot,
         now:performance.now() - room.start, seed:658, seq, epoch, pose:pilot.pose()}));
@@ -197,13 +209,34 @@ function createFlightServer({createPilot = require('./simulation.cjs').createPil
       if (!msg || typeof msg !== 'object') return ws.terminate();
       if (!player) return join(msg, time);
       switch (msg.type) {
+        case 'configure': {
+          const settings=roomSettings(msg);
+          const error=room.host!==player.id?'Only the host can make changes.':
+            !room.run.editable()?'Match in progress.':
+            msg.revision!==room.run.revision?'Room settings changed.':
+            !settings||settings.limit<room.players.size?'Check room settings and reserved seats.':'';
+          if(error){ws.send(JSON.stringify({type:'notice',message:error}));break;}
+          room.limit=settings.limit;
+          room.run=createRun({...settings,...matchOptions,revision:room.run.revision+1});
+          for(const p of room.players)Object.assign(p,{ready:false,eligible:false,score:0,lock:null,interact:false});
+          break;
+        }
+        case 'ready':
+          if(msg.revision===room.run.revision&&typeof msg.value==='boolean')room.run.vote(player,msg.value);
+          break;
+        case 'practice':
+          if(msg.revision===room.run.revision)room.run.practice(room.players);
+          break;
         case 'input': {
           const {seq, mask, dt} = msg;
           // Preserve both acknowledgement and time credit across reconnects and resets.
           const budget = Math.min(0.4, player.budget + (time - player.lastInput) / 1000);
-          if (seq !== player.seq + 1 || !Number.isInteger(mask) || mask < 0 || mask > 255 ||
+          if (seq !== player.seq + 1 || !Number.isInteger(mask) || mask < 0 || mask > 511 ||
               !Number.isFinite(dt) || dt <= 0 || dt > 0.1 || dt > budget) return ws.terminate();
-          player.pilot.step(dt, mask);
+          if(!room.run.frozen())player.pilot.step(dt, mask);
+          if(!player.interact && msg.interact===true)player.heldSince=time;
+          player.interact=msg.interact===true;
+          if(!player.interact)player.lock=null;
           // Preserve simulation spacing across uneven packet arrivals. Relock
           // after a local pause. This clock never grants simulation credit.
           const drift = time - (player.sampleTime + dt * 1000);
@@ -215,6 +248,7 @@ function createFlightServer({createPilot = require('./simulation.cjs').createPil
           break;
         }
         case 'reset':
+          if(room.run.active()||room.run.frozen())break;
           credit -= 60;
           player.sampleTime=time;
           player.pilot.reset();
@@ -237,18 +271,26 @@ function createFlightServer({createPilot = require('./simulation.cjs').createPil
   const frames = setInterval(() => {
     const time = performance.now();
     for (const room of rooms.values()) {
-      const players = [];
-      for (const p of room.players) {
-        if (p.ws?.readyState === WebSocket.OPEN) {
-          players.push({at:(p.sampleTime ?? time)-room.start, id:p.id, name:p.name, seq:p.seq, epoch:p.epoch, pose:p.pilot.pose()});
-        } else if (!p.ws && time >= p.expires) remove(room, p);
+      const online=[];
+      for(const p of room.players){
+        if(p.ws?.readyState===WebSocket.OPEN){
+          p.before=p.current;
+          p.current=p.pilot.pose();
+          online.push(p);
+        }else if(!p.ws && time>=p.expires)remove(room,p);
       }
-      if (!players.length) continue;
-      const frame = JSON.stringify({type:'frame', now:time - room.start, players});
-      for (const {ws} of room.players) {
-        if (ws?.readyState !== WebSocket.OPEN) continue;
-        if (ws.bufferedAmount > 65536) ws.terminate();
-        else ws.send(frame);
+      const run=room.run;
+      run.tick(time,online);
+      if(!online.length)continue;
+      if(!online.some(p=>p.id===room.host))room.host=online[0].id;
+      const match={...run.state(online,time),host:room.host,limit:room.limit,seats:room.players.size};
+      const players=online.map(p=>{
+        if(run.frozen())p.current=p.pilot.pose();
+        return {at:(p.sampleTime??time)-room.start,id:p.id,name:p.name,seq:p.seq,epoch:p.epoch,pose:p.current};
+      });
+      for(const p of online){
+        if(p.ws.bufferedAmount>65536)p.ws.terminate();
+        else p.ws.send(JSON.stringify({type:'frame',now:time-room.start,players:run.view(p,players,time),match}));
       }
     }
   }, 50).unref();

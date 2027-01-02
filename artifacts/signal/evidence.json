@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "runId": "signal",
+  "captures": [
+    {
+      "mode": "desktop",
+      "state": "practice",
+      "report": "artifacts/signal/practice.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "countdown",
+      "report": "artifacts/signal/countdown.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "launch",
+      "report": "artifacts/signal/launch.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "acquire",
+      "report": "artifacts/signal/acquire.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "chase",
+      "report": "artifacts/signal/chase.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "lock",
+      "report": "artifacts/signal/lock.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "threat",
+      "report": "artifacts/signal/threat.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "miss",
+      "report": "artifacts/signal/miss.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "steal",
+      "report": "artifacts/signal/steal.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "receiver",
+      "report": "artifacts/signal/receiver.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "score",
+      "report": "artifacts/signal/score.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "results",
+      "report": "artifacts/signal/results.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "rematch",
+      "report": "artifacts/signal/rematch.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "chart",
+      "report": "artifacts/signal/chart.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "crossing",
+      "report": "artifacts/signal/crossing.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "altitude",
+      "report": "artifacts/signal/altitude.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "recovery",
+      "report": "artifacts/signal/recovery.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "overtime",
+      "report": "artifacts/signal/overtime.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "sudden",
+      "report": "artifacts/signal/sudden.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "rejoin",
+      "report": "artifacts/signal/rejoin.json"
+    }
+  ]
+}

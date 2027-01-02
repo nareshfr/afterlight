@@ -60,3 +60,14 @@ The original results above describe the earlier grid. See the [connected-world s
 ## Phase 4B · Private rooms
 
 [Browser captures, corrections, load measurements and limitations](phase4b/final-evidence.md) · [Hosting and local setup](../docs/multiplayer.md)
+
+## Signal Run · Phase 5
+
+[Match playtests, performance and limitations](signal/report.md) · [20 captures](signal/evidence.json)
+
+## Phase 6A · Handling and camera
+[Flight tests, screenshots and measurements](handling/report.md) · [Current controls](../docs/game.md#flight-controls--phase-6a)
+
+## Phase 6B · Private room modes
+
+[Comparison and verification](modes/report.md) · [Main manifest](modes/evidence.json) · [Follow-up](modes/recheck.json). Two Chrome clients, three competitive matches, Free Flight and targeted reruns. The launch, chart, results and mode changes were checked in actual browser renders. Human balance review remains open.

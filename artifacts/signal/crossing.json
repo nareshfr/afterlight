@@ -1,0 +1,199 @@
+{
+  "mode": "desktop",
+  "state": "crossing",
+  "requestedState": "crossing",
+  "appliedState": "crossing",
+  "screenshotPath": "artifacts/signal/crossing.jpg",
+  "runId": "signal",
+  "result": {
+    "ok": true,
+    "metrics": {
+      "colorEntropyBits": 4.0555831354408625,
+      "dominantColorShare": 0.2610596707819065
+    }
+  },
+  "renderBudget": {
+    "calls": 124,
+    "triangles": 154556,
+    "textures": 11,
+    "geometries": 35
+  },
+  "lab": {
+    "tumble": 0,
+    "impact": 0,
+    "kick": 0,
+    "recovery": 0,
+    "impacts": 0,
+    "nearMisses": 0,
+    "lastImpact": null,
+    "lastPass": null,
+    "boostThrust": 0,
+    "boostFlash": 0,
+    "flow": {
+      "best": 0,
+      "capacity": 5,
+      "linkTime": 10,
+      "reserve": 0,
+      "chain": 0,
+      "left": 0,
+      "passes": 0,
+      "active": false,
+      "feedback": "",
+      "show": 0,
+      "target": null,
+      "elapsed": 42.595833333340266,
+      "enabled": true,
+      "inside": false
+    },
+    "reverse": false,
+    "speed": 4.035208576554947,
+    "travelSpeed": 4.035208576554947,
+    "trip": 3218.1058672386375,
+    "throttle": 0,
+    "braking": 0,
+    "acceleration": -1.8165225549681856,
+    "heading": 2.3326571466802406,
+    "turn": -1.6305503716654375,
+    "bank": 0.031588435311315784,
+    "pitch": 0.15351083715566177,
+    "yaw": 0,
+    "hover": 0.6733469834504252,
+    "x": 12.725102384314159,
+    "depth": 13085.825116532158,
+    "haze": 0,
+    "motion": 1,
+    "sideSpeed": 0,
+    "boundary": 0,
+    "altitude": 67.81219105067377,
+    "verticalSpeed": -8.070417153109894,
+    "preset": 7,
+    "frozen": false
+  },
+  "region": "holographic",
+  "network": {
+    "match": {
+      "phase": "live",
+      "remaining": 136.820417542,
+      "players": [
+        {
+          "id": "3c0a3c124bae7128",
+          "name": "Orion",
+          "ready": false,
+          "eligible": true,
+          "score": 0
+        },
+        {
+          "id": "eb788b98b4109e36",
+          "name": "Lyra",
+          "ready": false,
+          "eligible": true,
+          "score": 1
+        }
+      ],
+      "carrier": "eb788b98b4109e36",
+      "target": {
+        "name": "West crossing",
+        "x": -1850,
+        "depth": 12000,
+        "altitude": 96,
+        "radius": 82
+      },
+      "protection": 0,
+      "charge": 49.391421541999996,
+      "locks": [
+        {
+          "id": "3c0a3c124bae7128",
+          "progress": 0,
+          "holding": true,
+          "reason": "Face carrier"
+        }
+      ],
+      "event": {
+        "kind": "pickup",
+        "text": "Lyra acquired the signal",
+        "seq": 6
+      },
+      "winner": null
+    },
+    "id": "3c0a3c124bae7128",
+    "markers": [
+      {
+        "name": "West crossing",
+        "x": 826.7828233975254,
+        "y": 373.10744837763883,
+        "u": 826.7828233975254,
+        "v": 331.10744837763883,
+        "width": 154.5,
+        "range": 1078.1414034483246,
+        "height": 14,
+        "edge": false,
+        "rear": false,
+        "covered": false,
+        "remote": true
+      },
+      {
+        "name": "Lyra",
+        "x": 819.3763688411925,
+        "y": 554,
+        "u": 819.3763688411925,
+        "v": 554,
+        "width": 92,
+        "range": 12.559766191576559,
+        "height": -5,
+        "edge": true,
+        "rear": false,
+        "covered": false,
+        "remote": false
+      }
+    ],
+    "tx": 111153,
+    "rx": 1513821,
+    "acks": 926,
+    "error": 0.000007663335427285063,
+    "corrections": 0,
+    "resumes": 0,
+    "seq": 1411,
+    "ready": true,
+    "rtt": 0.10000002384185791,
+    "jitter": 2.1190851787557845,
+    "epoch": 1,
+    "pilots": [
+      {
+        "id": "eb788b98b4109e36",
+        "stale": false,
+        "carrier": true,
+        "name": "Lyra",
+        "contact": null,
+        "vx": -0.13564,
+        "vz": 3.21536,
+        "accumulator": 0.002400000000012321,
+        "stopped": 0,
+        "reserve": 0,
+        "x": -10.506577905848191,
+        "altitude": 58.26510554995776,
+        "depth": 13085.46029262124,
+        "heading": 2.9236863949953213,
+        "pitch": -0.08946938504469246,
+        "bank": -0.060029771079484096,
+        "turn": -1.4345291852200601,
+        "throttle": 0.5189242140240529,
+        "braking": 0,
+        "reverse": false,
+        "speed": 4.784976681416973,
+        "acceleration": 7.204519662732917,
+        "hover": 0.9696437205703353,
+        "sideSpeed": -0.47580994320697945,
+        "verticalSpeed": 8.544724227658921,
+        "boostFlash": 0,
+        "boostThrust": 0,
+        "impact": 0,
+        "tumble": 0,
+        "kick": 0,
+        "recovery": 0,
+        "trip": 3225.4156867117845
+      }
+    ]
+  },
+  "consoleErrors": [],
+  "pageErrors": []
+}

@@ -198,7 +198,7 @@ function createFlightFlow(world,config,state,position,velocity,held,emit){
       const distance=Math.abs(ahead)/scale;
       // Lead the release cue by the climb motor's stopping distance.
       const vy=velocity.y;
-      const coast=vy*.20+Math.sign(vy)*Math.max(0,Math.abs(vy)-config.liftAccel*.27)**2/(2*config.liftAccel*1.35);
+      const coast=vy/6+Math.sign(vy)*Math.max(0,Math.abs(vy)-config.liftAccel*1.35/6)**2/(2*config.liftAccel*1.35);
       const aligned=Math.abs(delta-coast)<11;
       const into=vy*Math.sign(delta);
       const time=Math.max(0,(Math.abs(ahead)-20)/Math.abs(v)-(flow.active?.38:.28));
@@ -240,12 +240,12 @@ function mountFlightFlow(flight){
     const visible=f.enabled && f.inside && Boolean(intro || t || f.show || charged || f.chain);
     if(hud.hidden===visible)hud.hidden=!visible;
     if(!visible)return;
-    const action=t?.aligned?'Hold level':t?.delta>0?'Space ↑':'Ctrl ↓';
+    const action=t?.aligned?'Hold level':t?.delta>0?'E ↑':'Q ↓';
     const follow=!t?'':t.setup?(t.delta>0?'Higher line':'Lower line')+'  ·  '+action:
       (t.side>0?'Over':'Under')+' bridge  ·  '+t.distance+' m  /  '+action;
     const chain=f.chain?' ×'+f.chain:'';
     write(name,(f.active?'Surge':'Flow')+chain);
-    write(readout,charged?(f.active?'':'W+Shift surge · ')+f.reserve.toFixed(1)+' s':
+    write(readout,charged?(f.active?'':'Shift surge · ')+f.reserve.toFixed(1)+' s':
       !f.chain && f.best?'Best ×'+f.best:'');
     write(detail,follow || (intro?'Skim a bridge or bank into a side street':f.chain?'Change line  ·  '+Math.ceil(f.left)+' s to link':''));
     write(receipt,f.show?f.feedback:'');

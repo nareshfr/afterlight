@@ -998,3 +998,18 @@ The user approved the prior connected geography. This correction pass stays in f
 ## Phase 4B · Private shared flight
 
 [Local play and deployment](docs/multiplayer.md) · [Test results](artifacts/phase4b/final-evidence.md). Recovery point experimental/signal-qa at 7cb4d90. Private sessions use authoritative controller inputs and server collision geometry. Four Chrome processes tested formation, independent streaming, reset, pause, reconnection and roster changes. Matched solo frame interval p95 remained 33.4 ms. No competitive systems or public deployment. Real WAN play and user review remain open.
+
+### Pilot visibility
+[Paired views, settings and checks](artifacts/visibility/report.md). Private free flight keeps friends identifiable across the atlas. Future contested visibility needs server rules before using these cues for opponents.
+
+## Phase 5 · Signal Run
+Private rooms now start in shared practice and offer an opt-in timed match. See [rules](docs/game.md), [hosting](docs/multiplayer.md) and [duel evidence](artifacts/signal/report.md). Geography and vehicle contact geometry stay unchanged.
+
+## Phase 6A · Pursuit handling
+[Report and evidence](artifacts/handling/report.md). Shared controller retuned for 264 km/h level cruise. E/Q move vertically, Space brakes to hover, right mouse or F intercepts. North-up navigation, free look and chase zoom are live locally. Upgrade both ends to protocol v2. Human handling review pending.
+
+## Phase 6B · Private room competition
+
+Implemented Signal Run, Signal Rush, Dead Air and Free Flight in one private room. The server manages rules, rotating objectives across 77 surveyed volumes, score, overtime, readiness and host changes. Phase 6A handling and the connected world are preserved. [Current rules](docs/game.md#5-private-room-modes--phase-6b) · [Local and LAN setup](docs/multiplayer.md) · [Browser evidence and limitations](artifacts/modes/report.md).
+
+Verified with 53 passing automated tests, complete scripted two-browser rounds, passive play, a rematch and reconnection, plus a four-seat countdown. Corrected a map rendering error and post-match movement. Human approval is pending. Next checks are equal-skill Dead Air breakaways, the Rush scoring split, three or four human pilots and real network conditions.

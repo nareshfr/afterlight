@@ -1,0 +1,221 @@
+{
+  "mode": "desktop",
+  "state": "bonus",
+  "requestedState": "bonus",
+  "appliedState": "bonus",
+  "screenshotPath": "artifacts/modes/bonus.jpg",
+  "runId": "modes",
+  "result": {
+    "ok": true,
+    "metrics": {
+      "colorEntropyBits": 4.241617268993456,
+      "dominantColorShare": 0.14871399176955225
+    }
+  },
+  "renderBudget": {
+    "calls": 112,
+    "triangles": 151438,
+    "textures": 8,
+    "geometries": 31
+  },
+  "lab": {
+    "tumble": 0,
+    "impact": 0,
+    "kick": 0,
+    "recovery": 0,
+    "impacts": 0,
+    "nearMisses": 0,
+    "lastImpact": null,
+    "lastPass": null,
+    "boostThrust": 0,
+    "boostFlash": 0,
+    "flow": {
+      "best": 0,
+      "capacity": 5,
+      "linkTime": 10,
+      "reserve": 0,
+      "chain": 0,
+      "left": 0,
+      "passes": 0,
+      "active": false,
+      "feedback": "",
+      "show": 0,
+      "target": null,
+      "elapsed": 17.212499999999345,
+      "enabled": true,
+      "inside": true
+    },
+    "reverse": false,
+    "speed": 73.40987291178507,
+    "travelSpeed": 73.40987291178507,
+    "trip": 979.5210775366331,
+    "throttle": 0.9999999999999963,
+    "braking": 0,
+    "acceleration": 0.014078266008635331,
+    "heading": 0,
+    "turn": 0,
+    "bank": 0,
+    "pitch": -0.00005334441096046122,
+    "yaw": 0,
+    "hover": 0,
+    "x": -12,
+    "depth": 11393.042155073266,
+    "haze": 0,
+    "motion": 1,
+    "sideSpeed": 0,
+    "boundary": 0,
+    "altitude": 52.48,
+    "verticalSpeed": 0,
+    "preset": 7,
+    "frozen": false,
+    "lookX": 0,
+    "lookY": 0,
+    "arm": 33.410950197681636,
+    "zoom": 31
+  },
+  "region": "midnight",
+  "navigation": {
+    "angle": 0,
+    "range": 627.8743371363779,
+    "zoom": 1,
+    "open": false,
+    "enabled": true,
+    "orientation": "north"
+  },
+  "network": {
+    "match": {
+      "phase": "live",
+      "revision": 2,
+      "mode": "rush",
+      "duration": 32,
+      "overtime": "Next point wins",
+      "remaining": 14.827542874999999,
+      "players": [
+        {
+          "id": "c1e23c016d6e3200",
+          "name": "Tycho",
+          "ready": false,
+          "eligible": true,
+          "score": 1,
+          "status": ""
+        },
+        {
+          "id": "9d1308b1689814eb",
+          "name": "Io",
+          "ready": false,
+          "eligible": true,
+          "score": 7,
+          "status": "Steal +4"
+        }
+      ],
+      "carrier": "9d1308b1689814eb",
+      "target": {
+        "name": "North arcade",
+        "x": 0,
+        "depth": 13020,
+        "altitude": 58,
+        "radius": 68,
+        "district": "holographic"
+      },
+      "protection": 0.2754484579999844,
+      "charge": 47.775448457999985,
+      "locks": [
+        {
+          "id": "c1e23c016d6e3200",
+          "progress": 0,
+          "holding": false,
+          "reason": "Protected"
+        }
+      ],
+      "event": {
+        "kind": "steal",
+        "text": "Io intercepted",
+        "seq": 4
+      },
+      "winner": null,
+      "host": "c1e23c016d6e3200",
+      "limit": 2,
+      "seats": 2
+    },
+    "id": "9d1308b1689814eb",
+    "markers": [
+      {
+        "name": "North arcade",
+        "x": 554.471139855057,
+        "y": 334.1013196654208,
+        "u": 554.471139855057,
+        "v": 292.1013196654208,
+        "width": 144,
+        "range": 813.505731321028,
+        "height": 3,
+        "edge": false,
+        "rear": false,
+        "covered": false,
+        "remote": true
+      },
+      {
+        "name": "Tycho",
+        "x": 679.0977198432572,
+        "y": 359.8283435439891,
+        "u": 679.0977198432572,
+        "v": 317.8283435439891,
+        "width": 92,
+        "range": 42.69391115902134,
+        "height": 0,
+        "edge": false,
+        "rear": false,
+        "covered": false,
+        "remote": false
+      }
+    ],
+    "tx": 45952,
+    "rx": 764532,
+    "acks": 364,
+    "error": 0.000004986257408745587,
+    "corrections": 0,
+    "resumes": 0,
+    "seq": 590,
+    "ready": true,
+    "rtt": 118.90000003576279,
+    "jitter": 8.530058579311953,
+    "epoch": 1,
+    "pilots": [
+      {
+        "id": "c1e23c016d6e3200",
+        "stale": false,
+        "carrier": false,
+        "name": "Tycho",
+        "contact": null,
+        "vx": 0,
+        "vz": -146.83132,
+        "accumulator": 0.0034666666666724726,
+        "stopped": 0,
+        "reserve": 0,
+        "x": 12,
+        "altitude": 52.48,
+        "depth": 11474.987748000633,
+        "heading": 0,
+        "pitch": -0.00004,
+        "bank": 0,
+        "turn": 0,
+        "throttle": 1,
+        "braking": 0,
+        "reverse": false,
+        "speed": 73.41623530656264,
+        "acceleration": 0.010280046122073535,
+        "hover": 0,
+        "sideSpeed": 0,
+        "verticalSpeed": 0,
+        "boostFlash": 0,
+        "boostThrust": 0,
+        "impact": 0,
+        "tumble": 0,
+        "kick": 0,
+        "recovery": 0,
+        "trip": 1020.4938740003162
+      }
+    ]
+  },
+  "consoleErrors": [],
+  "pageErrors": []
+}

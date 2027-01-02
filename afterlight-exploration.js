@@ -99,9 +99,10 @@ function explorationFlight(T,world,config,emit=()=>{}){
   }
   const limits=world.limits ?? [['x',-360,360],['y',-145,350],['z',-Infinity,-1000]];
   function integrate(h){
-    const back=held.has('s'),forward=held.has('w');
+    const stop=held.has(' ');
+    const back=!stop && held.has('s'),forward=!stop && held.has('w');
     const steer=Number(held.has('d'))-Number(held.has('a'));
-    const lift=Number(held.has(' '))-Number(held.has('control'));
+    const lift=stop?0:Number(held.has('e'))-Number(held.has('q'));
     const speed=Math.hypot(velocity.x,velocity.z)/scale;
     // Grip aims at the tail only after the horizontal motion has stopped.
     // Vertical flight, wall sliding and collision impulses don't select gears.
@@ -112,13 +113,13 @@ function explorationFlight(T,world,config,emit=()=>{}){
       state.throttle=state.braking=0;
     }
     const reverse=state.reverse;
-    const brake=reverse?forward:back;
+    const brake=stop || (reverse?forward:back);
     const gas=!state.recovery && (reverse?back&&!forward:forward&&!back);
     const ratio=speed/config.maxSpeed;
-    state.throttle=damp(state.throttle,Number(gas),gas?config.rise:brake?12:config.fall,h);
-    state.braking=damp(state.braking,Number(brake),9,h);
-    const rate=config.turnRate*rad/(1+ratio*.95);
-    state.turn=damp(state.turn,-steer*rate,steer?7:9,h);
+    state.throttle=stop?0:damp(state.throttle,Number(gas),gas?config.rise:brake?12:config.fall,h);
+    state.braking=damp(state.braking,Number(brake),stop?18:11,h);
+    const rate=config.turnRate*rad/(1+ratio*config.turnFalloff);
+    state.turn=damp(state.turn,-steer*rate,config.turnResponse*(steer?1:1.3),h);
     state.heading+=state.turn*h;
     const sin=Math.sin(state.heading),cos=Math.cos(state.heading);
     state.heading=Math.atan2(sin,cos);
@@ -128,21 +129,25 @@ function explorationFlight(T,world,config,emit=()=>{}){
     const error=state.heading+(reverse?Math.PI:0)-course;
     const bearing=course+Math.atan2(Math.sin(error),Math.cos(error))*(1-Math.exp(-grip*h));
     const drag=reverse?(gas?0:9):config.coast*speed*(1-config.assist);
-    const rolling=Math.max(0,speed-h*(drag+state.braking*config.brake));
-    const surge=flow?.thrust(h,gas&&!reverse,brake||reverse) || 0;
-    const limit=Math.min(150,config.maxSpeed*1.25);
-    const boost=surge*42*clamp((limit-speed)/24,0,1);
+    const rolling=Math.max(0,speed-h*(drag+state.braking*(stop?config.airBrake:config.brake)));
+    const surge=flow?.thrust(h,!state.recovery&&!reverse,brake||reverse) || 0;
+    const limit=Math.min(150,config.maxSpeed*config.boostRatio);
+    // Blend toward the burst ceiling, bleed excess even after W is released.
+    const boost=surge*38*clamp((limit-speed)/18,0,1);
+    const excess=Math.max(0,speed-config.maxSpeed);
     // The short reverse envelope stops on release, even at full cruise assist.
     const reverseLimit=Math.min(18,config.maxSpeed);
     const drive=brake?0:reverse?
       (gas?-Math.min(config.power,11)*state.throttle*(1-(speed/reverseLimit)**2):0):
-      config.power*state.throttle*(1-ratio*ratio)*(1+.36*ratio)+boost;
+      config.power*state.throttle*Math.max(0,1-ratio*ratio)*(1+.36*ratio)+boost
+        -excess*1.35*(1-surge);
     velocity.x=-scale*(rolling*Math.sin(bearing)+drive*h*sin);
     velocity.z=-scale*(rolling*Math.cos(bearing)+drive*h*cos);
     const climb=lift*config.climbRate;
     const response=lift?config.liftAccel:config.liftAccel*1.35;
     const previousY=velocity.y;
-    velocity.y+=clamp((climb-velocity.y)*5,-response,response)*h;
+    velocity.y+=stop?clamp(-velocity.y,-response*h,response*h):
+      clamp((climb-velocity.y)*6,-response,response)*h;
     prior.copy(position);
     refresh();
     boundary();
@@ -158,10 +163,10 @@ function explorationFlight(T,world,config,emit=()=>{}){
     state.verticalSpeed=velocity.y;
     state.altitude=position.y;
     flow?.sense(h,prior,touched);
-    const lean=state.turn/rate*Math.min(1,.15+speed/65);
+    const lean=state.turn/rate*Math.min(1,.08+speed/58);
     state.bank=damp(state.bank,lean*(reverse?-1:1)*config.banking*rad+state.tumble*.16,config.recovery,h);
     const pitch=Math.atan2(velocity.y,Math.max(35,horizontal));
-    state.pitch=damp(state.pitch,(reverse?-1:1)*(clamp(pitch,-.45,.45)-.055*state.acceleration/config.power),6,h);
+    state.pitch=damp(state.pitch,(reverse?-1:1)*(clamp(pitch,-.45,.45)-.055*clamp(state.acceleration/config.power,-1,1)),6,h);
     state.hover=damp(state.hover,clamp((velocity.y-previousY)/(h*config.liftAccel)+.4*velocity.y/config.climbRate,-1,1),8,h);
   }
   function advance(dt){
@@ -249,16 +254,18 @@ function explorationFlight(T,world,config,emit=()=>{}){
 }
 
 const flightControls={
-  keys:['w','s','a','d',' ','control','shift'],
+  // Bit 7 remains the Flow preference. Interaction travels separately.
+  keys:['w','s','a','d','e','q','shift',' '],
+  bits:[1,2,4,8,16,32,64,256],
   fields:'x altitude depth heading pitch bank turn throttle braking reverse speed acceleration hover sideSpeed verticalSpeed boostFlash boostThrust impact tumble kick recovery trip'.split(' '),
   mask(flight){
     let bits=flight.state.flow.enabled?0:128;
-    this.keys.forEach((k,i)=>{if(flight.held.has(k))bits|=1<<i;});
+    this.keys.forEach((k,i)=>{if(flight.held.has(k))bits|=this.bits[i];});
     return bits;
   },
   apply(flight,bits){
     flight.held.clear();
-    this.keys.forEach((k,i)=>{if(bits&(1<<i))flight.held.add(k);});
+    this.keys.forEach((k,i)=>{if(bits&this.bits[i])flight.held.add(k);});
     flight.flow.setEnabled(!(bits&128));
   }
 };
